@@ -27,7 +27,7 @@ Cargo installs `sentinel` under its install root's `bin` directory, normally `$H
 
 Release source installations use the same Cargo path command on the chosen release checkout. There is currently no claim that `cargo install sentinel-cli` from crates.io or a prebuilt release package is available. The IPC build script obtains the version from the source checkout's canonical CMake version. Packaging/updating remains outside this phase.
 
-Build the C++ daemon as described in [Building](../development/BUILDING.md). Start `sentinel-daemon` externally. After updating this checkout, rebuild and restart the daemon before using new terminal operations; an already-running older daemon is not replaced automatically. Coordinate the socket and profile; do not start multiple daemons against one profile. Clients support `--socket PATH`; the Unix default is `~/.sentinel/run/daemon.sock`. Windows named-pipe transport code exists and cross-compiles, but native CLI/TUI connection to the Qt daemon and Windows runtime behavior remain unverified; Windows CLI/TUI support is not certified.
+Build the C++ daemon as described in [Building](../development/BUILDING.md). Start `sentinel-daemon` externally. After updating this checkout, rebuild and restart the daemon before using new terminal operations; an already-running older daemon is not replaced automatically. Coordinate the socket and profile; do not start multiple daemons against one profile. Clients support `--socket PATH`; the Unix default is `~/.sentinel/run/daemon.sock`. Windows named-pipe transport is not implemented in the Rust client.
 
 ## Commands
 
@@ -37,11 +37,6 @@ All major commands have offline `--help`. Omitting a command retains the histori
 | --- | --- |
 | `status` | Connection, daemon version, IPC version, uptime, endpoint, generation and active run/session counts |
 | `models` | ModelService's discovered model catalog; an empty catalog is legitimate |
-| `model list` | Alias for daemon-backed model discovery |
-| `model pull MODEL` | Ask the Rust daemon to start an Ollama download |
-| `model pull-status` | Inspect the latest Ollama model operation and any uncertain outcome |
-| `config get [KEY]` | Inspect supported daemon settings |
-| `config set KEY VALUE` | Update a supported setting through the daemon |
 | `model current` | Current global selection; workspace overrides are shown in doctor |
 | `model select PROVIDER MODEL` | Explicit discovered-model selection; rejected during active work |
 | `provider list` | Provider readiness, selected workspace and safe service diagnostics |
@@ -49,51 +44,20 @@ All major commands have offline `--help`. Omitting a command retains the histori
 | `provider refresh` | Refresh discovery for the selected provider; discovery is asynchronous |
 | `provider endpoint ollama\|lm-studio\|llama-cpp-server URL` | Configure a local provider endpoint through daemon settings |
 | `workspace list` | Workspace catalog and current selection |
-| `workspace files SESSION_ID` | Bounded read-only regular-file inventory for the session's currently authorized workspace; hidden files and symlinks are excluded, and incomplete listings say when they were truncated |
 | `workspace create NAME --template Coding` | Create a custom workspace through WorkspaceService |
 | `workspace root ID PATH` | Attach an existing readable directory to a custom workspace; built-in roots are immutable |
 | `workspace select ID` | Select a known non-archived workspace; rejected during active work |
-| `sessions [--filter active\|archived\|pinned]` | List daemon-owned sessions. Active means unarchived. Filtering requires session flag support |
-| `session show ID` | Read the current session and its latest run snapshot |
-| `cancel RUN_ID` | Request cancellation. Use the session snapshot to observe the final state |
-| `session create TITLE` | Create an empty conversation and return its ID |
-| `session history ID` | Read stored messages for the specified conversation |
-| `session rename ID TITLE` | Rename an existing conversation |
-| `session archive ID [--undo]` | Archive or restore a conversation |
-| `session pin ID [--undo]` | Pin or unpin a conversation |
-| `session delete ID --confirm ID` | Permanently delete a conversation and associated records |
-| `chat [TEXT…]` | Chat Mode, with repeatable `--attach PATH` on the Rust development daemon |
+| `sessions` | Daemon-owned session titles, identifiers, mode, state and binding metadata |
+| `chat [TEXT…]` | Chat Mode only |
 | `agent [TEXT…]`, `run [TEXT…]` | AgentRuntime execution only |
 | `chat\|agent\|run --session ID [TEXT…]` | Continue an existing conversation |
 | `attach ID`, `tui --session ID`, `tui` | Interactive terminal interface |
 | `changes ID` | Bounded, read-only change review for a session's most recent in-memory Agent baseline |
 | `doctor` | Connection/protocol, installation PATH, model/provider, workspace, registry, MCP, permissions and network diagnostics |
-| `voice state` | Daemon speech readiness; does not capture a microphone or run VAD |
-| `voice transcribe FILE [--format auto\|wav\|pcm]` | Send an explicitly selected WAV or raw PCM file through the daemon voice IPC; no microphone capture |
-| `update verify-stage DIR [--lockfile PATH]` | Offline SHA-256 integrity check of a development-evaluation stage; never installs, executes or authenticates staged files |
 | `completions zsh\|bash\|fish` | Write shell completion source to stdout |
 | `shutdown` | Request daemon shutdown explicitly |
 
-The session commands use the connected daemon's advertised capabilities. The
-Unix and Windows Rust development daemons support the session management
-operations above. Use
-`sentinel sessions --output json` to inspect IDs and any archive or pin flags
-returned by the daemon. The create command prints the ID as a JSON string in
-text mode. Deletion requires repeating the exact target ID and returns success
-only after the daemon confirms it.
-
-The Rust development daemon's Ollama helper acknowledges a download request
-before the transfer completes. Use `model pull-status` to inspect its progress.
-The configuration commands support `ollamaEndpoint`, `themeName`, and
-`responseProfileInstructions` when exposed by the connected daemon.
-
-For a new local provider, configure its endpoint, explicitly select the provider, refresh discovery, inspect `models`, then explicitly select the model. On the Rust development daemon, configure the provider kind at daemon startup before editing its endpoint. Endpoint changes only accept numeric loopback HTTP origins, restore only for the original configured origin, and clear the active catalog. Cloud credential configuration remains in the existing Sentinel settings surface. Secrets are not accepted or printed by terminal diagnostics.
-
-`workspace files` requires an existing session and a daemon that advertises workspace inventory for its current explicit workspace authorization. It does not choose a workspace or grant filesystem access. The inventory is bounded and omits hidden entries and symbolic links; use the daemon's result and `truncated` indicator as authoritative.
-
-`voice transcribe FILE` reads only the named local file. `--format auto` is the default: a RIFF signature or case-insensitive `.wav` extension selects WAV parsing; other files retain raw PCM behavior. Use `--format wav` to require WAV parsing or `--format pcm` to explicitly treat the file as raw PCM. Accepted WAV input is RIFF/WAVE integer PCM, 16 kHz, mono, 16-bit little-endian, with at most 60 seconds of samples and 64 KiB of framing/metadata overhead. Malformed, incomplete, duplicate format/data chunks, and unsupported WAV formats fail before connecting to the daemon. Raw PCM must be nonempty, even-length, and at most 60 seconds at the same sample format. Neither mode resamples or converts audio; the command does not capture audio or run VAD.
-
-Transcription requires a daemon that supports both `voice.action` and `voice.audio` and reports `voice.state.available: true`. By default, `sentinel-daemon-dev` reports voice unavailable. On macOS, its separate opt-in `--speech-execution` mode requires inspected Whisper binary/model paths and caller-supplied SHA-256 values; artifact inspection alone does not enable execution. That development runner is sandboxed and has not received native model-compatibility acceptance. The Slint development prototype does not expose microphone capture or WAV-file upload.
+For a new local provider, configure its endpoint, explicitly select the provider, refresh discovery, inspect `models`, then explicitly select the model. Cloud credential configuration remains in the existing Sentinel settings surface. Secrets are not accepted or printed by terminal diagnostics.
 
 ## Output and pipelines
 
@@ -150,11 +114,6 @@ For zsh, place `_sentinel` in a directory on `fpath` before `compinit`. For bash
 Change review observes authorized text state since a run began, including possible concurrent external edits. It labels changes **Applied**, does not attribute every edit to Agent, does not offer accept/revert, and explicitly reports truncation. Baselines are bounded (8 sessions, 32 files, 8192 characters per file, 32768 characters per baseline), exclude hidden/denied/binary/oversized resources, and do not survive daemon restart. Deleted/unreadable resources are omitted rather than inferred. Diffs use a valid whole-file replacement hunk, not a minimal Git diff.
 
 ## TUI V3 workflow consistency
-
-Use `/agent-audit RUN_ID` in an attached session to inspect a persisted Agent
-run. The parent audit lists delegated reads and their IDs. Pass one of those
-IDs to the same command to open the child’s steps, tool receipts, approvals
-and evidence on the Unix Rust development daemon.
 
 `sentinel tui` and existing attach/model/workspace/session CLI commands retain their flags and script behavior. TUI slash commands reuse existing IPC semantics; they are not new shell subcommands. `/status` uses daemon status, `/doctor` inspects safe terminal diagnostics, `/model` selects an accepted daemon binding, and `/resume` attaches an existing conversation. See [TUI commands](TUI.md) and the [complete registry](../development/TUI_V3_COMMAND_SPEC.md). Unsupported Plan/rollback/compaction commands do not imply corresponding CLI functionality.
 
