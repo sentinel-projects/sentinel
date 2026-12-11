@@ -4,6 +4,7 @@
 #include <QProcess>
 #include <QSignalSpy>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
 #include <memory>
 
@@ -85,6 +86,7 @@ public:
 class PortalShortcutsTest final : public QObject {
     Q_OBJECT
     QProcess daemon_;
+    QTemporaryDir busConfigDir_;
     QString address_;
     std::unique_ptr<QDBusConnection> server_, client_;
     std::unique_ptr<FakePortal> portal_;
@@ -92,8 +94,25 @@ private slots:
     void initTestCase() {
         const auto daemon = QStandardPaths::findExecutable("dbus-daemon");
         QVERIFY2(!daemon.isEmpty(), "dbus-daemon is required for isolated portal contract tests");
-        daemon_.start(daemon,
-                      {"--session", "--nofork", "--address=unix:tmpdir=/tmp", "--print-address=1"});
+        // A private bus without <servicedir>: the stock session config would
+        // auto-activate an installed xdg-desktop-portal once the fake releases its name.
+        QVERIFY(busConfigDir_.isValid());
+        const QString config = busConfigDir_.filePath("session.conf");
+        QFile configFile(config);
+        QVERIFY(configFile.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        configFile.write("<busconfig>\n"
+                         "  <type>session</type>\n"
+                         "  <listen>unix:tmpdir=/tmp</listen>\n"
+                         "  <auth>EXTERNAL</auth>\n"
+                         "  <policy context=\"default\">\n"
+                         "    <allow send_destination=\"*\" eavesdrop=\"true\"/>\n"
+                         "    <allow eavesdrop=\"true\"/>\n"
+                         "    <allow own=\"*\"/>\n"
+                         "  </policy>\n"
+                         "</busconfig>\n");
+        configFile.close();
+        daemon_.start(daemon, {"--config-file=" + config, "--nofork",
+                               "--address=unix:tmpdir=/tmp", "--print-address=1"});
         QVERIFY(daemon_.waitForStarted());
         QVERIFY2(daemon_.waitForReadyRead(),
                  qPrintable(QString::fromUtf8(daemon_.readAllStandardError())));
