@@ -581,7 +581,11 @@ fn review_catalog_accepts_legacy_manifest_and_rejects_invalid_staged_timing() {
                 let relative = path.as_str().unwrap();
                 let target = temp.join(relative);
                 fs::create_dir_all(target.parent().unwrap()).unwrap();
-                fs::hard_link(root().join(relative), target).unwrap();
+                // Hard links cannot span filesystems, e.g. a tmpfs temp_dir and the checkout.
+                if let Err(error) = fs::hard_link(root().join(relative), &target) {
+                    assert_eq!(error.kind(), std::io::ErrorKind::CrossesDevices, "{error}");
+                    fs::copy(root().join(relative), &target).unwrap();
+                }
             }
         }
     }
