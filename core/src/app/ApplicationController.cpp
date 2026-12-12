@@ -10615,6 +10615,15 @@ bool ApplicationController::hasActiveLocalInferenceRuntime() const {
            dynamic_cast<const NullOllamaRuntimeClient*>(ollamaRuntimeClient_.get()) == nullptr;
 }
 
+bool ApplicationController::isLMStudioProvider() const {
+    const auto* descriptor = ProviderRegistry::builtins().find(selectedRuntimeProvider());
+    return descriptor && descriptor->adapter == ProviderAdapter::SelectedEndpoint;
+}
+
+bool ApplicationController::isLocalChatProvider() const {
+    return ProviderRegistry::builtins().find(selectedRuntimeProvider()) != nullptr;
+}
+
 bool ApplicationController::localInferenceBlockedByLocalOnlyWorkspace() const {
     if (!isLMStudioProvider() || !currentWorkspaceRequiresLocal()) {
         return false;

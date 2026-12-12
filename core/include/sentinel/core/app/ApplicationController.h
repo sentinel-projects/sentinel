@@ -2181,27 +2181,12 @@ private:
     bool localInferenceClientIsRealOllama_ = false;
     bool localInferenceStreamClientIsRealOllama_ = false;
 
-    bool isLMStudioProvider() const {
-        const auto providerId = selectedRuntimeProvider();
-        return providerId == QStringLiteral("lm-studio") ||
-               providerId == QStringLiteral("llama-cpp-server") ||
-               providerId == QStringLiteral("openai-compatible-local") ||
-               providerId == QStringLiteral("cloud-api") ||
-               providerId == QStringLiteral("openai") || providerId == QStringLiteral("claude") ||
-               providerId == QStringLiteral("gemini") || providerId == QStringLiteral("deepseek") ||
-               providerId == QStringLiteral("groq") || providerId == QStringLiteral("mistral");
-    }
-    bool isLocalChatProvider() const {
-        const auto providerId = selectedRuntimeProvider();
-        return providerId == QStringLiteral("ollama") ||
-               providerId == QStringLiteral("lm-studio") ||
-               providerId == QStringLiteral("llama-cpp-server") ||
-               providerId == QStringLiteral("openai-compatible-local") ||
-               providerId == QStringLiteral("cloud-api") ||
-               providerId == QStringLiteral("openai") || providerId == QStringLiteral("claude") ||
-               providerId == QStringLiteral("gemini") || providerId == QStringLiteral("deepseek") ||
-               providerId == QStringLiteral("groq") || providerId == QStringLiteral("mistral");
-    }
+    // Every provider served through the selected-endpoint (OpenAI-compatible, Anthropic,
+    // Gemini) client rather than the Ollama worker, local or cloud. Derived from
+    // ProviderRegistry so a registered provider cannot fall through to Ollama.
+    bool isLMStudioProvider() const;
+    // Any registered provider has a manual chat inference path.
+    bool isLocalChatProvider() const;
     bool hasActiveLocalInferenceRuntime() const;
     LMStudioConfig currentCloudOrLMStudioConfig() const;
     LMStudioConfig currentCloudOrLMStudioConfig(const ModelBinding& binding) const;

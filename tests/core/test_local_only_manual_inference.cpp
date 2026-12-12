@@ -55,6 +55,7 @@ struct Fixture {
     explicit Fixture(const QString& workspacePreset,
                      const QString& provider = QStringLiteral("claude")) {
         settings.setClaudeApiKey(QStringLiteral("sk-ant-test-not-a-real-key"));
+        settings.setOpenAiApiKey(QStringLiteral("sk-test-not-a-real-key"));
         settings.setSelectedCloudProvider(QStringLiteral("claude"));
         const WorkspaceService workspaces;
         settings.setWorkspaceProfilesJson(workspaces.updateProfile(
@@ -85,11 +86,15 @@ struct Fixture {
     std::unique_ptr<ApplicationController> controller;
 };
 
-bool reachedAnthropic(const QStringList& requests) {
+bool reachedHost(const QStringList& requests, QLatin1String host) {
     for (const auto& line : requests)
-        if (line.contains(QLatin1String("api.anthropic.com")))
+        if (line.contains(host))
             return true;
     return false;
+}
+
+bool reachedAnthropic(const QStringList& requests) {
+    return reachedHost(requests, QLatin1String("api.anthropic.com"));
 }
 
 } // namespace
@@ -163,6 +168,38 @@ private slots:
                      QStringLiteral("Local Only requires a local provider")),
                  qPrintable(fixture.controller->localInferenceSummary()));
         QVERIFY(!reachedAnthropic(proxy_.requests));
+    }
+
+    // The cloud "openai-compatible" provider must use the selected-endpoint client, not the
+    // Ollama worker, for manual inference.
+    void openAiCompatibleCloudUsesSelectedEndpointClient() {
+        Fixture fixture(QString{}, QStringLiteral("openai-compatible"));
+        QCOMPARE(fixture.controller->selectedRuntimeProvider(),
+                 QStringLiteral("openai-compatible"));
+        settleBackgroundTraffic();
+        QVERIFY2(fixture.controller->runLocalInference(QStringLiteral("control prompt"),
+                                                       QStringLiteral("gpt-test-model")),
+                 qPrintable(fixture.controller->localInferenceSummary()));
+        QTRY_VERIFY_WITH_TIMEOUT(reachedHost(proxy_.requests, QLatin1String("api.openai.com")),
+                                 10000);
+        QVERIFY(!reachedHost(proxy_.requests, QLatin1String(":11434")));
+    }
+
+    // ... and, being a cloud provider, is refused by the Local Only gate.
+    void openAiCompatibleCloudIsRefusedInLocalOnlyWorkspace() {
+        Fixture fixture(QStringLiteral("local-only"), QStringLiteral("openai-compatible"));
+        QVERIFY(fixture.controller->currentWorkspaceRequiresLocal());
+        settleBackgroundTraffic();
+        NetworkPolicyService::instance().setMode(NetworkMode::Online);
+        const bool started = fixture.controller->runLocalInference(
+            QStringLiteral("private local-only prompt"), QStringLiteral("gpt-test-model"));
+        QTest::qWait(1000);
+        QVERIFY2(!started, qPrintable(fixture.controller->localInferenceSummary()));
+        QVERIFY(fixture.controller->localInferenceSummary().contains(
+            QStringLiteral("Local Only requires a local provider")));
+        QVERIFY(!reachedHost(proxy_.requests, QLatin1String("api.openai.com")));
+        fixture.controller->setLocalChatInferenceEnabled(true);
+        QCOMPARE(fixture.controller->localChatInferenceStatus(), QStringLiteral("Blocked"));
     }
 };
 
