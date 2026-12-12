@@ -2023,6 +2023,54 @@ private slots:
         QVERIFY(!controller->audioSession()->devices()->isCapturing());
         QVERIFY(!controller->audioSession()->privacy().retainRawRecordings);
     }
+    void coldStartSessionLinkOpensOnceAfterReadiness() {
+        // #75: a session link received before the daemon is ready is retained and opened once
+        // the runtime becomes ready; malformed links are not retained; no task is started.
+        QTemporaryDir directory{shortSocketDirTemplate("cold")};
+        QVERIFY(QFile::setPermissions(directory.path(), QFileDevice::ReadOwner |
+                                         QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+        sentinel::test::DeterministicModelServiceFixture models;
+        sentinel::core::ApplicationControllerBuilder builder;
+        auto controller = builder.withModelService(models.takeModelService())
+                              .withOllamaRuntimeClient(std::make_unique<MetadataClient>())
+                              .withMemoryStore(std::make_unique<sentinel::core::InMemoryStore>())
+                              .build();
+        const auto socket = directory.filePath("cold.sock");
+        QString target, other;
+        {
+            sentinel::daemon::DaemonIpcServer seed(controller.get());
+            QVERIFY(seed.startServer(socket));
+            DaemonClient seedTransport(socket, 3000, 10);
+            sentinel::desktop::DesktopRuntimeClient seedAdapter(seedTransport);
+            sentinel::desktop::DesktopControllerBridge seedBridge({nullptr, &seedAdapter});
+            QTRY_VERIFY(seedAdapter.ready());
+            other = seedBridge.activeConversationId();
+            seedBridge.createConversation(QStringLiteral("Deep link target"));
+            QTRY_VERIFY(!seedBridge.activeConversationId().isEmpty() &&
+                        seedBridge.activeConversationId() != other);
+            target = seedBridge.activeConversationId();
+            seed.stopServer();
+        }
+        // Cold start: the Desktop is up before the daemon listens.
+        DaemonClient transport(socket, 3000, 50);
+        sentinel::desktop::DesktopRuntimeClient adapter(transport);
+        adapter.setPreferredSession(other);
+        sentinel::desktop::QuickPanelController panel(adapter);
+        QSignalSpy open(&panel, &sentinel::desktop::QuickPanelController::openRequested);
+        QVERIFY(!adapter.ready());
+        QVERIFY(!panel.openLink(QStringLiteral("sentinel://session/") + target));
+        QVERIFY(!panel.openLink(QStringLiteral("sentinel://session/")));
+        QCOMPARE(open.size(), 0);
+        sentinel::daemon::DaemonIpcServer server(controller.get());
+        QVERIFY(server.startServer(socket));
+        QTRY_VERIFY_WITH_TIMEOUT(adapter.ready(), 5000);
+        QTRY_COMPARE(open.size(), 1);
+        QCOMPARE(open.first().at(1).toString(), target);
+        QTRY_COMPARE(adapter.sessionId(), target);
+        QTest::qWait(300);
+        QCOMPARE(open.size(), 1);
+        QVERIFY(!adapter.value("chatGenerationActive").toBool());
+    }
     void quickPanelConnectionAndLinkProjection() {
         QTemporaryDir directory{shortSocketDirTemplate("profile")};
         DaemonClient transport(directory.filePath("absent.sock"), 500, 1000);
