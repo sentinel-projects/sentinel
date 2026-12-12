@@ -335,16 +335,33 @@ fn input_typed_before_a_prompt_never_answers_it() {
 /// `model pull` on a terminal asks first. The socket does not exist, so an accepted pull
 /// fails to connect (exit 3) while a declined one never tries (exit 130, cancelled).
 fn pull_with_answer(typed: &str) -> (Option<i32>, String) {
+    // stdin and stderr are both the PTY, as in a real terminal; the prompt is read back
+    // from the master side.
     let (master, slave) = pty();
     let mut child = Command::new(env!("CARGO_BIN_EXE_sentinel"))
         .args(["--socket", "/nonexistent/sentinel-pull-pty.sock"])
         .args(["model", "pull", "llama3"])
-        .stdin(Stdio::from(slave))
+        .stdin(Stdio::from(slave.try_clone().unwrap()))
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stderr(Stdio::from(slave))
         .spawn()
         .unwrap();
     let mut keyboard = File::from(master);
+    let mut screen = keyboard.try_clone().unwrap();
+    let (screen_tx, screen_rx) = mpsc::channel::<String>();
+    std::thread::spawn(move || {
+        let mut buffer = [0u8; 512];
+        // Reading fails with EIO once the child has exited and closed the PTY.
+        while let Ok(n) = std::io::Read::read(&mut screen, &mut buffer) {
+            if n == 0
+                || screen_tx
+                    .send(String::from_utf8_lossy(&buffer[..n]).into())
+                    .is_err()
+            {
+                break;
+            }
+        }
+    });
     std::thread::sleep(Duration::from_millis(300));
     keyboard.write_all(typed.as_bytes()).unwrap();
     let deadline = Instant::now() + Duration::from_secs(8);
@@ -359,10 +376,10 @@ fn pull_with_answer(typed: &str) -> (Option<i32>, String) {
         }
         std::thread::sleep(Duration::from_millis(20));
     };
-    let mut stderr = String::new();
-    std::io::Read::read_to_string(child.stderr.as_mut().unwrap(), &mut stderr).unwrap();
+    std::thread::sleep(Duration::from_millis(100));
+    let output: String = screen_rx.try_iter().collect();
     drop(keyboard);
-    (status.and_then(|s| s.code()), stderr)
+    (status.and_then(|s| s.code()), output)
 }
 
 #[test]
@@ -377,4 +394,18 @@ fn model_pull_prompt_accepted_proceeds_to_daemon() {
     let (code, stderr) = pull_with_answer("y\n");
     assert!(stderr.contains("[y/N]"), "{stderr}");
     assert_eq!(code, Some(3), "{stderr}");
+}
+
+/// A terminal stdin with a redirected stderr would hide the prompt; require --yes instead.
+#[test]
+fn model_pull_with_redirected_stderr_requires_yes() {
+    let (_master, slave) = pty();
+    let result = Command::new(env!("CARGO_BIN_EXE_sentinel"))
+        .args(["--socket", "/nonexistent/sentinel-pull-pty.sock"])
+        .args(["model", "pull", "llama3"])
+        .stdin(Stdio::from(slave))
+        .output()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&result.stderr).contains("--yes"));
 }

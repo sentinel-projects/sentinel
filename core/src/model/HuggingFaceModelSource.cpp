@@ -234,7 +234,10 @@ bool HuggingFaceModelSource::isDownloaded(const ModelLibraryEntry& entry) const 
 
 QString HuggingFaceModelSource::existingPath(const ModelLibraryEntry& entry) const {
     const auto destination = destinationPath(entry);
-    if (destination.isEmpty()) return {};
+    // Without a published checksum and size an artifact can never have been verified, so a
+    // matching sidecar (for example one written with an empty sha256 before #22) does not
+    // make it count as downloaded.
+    if (destination.isEmpty() || entry.artifactHash.isEmpty() || !entry.sizeBytes) return {};
     const auto relative = QDir(storageRoot_).relativeFilePath(destination);
     for (const auto& root : knownStorageRoots_) {
     const auto path = QDir(root).filePath(relative);
@@ -247,7 +250,7 @@ QString HuggingFaceModelSource::existingPath(const ModelLibraryEntry& entry) con
            info.value(QStringLiteral("filename")).toString() == entry.artifactFilename &&
            info.value(QStringLiteral("revision")).toString() == entry.revision &&
            info.value(QStringLiteral("sha256")).toString() == entry.artifactHash &&
-           (!entry.sizeBytes || QFileInfo(path).size() == *entry.sizeBytes)) return path;
+           QFileInfo(path).size() == *entry.sizeBytes) return path;
     }
     return {};
 }

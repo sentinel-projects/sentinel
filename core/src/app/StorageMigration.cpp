@@ -10,6 +10,7 @@
 #include <QFileInfo>
 #include <QLoggingCategory>
 #include <QPair>
+#include <QSaveFile>
 #include <QSet>
 #include <QStandardPaths>
 #include <QStringList>
@@ -149,8 +150,10 @@ int rewriteStoredPaths(const QString& currentRoot,
             if (!changed) {
                 continue;
             }
-            if (stored.open(QIODevice::WriteOnly | QIODevice::Truncate) &&
-                stored.write(contents) == contents.size()) {
+            // Atomic replace: an interrupted rewrite must not leave a truncated settings file.
+            QSaveFile rewritten(path);
+            if (rewritten.open(QIODevice::WriteOnly) &&
+                rewritten.write(contents) == contents.size() && rewritten.commit()) {
                 ++updatedFiles;
                 qInfo().noquote() << "Storage migration repointed stored paths in" << path;
             }
@@ -195,7 +198,11 @@ QList<QPair<QString, QString>> moveMissingEntries(const QString& legacyPath,
     return moved;
 }
 
-int migrateRoot(const QString& legacyPath, const QString& currentPath) {
+// Moves one legacy root and records each (legacy, current) path that actually moved.
+// Stored references are rewritten afterwards across all current roots, because settings
+// in the config root point at files in the data root.
+int migrateRoot(const QString& legacyPath, const QString& currentPath,
+                QList<QPair<QString, QString>>& movedPaths) {
     if (legacyPath.isEmpty() || currentPath.isEmpty() || legacyPath == currentPath) {
         return 0;
     }
@@ -207,7 +214,7 @@ int migrateRoot(const QString& legacyPath, const QString& currentPath) {
         QDir().mkpath(QFileInfo(currentPath).absolutePath());
         if (QDir().rename(legacyPath, currentPath)) {
             qInfo().noquote() << "Storage migration moved" << legacyPath << "to" << currentPath;
-            rewriteStoredPaths(currentPath, {{legacyPath, currentPath}});
+            movedPaths.append({legacyPath, currentPath});
             return 1;
         }
         qWarning().noquote() << "Storage migration could not move" << legacyPath << "to"
@@ -224,10 +231,11 @@ int migrateRoot(const QString& legacyPath, const QString& currentPath) {
                           << legacyPath << "into" << currentPath;
         // If the legacy root is now empty and removed, every entry moved: repoint the root
         // itself too. Otherwise only the moved entries are repointed.
-        rewriteStoredPaths(currentPath, QFileInfo::exists(legacyPath)
-                                            ? movedEntries
-                                            : QList<QPair<QString, QString>>{
-                                                  {legacyPath, currentPath}});
+        if (QFileInfo::exists(legacyPath)) {
+            movedPaths.append(movedEntries);
+        } else {
+            movedPaths.append({legacyPath, currentPath});
+        }
         return 1;
     }
     return 0;
@@ -253,12 +261,24 @@ int StorageMigration::migrateLegacyApplicationStorage(const QString& legacyAppli
 
     int migratedRoots = 0;
     QSet<QString> handledLegacyRoots;
+    QList<QPair<QString, QString>> movedPaths;
     for (const auto& [legacyRoot, currentRoot] : pairs) {
         if (legacyRoot.isEmpty() || handledLegacyRoots.contains(legacyRoot)) {
             continue;
         }
         handledLegacyRoots.insert(legacyRoot);
-        migratedRoots += migrateRoot(legacyRoot, currentRoot);
+        migratedRoots += migrateRoot(legacyRoot, currentRoot, movedPaths);
+    }
+    if (!movedPaths.isEmpty()) {
+        QSet<QString> scannedRoots;
+        for (const auto& [legacyRoot, currentRoot] : pairs) {
+            if (currentRoot.isEmpty() || scannedRoots.contains(currentRoot) ||
+                !QFileInfo::exists(currentRoot)) {
+                continue;
+            }
+            scannedRoots.insert(currentRoot);
+            rewriteStoredPaths(currentRoot, movedPaths);
+        }
     }
     return migratedRoots;
 }

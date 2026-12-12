@@ -77,6 +77,7 @@ private slots:
     void keepsCurrentEntriesAndAdoptsMissingOnes();
     void repointsStoredPathsInMovedJsonFiles();
     void partialMergeRepointsOnlyMovedEntries();
+    void configCatalogRepointsMovedDataEntries();
     void doesNothingWhenLegacyStorageIsAbsent();
 
 private:
@@ -231,6 +232,35 @@ void StorageMigrationTest::partialMergeRepointsOnlyMovedEntries() {
     StorageMigration::migrateLegacyApplicationStorage(kLegacyApplicationName,
                                                       kCurrentApplicationName);
     QCOMPARE(readTextFile(current + QStringLiteral("/model-library-local.json")), catalog);
+}
+
+// The model catalog lives in the config root while the models live in the data root, so a
+// data-root move must repoint references stored in the config root (Opus review of #93).
+void StorageMigrationTest::configCatalogRepointsMovedDataEntries() {
+    const Roots legacyRoots = rootsForApplicationName(kLegacyApplicationName);
+    const Roots currentRoots = rootsForApplicationName(kCurrentApplicationName);
+    const QString legacyData = legacyRoots.data;
+    const QString currentData = currentRoots.data;
+    QVERIFY(legacyRoots.config != legacyData);
+    QVERIFY(writeTextFile(legacyData + QStringLiteral("/models/old.gguf"), "old"));
+    QVERIFY(writeTextFile(currentData + QStringLiteral("/models/new.gguf"), "new"));
+    QVERIFY(writeTextFile(legacyData + QStringLiteral("/huggingface/x.gguf"), "x"));
+    // The current config already exists, as after an earlier start of the new name.
+    QVERIFY(writeTextFile(
+        currentRoots.config + QStringLiteral("/model-library-local.json"),
+        QStringLiteral(R"({"files": ["%1/models/old.gguf", "%1/huggingface/x.gguf"]})")
+            .arg(legacyData)
+            .toUtf8()));
+
+    QVERIFY(StorageMigration::migrateLegacyApplicationStorage(kLegacyApplicationName,
+                                                              kCurrentApplicationName) >= 1);
+
+    const QByteArray catalog =
+        readTextFile(currentRoots.config + QStringLiteral("/model-library-local.json"));
+    QVERIFY(catalog.contains((currentData + QStringLiteral("/huggingface/x.gguf")).toUtf8()));
+    QVERIFY(catalog.contains((legacyData + QStringLiteral("/models/old.gguf")).toUtf8()));
+    QCOMPARE(readTextFile(currentData + QStringLiteral("/huggingface/x.gguf")), QByteArray("x"));
+    QCOMPARE(readTextFile(legacyData + QStringLiteral("/models/old.gguf")), QByteArray("old"));
 }
 
 void StorageMigrationTest::doesNothingWhenLegacyStorageIsAbsent() {

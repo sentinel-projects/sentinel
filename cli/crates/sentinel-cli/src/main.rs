@@ -188,7 +188,9 @@ fn confirm_pull(model: &str, yes: bool) -> Result<(), Error> {
     if yes {
         return Ok(());
     }
-    if !io::stdin().is_terminal() {
+    // Both ends must be a terminal: a prompt written to a redirected stderr is invisible and
+    // the command would wait for an answer nobody was asked for.
+    if !io::stdin().is_terminal() || !io::stderr().is_terminal() {
         return Err(Error::Usage(
             "model pull downloads without a terminal prompt only with --yes.".into(),
         ));

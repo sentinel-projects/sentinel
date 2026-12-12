@@ -38,7 +38,7 @@ All major commands have offline `--help`. Omitting a command retains the histori
 | `status` | Connection, daemon version, IPC version, uptime, endpoint, generation and active run/session counts |
 | `models` | ModelService's discovered model catalog; an empty catalog is legitimate |
 | `model list` | Same as `models` |
-| `model pull MODEL`, `model pull-status` | Ask the daemon's Ollama helper to download a model, and show its progress |
+| `model pull MODEL [--yes]`, `model pull-status` | Ask the daemon's Ollama helper to download a model, and show its progress. A pull asks for confirmation on a terminal; without a terminal it requires `--yes` |
 | `model current` | Current global selection; workspace overrides are shown in doctor |
 | `model select PROVIDER MODEL` | Explicit discovered-model selection; rejected during active work |
 | `provider list` | Provider readiness, selected workspace and safe service diagnostics |

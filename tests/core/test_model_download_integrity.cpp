@@ -90,6 +90,8 @@ private slots:
         ModelOperationService operations(models, library);
         auto entry = artifactEntry(); // no published SHA-256 or size
         QVERIFY(!placeArtifact(operations, entry, QString{}).isEmpty());
+        // A legacy sidecar with an empty sha256 must not make the artifact look installed.
+        QVERIFY(!operations.huggingFaceSource()->isDownloaded(entry));
         const auto id = operations.start(ModelLibraryAction::DownloadAndRegister, entry);
         const auto record = operations.operation(id);
         QCOMPARE(record.state, ModelOperationState::Failed);
