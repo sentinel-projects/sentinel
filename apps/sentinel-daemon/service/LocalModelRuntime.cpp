@@ -28,6 +28,9 @@ LocalModelRuntime::Dependencies controllerDependencies(core::ApplicationControll
     };
     dependencies.refreshDiscovery = [&controller] { controller.refreshModelDiscovery(); };
     dependencies.hardware = [&controller] { return controller.modelLibrary()->hardwareFacts(); };
+    dependencies.publishRuntime = [&controller](const core::ModelRuntimeStatus& status) {
+        controller.modelLibrary()->setRuntimeStatus(status);
+    };
     dependencies.contextWindow = [&controller](const QString& model) -> std::optional<int> {
         return controller.modelService()
             ->capabilityOverrides(QStringLiteral("llama-cpp-server"), model)
@@ -143,11 +146,28 @@ void LocalModelRuntime::setReadiness(core::RuntimeReadinessState state, const QS
     readiness_ = state;
     if (state == core::RuntimeReadinessState::Ready)
         readySinceLaunch_ = true;
+    if (state == core::RuntimeReadinessState::InvalidEndpoint ||
+        state == core::RuntimeReadinessState::Unavailable)
+        loadedModelId_.clear();
     if (state != core::RuntimeReadinessState::Ready &&
         state != core::RuntimeReadinessState::Unknown) {
         identityConfirmed_ = false;
     }
     setStatus(status);
+    publishRuntime();
+}
+void LocalModelRuntime::publishRuntime() {
+    if (!dependencies_.publishRuntime)
+        return;
+    core::ModelRuntimeStatus runtime;
+    runtime.runtimeId = QStringLiteral("llama-cpp-server");
+    runtime.ownership = !processId_.isEmpty() ? core::RuntimeOwnership::SentinelOwned
+                        : externalListener_   ? core::RuntimeOwnership::External
+                                              : core::RuntimeOwnership::Unknown;
+    runtime.loadedModelId = loadedModelId_;
+    if (!loadedModelId_.isEmpty())
+        runtime.activeModelId = loadedModelId_;
+    dependencies_.publishRuntime(runtime);
 }
 void LocalModelRuntime::invalidateProbe() {
     ++selectionRevision_;
@@ -222,10 +242,12 @@ void LocalModelRuntime::verifyIdentity(const QUrl& endpoint, const QString& mode
         if (code != 200 || error != QNetworkReply::NoError ||
             parseError.error != QJsonParseError::NoError || !document.isObject() ||
             !alias.isString() || alias.toString().isEmpty() || !sleeping.isBool()) {
+            loadedModelId_.clear(); // no authoritative identity
             setReadiness(core::RuntimeReadinessState::Unknown,
                          "llama.cpp is reachable; selected model identity is unverified.");
             return;
         }
+        loadedModelId_ = alias.toString(); // authoritative: reported by the runtime itself
         if (alias.toString() != model) {
             setReadiness(core::RuntimeReadinessState::MissingModel,
                          "llama.cpp is reachable; the selected model is not loaded.");
@@ -300,6 +322,7 @@ void LocalModelRuntime::ensureRunning() {
                 return;
             }
             probeReply_.clear();
+            externalListener_ = code != 0 && processId_.isEmpty();
             if (code == 200 && error == QNetworkReply::NoError) {
                 setReadiness(core::RuntimeReadinessState::Unknown,
                              "llama.cpp is reachable; selected model identity is unverified.");
@@ -406,8 +429,10 @@ void LocalModelRuntime::launch(const QUrl& endpoint, const QString& file, const 
     });
     if (fallbackScheduled_) {
         processId_.clear(); // the failed GPU process; the CPU retry is already queued
+        publishRuntime();
         return;
     }
+    publishRuntime(); // now Sentinel-owned
     if (dependencies_.record(processId_).state == core::ProcessState::Failed) {
         processId_.clear();
         if (readiness_ != core::RuntimeReadinessState::Unavailable) {

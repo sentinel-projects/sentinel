@@ -565,6 +565,8 @@ QList<ModelLibraryEntry> ModelLibraryService::entries(const IModelLibrarySourceA
             runtime.activeModelId = reported.activeModelId;
             runtime.accelerationBackend = reported.accelerationBackend;
             runtime.reportedActiveVramBytes = reported.reportedActiveVramBytes;
+            runtime.ownership = reported.ownership;
+            runtime.loadedModelId = reported.loadedModelId;
             entry.runtimeStatuses.append(runtime);
             runtimeReachable = runtime.reachable.value_or(false);
         }

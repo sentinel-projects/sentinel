@@ -255,7 +255,6 @@ add_library(sentinel_core STATIC
     include/sentinel/core/ide/IdeIntegrationService.h
     include/sentinel/core/codemode/CodeModeInterpreter.h
     include/sentinel/core/mcp/McpOAuthService.h
-    include/sentinel/core/model/ModelLifecycleService.h
     include/sentinel/core/runtime/IFileChangeService.h
     include/sentinel/core/security/ExternalDirectoryGate.h
     include/sentinel/core/security/AuthorizationResolver.h
@@ -483,7 +482,6 @@ add_library(sentinel_core STATIC
     src/ide/IdeIntegrationService.cpp
     src/codemode/CodeModeInterpreter.cpp
     src/mcp/McpOAuthService.cpp
-    src/model/ModelLifecycleService.cpp
     src/security/ExternalDirectoryGate.cpp
     src/security/AuthorizationResolver.cpp
     src/security/ResourceAuthorizationResolver.cpp

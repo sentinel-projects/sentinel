@@ -329,6 +329,7 @@ void ModelOperationService::setOllamaEndpoint(const QString& endpoint) {
         ollamaEndpoint_ = parsed.toString();
         ollamaRuntimeStatus_ = {};
         ollamaRuntimeStatus_.runtimeId = QStringLiteral("ollama");
+        ollamaRuntimeStatus_.ownership = RuntimeOwnership::External; // Sentinel never starts Ollama
         library_.setRuntimeStatus(ollamaRuntimeStatus_);
         emit catalogChanged(QStringLiteral("ollama"));
         if (!activeId_.isEmpty() && records_.value(activeId_).providerId == QLatin1String("ollama") &&
@@ -1069,6 +1070,8 @@ void ModelOperationService::refreshOllamaTelemetry() {
             if (!document.isObject()) return;
             const auto object = document.object();
             ollamaRuntimeStatus_.runtimeId = QStringLiteral("ollama");
+            ollamaRuntimeStatus_.ownership =
+                RuntimeOwnership::External; // Sentinel never starts Ollama
             if (path == QLatin1String("/api/version")) {
                 ollamaRuntimeStatus_.version = object.value(QStringLiteral("version")).toString();
             } else {

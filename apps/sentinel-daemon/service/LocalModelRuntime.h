@@ -36,6 +36,8 @@ public:
         // Omitted: no GPU offload and the default context size.
         std::function<core::HardwareFacts()> hardware;
         std::function<std::optional<int>(const QString& model)> contextWindow;
+        // Ownership and loaded-model identity for the library and run gate (#43).
+        std::function<void(const core::ModelRuntimeStatus&)> publishRuntime;
         bool automaticPolling = true;
     };
     // How llama-server is launched for a model on this machine.
@@ -89,6 +91,10 @@ private:
     bool launchedWithGpu_ = false;
     bool readySinceLaunch_ = false;
     bool fallbackScheduled_ = false;
+    // A listener answered on the endpoint while Sentinel owned no process there.
+    bool externalListener_ = false;
+    QString loadedModelId_;
+    void publishRuntime();
     QString cpuFallbackKey_;
     QString launchFile_, launchAlias_;
     QUrl launchEndpoint_;

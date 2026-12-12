@@ -426,7 +426,8 @@
       "endpoint": "string",
       "server_generation": "string",
       "max_clients": "integer",
-      "hardware": "object"
+      "hardware": "object",
+      "runtimes": "array"
     },
     "workspace.changes": {
       "root": "string",

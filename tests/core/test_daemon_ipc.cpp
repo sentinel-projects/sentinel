@@ -532,6 +532,54 @@ private slots:
             if (registered.source.id == QLatin1String("local-file"))
                 QVERIFY(h.controller->modelLibrary()->removeLocalGgufRegistration(registered.id));
     }
+    // #43: when the runtime reports a different loaded model than the selection, a run is
+    // refused with a clear error; daemon.status reports ownership and the loaded model.
+    void loadedModelMismatchBlocksTheRun() {
+#ifndef Q_OS_UNIX
+        QSKIP("Daemon IPC peer authentication requires SO_PEERCRED (Unix-only).");
+#endif
+        Harness h;
+        const auto selection = h.controller->currentWorkspaceModelSelection();
+        QVERIFY(!selection.providerId.isEmpty());
+        core::ModelRuntimeStatus runtime;
+        runtime.runtimeId = selection.providerId;
+        runtime.ownership = core::RuntimeOwnership::External;
+        runtime.loadedModelId = "some-other-model";
+        h.controller->modelLibrary()->setRuntimeStatus(runtime);
+        QVERIFY(h.server->startServer(h.path));
+        QLocalSocket socket;
+        hello(socket, h.path);
+        const auto sid =
+            request(socket, "session.create", {{"title", "identity"}})["payload"].toObject().value(
+                "session_id");
+        const auto refused = request(socket, "chat.send", {{"session_id", sid}, {"text", "hello"}});
+        QCOMPARE(refused.value("type").toString(), QString("error"));
+        QCOMPARE(refused.value("payload").toObject().value("code").toString(),
+                 QString("model-identity-mismatch"));
+
+        runtime.loadedModelId = selection.modelId; // the runtime now reports the selection
+        h.controller->modelLibrary()->setRuntimeStatus(runtime);
+        QCOMPARE(request(socket, "chat.send", {{"session_id", sid}, {"text", "hello"}})
+                     .value("type")
+                     .toString(),
+                 QString("response"));
+
+        if (selection.providerId == "llama-cpp-server" || selection.providerId == "ollama") {
+            // Background discovery may refresh the runtime record; set it right before asking.
+            h.controller->modelLibrary()->setRuntimeStatus(runtime);
+            bool reported = false;
+            QLocalSocket status; // the chat socket now also carries run events
+            hello(status, h.path);
+            for (const auto& value : request(status, "daemon.status")
+                                         .value("payload")
+                                         .toObject()
+                                         .value("runtimes")
+                                         .toArray())
+                reported |= value.toObject().value("runtime_id") == selection.providerId &&
+                            value.toObject().value("ownership") == "external";
+            QVERIFY(reported);
+        }
+    }
     void modelPagesFreezeSnapshotAndDoNotRebuildCatalog() {
         // WIN-02: Requires Unix peer-credential authentication. See PD-DWIN-01.
 #ifndef Q_OS_UNIX

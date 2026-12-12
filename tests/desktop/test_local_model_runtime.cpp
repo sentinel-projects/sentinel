@@ -69,6 +69,7 @@ struct Fixture {
     int refreshed = 0;
     HardwareFacts hardware;
     std::optional<int> contextOverride;
+    ModelRuntimeStatus runtimeStatus;
     std::unique_ptr<LocalModelRuntime> runtime;
     Fixture() {
         QFile file(workspace.filePath("synthetic.gguf"));
@@ -90,6 +91,9 @@ struct Fixture {
         dependencies.refreshDiscovery = [this] { ++refreshed; };
         dependencies.hardware = [this] { return hardware; };
         dependencies.contextWindow = [this](const QString&) { return contextOverride; };
+        dependencies.publishRuntime = [this](const ModelRuntimeStatus& status) {
+            runtimeStatus = status;
+        };
         dependencies.get = [this](const QNetworkRequest& request) {
             auto* reply = new HealthReply(request, &replies);
             probes.append(reply);
@@ -297,6 +301,44 @@ private slots:
         f.runtime->ensureRunning();
         QCOMPARE(f.terminated, QStringList{"owned-fixture-handle"});
         QCOMPARE(f.starts.size(), 1);
+    }
+    // #43: ownership and the loaded-model identity are published for every state change.
+    void ownedRuntimeReportsItsLoadedModel() {
+        Fixture f;
+        f.start();
+        QCOMPARE(f.runtimeStatus.runtimeId, QString("llama-cpp-server"));
+        QCOMPARE(f.runtimeStatus.ownership, RuntimeOwnership::SentinelOwned);
+        QVERIFY(f.runtimeStatus.loadedModelId.isEmpty()); // not confirmed yet
+        f.ready();
+        QCOMPARE(f.runtimeStatus.loadedModelId, QString("chosen"));
+    }
+    void externalListenerWithAnotherModelIsAMismatch() {
+        Fixture f;
+        f.health(200); // someone else's server already answers on the endpoint
+        QCOMPARE(f.probes.last()->url().path(), QString("/props"));
+        f.probes.last()->finish(200, QNetworkReply::NoError,
+                                R"({"model_alias":"other","is_sleeping":false})");
+        QCOMPARE(f.runtime->readiness(), RuntimeReadinessState::MissingModel);
+        QCOMPARE(f.runtimeStatus.ownership, RuntimeOwnership::External);
+        QCOMPARE(f.runtimeStatus.loadedModelId, QString("other"));
+        QVERIFY(f.starts.isEmpty());
+        QVERIFY(f.terminated.isEmpty()); // never stops an external runtime
+    }
+    void unverifiedIdentityClearsTheLoadedModel() {
+        Fixture f;
+        f.start();
+        f.ready();
+        QCOMPARE(f.runtimeStatus.loadedModelId, QString("chosen"));
+        f.health(200);
+        f.probes.last()->finish(200, QNetworkReply::NoError, R"({"unexpected":true})");
+        QVERIFY(f.runtimeStatus.loadedModelId.isEmpty());
+    }
+    void unsupportedEndpointHasUnknownOwnership() {
+        Fixture f;
+        f.selected.endpoint = "https://remote.example:8080";
+        f.runtime->ensureRunning();
+        QCOMPARE(f.runtimeStatus.ownership, RuntimeOwnership::Unknown);
+        QVERIFY(f.runtimeStatus.loadedModelId.isEmpty());
     }
     // SEN-RT-001: launch flags are explicit; CPU-only and the default context by default.
     void defaultLaunchIsCpuWithDefaultContext() {

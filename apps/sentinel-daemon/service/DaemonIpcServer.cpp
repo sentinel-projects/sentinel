@@ -818,10 +818,28 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
     }
     if (name == "daemon.status") {
         QJsonObject hardware;
-        if (m_controller && m_controller->modelLibrary())
-            hardware = core::hardwareFactsJson(m_controller->modelLibrary()->hardwareFacts());
+        QJsonArray runtimes;
+        if (m_controller && m_controller->modelLibrary()) {
+            const auto* library = m_controller->modelLibrary();
+            hardware = core::hardwareFactsJson(library->hardwareFacts());
+            // #43: who owns each local runtime and which model it reports as loaded.
+            for (const auto* id : {"llama-cpp-server", "ollama"}) {
+                const auto runtime = library->runtimeStatus(QString::fromLatin1(id));
+                runtimes.append(QJsonObject{
+                    {"runtime_id", QString::fromLatin1(id)},
+                    {"ownership",
+                     runtime.ownership == core::RuntimeOwnership::SentinelOwned ? "sentinel"
+                     : runtime.ownership == core::RuntimeOwnership::External    ? "external"
+                                                                                : "unknown"},
+                    {"loaded_model", runtime.loadedModelId.isEmpty()
+                                         ? QJsonValue()
+                                         : QJsonValue(runtime.loadedModelId)},
+                    {"active_models", QJsonArray::fromStringList(runtime.activeModelIds)}});
+            }
+        }
         reply({{"running", true},
                {"hardware", hardware},
+               {"runtimes", runtimes},
                {"protocol_major", protocol::major},
                {"protocol_minor", protocol::minor},
                {"endpoint", m_path},
@@ -1793,6 +1811,15 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
         return;
     }
     const auto selection = m_controller->currentWorkspaceModelSelection();
+    // #43: a llama.cpp listener answers with whatever model it has loaded, regardless of the
+    // requested name. When the runtime reports a different loaded model, refuse the run.
+    if (m_controller->modelLibrary()) {
+        const auto runtime = m_controller->modelLibrary()->runtimeStatus(selection.providerId);
+        if (!runtime.loadedModelId.isEmpty() && runtime.loadedModelId != selection.modelId) {
+            error(socket, id, "model-identity-mismatch");
+            return;
+        }
+    }
     const auto resolution = m_controller->modelService()->resolve(selection);
     if (!resolution.ok()) {
         error(socket, id,
