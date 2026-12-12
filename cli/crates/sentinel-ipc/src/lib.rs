@@ -238,6 +238,7 @@ pub struct Client {
     incoming: Vec<u8>,
     sequence: u64,
     events: VecDeque<Envelope>,
+    capabilities: Vec<String>,
 }
 #[cfg(unix)]
 impl Client {
@@ -255,12 +256,23 @@ impl Client {
             incoming: Vec::new(),
             sequence: 0,
             events: VecDeque::new(),
+            capabilities: Vec::new(),
         };
-        client.request(
+        let hello = client.request(
             "hello",
             json!({"client_id":identity,"major":contract::MAJOR,"minor":contract::MINOR,"capabilities":contract::CAPABILITIES}),
         )?;
+        client.capabilities = hello["capabilities"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|value| value.as_str().map(str::to_owned))
+            .collect();
         Ok(client)
+    }
+    /// Capabilities the daemon advertised in its hello response.
+    pub fn capabilities(&self) -> &[String] {
+        &self.capabilities
     }
     pub fn set_read_timeout(&self, timeout: Option<std::time::Duration>) -> Result<(), Error> {
         self.reader
@@ -528,6 +540,7 @@ mod tests {
             incoming: Vec::new(),
             sequence: 0,
             events: VecDeque::new(),
+            capabilities: Vec::new(),
         };
         let frame = br#"{"version":{"major":1,"minor":1},"type":"event","id":"","name":"run.cancelled","payload":{"run_id":"r","session_id":"s","text":"","state":"cancelled"}}"#;
         peer.write_all(&frame[..30]).unwrap();
@@ -553,6 +566,7 @@ mod tests {
             incoming: Vec::new(),
             sequence: 0,
             events: VecDeque::new(),
+            capabilities: Vec::new(),
         };
         writeln!(peer, "{}", json!({"version":{"major":1,"minor":1},"type":"event","id":"","name":"run.cancelled","payload":{"run_id":"r","session_id":"s","text":"","state":"cancelled"}})).unwrap();
         assert!(matches!(
@@ -574,6 +588,7 @@ mod tests {
             incoming: Vec::new(),
             sequence: 0,
             events: VecDeque::new(),
+            capabilities: Vec::new(),
         };
         assert!(matches!(
             client.request("daemon.status", json!({})),
@@ -596,6 +611,7 @@ mod tests {
             incoming: Vec::new(),
             sequence: 0,
             events: VecDeque::new(),
+            capabilities: Vec::new(),
         };
         writeln!(peer, "{}", json!({"version":{"major":1,"minor":1},"type":"response","id":"1","name":"daemon.status","payload":{"running":true,"daemon_version":APP_VERSION,"uptime_ms":0,"active_runs":0,"sessions":0}})).unwrap();
         assert_eq!(
@@ -654,6 +670,9 @@ impl Client {
     }
     pub fn next_event_within(&mut self, _: std::time::Duration) -> Result<Option<Envelope>, Error> {
         Err(Error::Disconnected)
+    }
+    pub fn capabilities(&self) -> &[String] {
+        &[]
     }
 }
 
@@ -772,6 +791,7 @@ mod close_regression_tests {
             incoming: Vec::new(),
             sequence: 0,
             events: VecDeque::new(),
+            capabilities: Vec::new(),
         }
     }
     fn response(id: &str, name: &str) -> Value {

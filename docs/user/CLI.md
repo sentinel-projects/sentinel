@@ -37,6 +37,8 @@ All major commands have offline `--help`. Omitting a command retains the histori
 | --- | --- |
 | `status` | Connection, daemon version, IPC version, uptime, endpoint, generation and active run/session counts |
 | `models` | ModelService's discovered model catalog; an empty catalog is legitimate |
+| `model list` | Same as `models` |
+| `model pull MODEL`, `model pull-status` | Ask the daemon's Ollama helper to download a model, and show its progress |
 | `model current` | Current global selection; workspace overrides are shown in doctor |
 | `model select PROVIDER MODEL` | Explicit discovered-model selection; rejected during active work |
 | `provider list` | Provider readiness, selected workspace and safe service diagnostics |
@@ -48,6 +50,12 @@ All major commands have offline `--help`. Omitting a command retains the histori
 | `workspace root ID PATH` | Attach an existing readable directory to a custom workspace; built-in roots are immutable |
 | `workspace select ID` | Select a known non-archived workspace; rejected during active work |
 | `sessions` | Daemon-owned session titles, identifiers, mode, state and binding metadata |
+| `session create TITLE`, `session show ID`, `session history ID` | Create a conversation, show its state and latest output, or print its messages |
+| `session rename ID TITLE`, `session archive ID [--undo]`, `session pin ID [--undo]` | Manage a conversation through the daemon's conversation actions |
+| `session delete ID --confirm ID` | Permanently delete a conversation; the identifier must be repeated |
+| `cancel RUN_ID` | Cancel an active run |
+| `agent-history ID [--run RUN_ID]` | Recorded Agent activity for a session |
+| `config get [KEY]`, `config set KEY VALUE` | Read or change `ollamaEndpoint`, `routingMode`, `appLanguage` or `themeName` through daemon settings |
 | `chat [TEXT…]` | Chat Mode only |
 | `agent [TEXT…]`, `run [TEXT…]` | AgentRuntime execution only |
 | `chat\|agent\|run --session ID [TEXT…]` | Continue an existing conversation |

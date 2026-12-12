@@ -223,8 +223,16 @@ fn usage_validation_precedes_daemon_connection() {
         vec!["--output", "wrong", "status"],
         vec!["attach"],
         vec!["model", "select", "ollama"],
+        // Restored daemon-backed commands validate before connecting (exit 2, not 3).
+        vec!["session", "delete", "abc", "--confirm", "abd"],
+        vec!["session", "create", " "],
+        vec!["session", "rename", "abc", ""],
+        vec!["model", "pull", ""],
+        vec!["config", "set", "notAnExposedKey", "x"],
+        vec!["cancel"],
     ] {
         let result = Command::new(env!("CARGO_BIN_EXE_sentinel"))
+            .args(["--socket", "/nonexistent/sentinel-usage.sock"])
             .args(args)
             .output()
             .unwrap();

@@ -40,6 +40,25 @@ enum Commands {
     },
     /// List resumable daemon-owned conversations
     Sessions,
+    /// Create, inspect or manage one daemon-owned conversation
+    Session {
+        #[command(subcommand)]
+        command: SessionCommand,
+    },
+    /// Cancel an active run by its identifier
+    Cancel { run_id: String },
+    /// Read or change daemon settings exposed to the terminal
+    Config {
+        #[command(subcommand)]
+        command: Option<ConfigCommand>,
+    },
+    /// Show recorded Agent activity for a session
+    AgentHistory {
+        session_id: String,
+        /// Limit to one run
+        #[arg(long)]
+        run: Option<String>,
+    },
     /// List, select or attach a root through daemon-owned workspace authority
     Workspace {
         #[command(subcommand)]
@@ -85,7 +104,92 @@ struct Task {
     session: Option<String>,
 }
 #[derive(Subcommand)]
+enum SessionCommand {
+    /// Create an empty conversation
+    Create { title: String },
+    /// Show a conversation's state and latest output
+    Show { session_id: String },
+    /// Print a conversation's messages
+    History { session_id: String },
+    /// Rename a conversation
+    Rename { session_id: String, title: String },
+    /// Archive a conversation (--undo to restore)
+    Archive {
+        session_id: String,
+        #[arg(long)]
+        undo: bool,
+    },
+    /// Pin a conversation (--undo to unpin)
+    Pin {
+        session_id: String,
+        #[arg(long)]
+        undo: bool,
+    },
+    /// Permanently delete a conversation; repeat its identifier with --confirm
+    Delete {
+        session_id: String,
+        #[arg(long, value_name = "SESSION_ID")]
+        confirm: String,
+    },
+}
+#[derive(Subcommand)]
+enum ConfigCommand {
+    /// Print one exposed setting, or all of them
+    Get { key: Option<SettingKey> },
+    /// Change one exposed setting
+    Set { key: SettingKey, value: String },
+}
+#[derive(Clone, Copy, ValueEnum)]
+enum SettingKey {
+    #[value(name = "ollamaEndpoint")]
+    OllamaEndpoint,
+    #[value(name = "routingMode")]
+    RoutingMode,
+    #[value(name = "appLanguage")]
+    AppLanguage,
+    #[value(name = "themeName")]
+    ThemeName,
+}
+impl SettingKey {
+    const EXPOSED: [Self; 4] = [
+        Self::OllamaEndpoint,
+        Self::RoutingMode,
+        Self::AppLanguage,
+        Self::ThemeName,
+    ];
+    fn name(self) -> &'static str {
+        match self {
+            Self::OllamaEndpoint => "ollamaEndpoint",
+            Self::RoutingMode => "routingMode",
+            Self::AppLanguage => "appLanguage",
+            Self::ThemeName => "themeName",
+        }
+    }
+}
+fn validate_title(title: &str) -> Result<(), Error> {
+    if title.trim().is_empty() || title.len() > 256 || title.chars().any(char::is_control) {
+        return Err(Error::Usage(
+            "Title must contain 1..256 UTF-8 bytes without control characters.".into(),
+        ));
+    }
+    Ok(())
+}
+fn conversation_action(action: &str, session_id: &str, arguments: Value) -> (&'static str, Value) {
+    // The daemon resolves conversation actions against payload.session_id (it switches to that
+    // conversation first), so the target must be sent there as well as in the arguments.
+    (
+        "desktop.action",
+        json!({"action":action,"arguments":arguments,"session_id":session_id}),
+    )
+}
+#[derive(Subcommand)]
 enum ModelCommand {
+    /// List discovered models; same as `sentinel models`
+    List,
+    /// Download an Ollama model through the daemon
+    Pull { model: String },
+    /// Show the Ollama download state
+    PullStatus,
     /// Inspect current selection
     Current,
     /// Select an installed/discovered model; unavailable selections are rejected
@@ -263,11 +367,140 @@ fn run(cli: Cli) -> Result<(), Error> {
             return Err(Error::Usage("Task must contain 1..65536 UTF-8 bytes. Supply text or pipe stdin; positional text takes precedence.".into()));
         }
     }
+    match &command {
+        Commands::Session {
+            command: SessionCommand::Create { title } | SessionCommand::Rename { title, .. },
+        } => validate_title(title)?,
+        Commands::Session {
+            command:
+                SessionCommand::Delete {
+                    session_id,
+                    confirm,
+                },
+        } if session_id.is_empty() || session_id != confirm => {
+            return Err(Error::Usage(
+                "Pass the exact session ID to --confirm.".into(),
+            ));
+        }
+        Commands::Model {
+            command: ModelCommand::Pull { model },
+        } if model.trim().is_empty()
+            || model.len() > 256
+            || model.chars().any(char::is_control) =>
+        {
+            return Err(Error::Usage(
+                "Model ID must contain 1..256 UTF-8 bytes without control characters.".into(),
+            ));
+        }
+        _ => {}
+    }
     let mut client = Client::connect(&socket, "sentinel-cli")?;
     client.set_read_timeout(Some(std::time::Duration::from_secs(10)))?;
+    if let Commands::Session { command } = &command {
+        // Conversation management goes through the daemon's Desktop action authority.
+        let needs = if matches!(
+            command,
+            SessionCommand::Create { .. } | SessionCommand::Show { .. }
+        ) {
+            "sessions"
+        } else if matches!(command, SessionCommand::History { .. }) {
+            "session-messages"
+        } else {
+            "desktop-projection"
+        };
+        if !client.capabilities().iter().any(|c| c == needs) {
+            return Err(Error::Remote("unsupported-capability".into()));
+        }
+    }
+    if let Commands::AgentHistory { session_id, run } = &command {
+        let attached = client.request("terminal.attach", json!({"session_id":session_id}))?;
+        if attached["session_id"].as_str() != Some(session_id.as_str()) {
+            return Err(Error::Protocol("attached session identity mismatch".into()));
+        }
+        let history = client.request(
+            "agent.history",
+            json!({"run_id":run.as_deref().unwrap_or_default(),"before_time":"","before_id":""}),
+        )?;
+        emit(history, output, "agent.history");
+        return Ok(());
+    }
+    if let Commands::Config {
+        command: None | Some(ConfigCommand::Get { .. }),
+    } = &command
+    {
+        let key = match &command {
+            Commands::Config {
+                command: Some(ConfigCommand::Get { key }),
+            } => *key,
+            _ => None,
+        };
+        let reply = client.request("desktop.settings", json!({}))?;
+        let values = &reply["values"];
+        let selected: serde_json::Map<String, Value> = SettingKey::EXPOSED
+            .into_iter()
+            .filter(|k| key.is_none_or(|wanted| wanted.name() == k.name()))
+            .map(|k| (k.name().to_owned(), values[k.name()].clone()))
+            .collect();
+        emit(Value::Object(selected), output, "config.get");
+        return Ok(());
+    }
     let request = match &command {
         Commands::Status => Some(("daemon.status", json!({}))),
-        Commands::Models => Some(("model.list", json!({}))),
+        Commands::Models
+        | Commands::Model {
+            command: ModelCommand::List,
+        } => Some(("model.list", json!({}))),
+        Commands::Model {
+            command: ModelCommand::Pull { model },
+        } => Some((
+            "model.helper_action",
+            json!({"component":"ollamaPuller","action":"pull","value":model}),
+        )),
+        Commands::Model {
+            command: ModelCommand::PullStatus,
+        } => Some((
+            "model.helper_state",
+            json!({"component":"ollamaPuller","offset":0,"retain_models":false}),
+        )),
+        Commands::Cancel { run_id } => Some(("run.cancel", json!({"run_id":run_id}))),
+        Commands::Config {
+            command: Some(ConfigCommand::Set { key, value }),
+        } => Some(("desktop.setting", json!({"key":key.name(),"value":value}))),
+        Commands::Session { command } => Some(match command {
+            SessionCommand::Create { title } => ("session.create", json!({"title":title})),
+            SessionCommand::Show { session_id } => {
+                ("session.attach", json!({"session_id":session_id}))
+            }
+            SessionCommand::History { session_id } => {
+                ("session.messages", json!({"session_id":session_id}))
+            }
+            SessionCommand::Rename { session_id, title } => {
+                conversation_action("renameConversation", session_id, json!([session_id, title]))
+            }
+            SessionCommand::Archive { session_id, undo } => conversation_action(
+                if *undo {
+                    "unarchiveConversation"
+                } else {
+                    "archiveConversation"
+                },
+                session_id,
+                json!([session_id]),
+            ),
+            SessionCommand::Pin { session_id, undo } => conversation_action(
+                if *undo {
+                    "unpinConversation"
+                } else {
+                    "pinConversation"
+                },
+                session_id,
+                json!([session_id]),
+            ),
+            SessionCommand::Delete { session_id, .. } => conversation_action(
+                "requestPermanentDeleteConversation",
+                session_id,
+                json!([session_id]),
+            ),
+        }),
         Commands::Sessions => Some(("session.list", json!({}))),
         Commands::Workspace {
             command: WorkspaceCommand::List,
@@ -325,6 +558,8 @@ fn run(cli: Cli) -> Result<(), Error> {
         if matches!(
             operation,
             sentinel_ipc::contract::ResponsePayload::DesktopSetting { accepted: false }
+                | sentinel_ipc::contract::ResponsePayload::ModelHelperAction { accepted: false }
+                | sentinel_ipc::contract::ResponsePayload::RunCancel { accepted: false }
                 | sentinel_ipc::contract::ResponsePayload::DesktopAction {
                     accepted: false,
                     ..
