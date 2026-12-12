@@ -81,6 +81,16 @@ public:
     Q_INVOKABLE void refreshCatalog(const QString&) {}
     Q_INVOKABLE void fetchDetails(const QString&) {}
     Q_INVOKABLE void cancel() {}
+    // Download requests are recorded so the UI's consent step can be checked.
+    QStringList calls;
+    Q_INVOKABLE void download(const QString& id) { calls.append("download:" + id); }
+    Q_INVOKABLE void downloadFile(const QString& id) { calls.append("downloadFile:" + id); }
+    Q_INVOKABLE void downloadUnverified(const QString& id) {
+        calls.append("downloadUnverified:" + id);
+    }
+    Q_INVOKABLE void downloadFileUnverified(const QString& id) {
+        calls.append("downloadFileUnverified:" + id);
+    }
     void notify() {
         emit changed();
     }
@@ -1371,6 +1381,39 @@ int main(int argc, char** argv) {
             if (qmlVariant(popup->property("modelInfo")).toMap().value("ollamaId") !=
                 "qwen2.5:14b") {
                 app.exit(50);
+                return;
+            }
+            // #22: a Hugging Face file without a published checksum/size shows a warning and
+            // is downloaded only after an explicit confirmation; the first click never does.
+            popup->setProperty("modelInfo", QVariantMap{{"id", "hf-unverified"},
+                                                        {"name", "Unverified file"},
+                                                        {"category", "Other"},
+                                                        {"artifactDownloadable", true},
+                                                        {"verified", false}});
+            popup->setProperty("downloadTarget", 3);
+            auto* popupContent = popup->property("contentItem").value<QQuickItem*>();
+            auto* downloadAction =
+                popupContent ? find(find, popupContent, "modelDownloadAction") : nullptr;
+            auto* warning = popupContent ? find(find, popupContent, "modelUnverifiedWarning")
+                                         : nullptr;
+            auto* confirm = popupContent ? find(find, popupContent, "modelUnverifiedConfirm")
+                                         : nullptr;
+            if (!downloadAction || !warning || !confirm ||
+                !popup->property("unverifiedArtifact").toBool() || !warning->isVisible()) {
+                app.exit(51);
+                return;
+            }
+            QMetaObject::invokeMethod(downloadAction, "clicked");
+            if (!popup->property("confirmingUnverified").toBool() ||
+                !emptyLibrary.calls.isEmpty()) {
+                app.exit(52);
+                return;
+            }
+            QMetaObject::invokeMethod(confirm, "clicked");
+            if (emptyLibrary.calls != QStringList{"downloadFileUnverified:hf-unverified"} ||
+                popup->property("confirmingUnverified").toBool()) {
+                qWarning() << "Unverified download calls" << emptyLibrary.calls;
+                app.exit(53);
                 return;
             }
             QMetaObject::invokeMethod(popup, "close");

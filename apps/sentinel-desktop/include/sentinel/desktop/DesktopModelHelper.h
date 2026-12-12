@@ -104,6 +104,14 @@ public:
         action("fetchDetails", value);
     }
     Q_INVOKABLE void downloadFile(const QString& id) { action("downloadFile", id); }
+    // Explicit user consent to download an artifact the source published no SHA-256/size for
+    // (catalog row "verified": false). Only call after the user confirmed it (#22).
+    Q_INVOKABLE void downloadFileUnverified(const QString& id) {
+        action("downloadFile", id, QStringLiteral("UNVERIFIED:") + id);
+    }
+    Q_INVOKABLE void downloadUnverified(const QString& id) {
+        action("download", id, QStringLiteral("UNVERIFIED:") + id);
+    }
     Q_INVOKABLE void download(const QString& id) {
         action("download", id);
     }
@@ -126,7 +134,7 @@ signals:
 private:
     void refresh();
     void updateModelsJson(const QVariantList& models);
-    void action(const QString& name, const QString& value);
+    void action(const QString& name, const QString& value, const QString& confirmation = {});
     DaemonClient& m_transport;
     QString m_component;
     QVariantMap m_values;

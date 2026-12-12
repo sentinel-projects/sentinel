@@ -23,6 +23,13 @@ SentinelOverlayModal {
     property string lastRepository: ""
     property string lastOllamaId: ""
     property bool metadataLoading: false
+    // #22: the source published no SHA-256/size for this Hugging Face file, so the download
+    // cannot be verified. It needs an explicit confirmation step; Cancel is the default.
+    readonly property bool unverifiedArtifact: !!modelInfo && modelInfo.verified === false
+        && (downloadTarget === 3 || (downloadTarget === 1 && gguf && !modelInfo.installed))
+    property bool confirmingUnverified: false
+    onUnverifiedArtifactChanged: if (!unverifiedArtifact) confirmingUnverified = false
+    onDownloadTargetChanged: confirmingUnverified = false
     function requestMetadata() {
         if (canPull && modelInfo.ollamaId !== lastOllamaId) { lastOllamaId = modelInfo.ollamaId; ollamaModelDetailFetcher.fetchDetails(modelInfo.ollamaId.split(':')[0]) }
         if (modelInfo && modelInfo.repositoryId && modelInfo.repositoryId !== lastRepository) {
@@ -61,7 +68,7 @@ SentinelOverlayModal {
         if (opened) requestMetadata()
     }
     onOpened: {
-        lastRepository = ""; lastOllamaId = ""; selectedTagObj = null
+        lastRepository = ""; lastOllamaId = ""; selectedTagObj = null; confirmingUnverified = false
         downloadTarget = gguf || chatModel ? 1 : modelInfo && modelInfo.artifactDownloadable ? 3 : canPull ? 0 : managerRepository.length > 0 ? 3 : 2
         requestMetadata()
     }
@@ -216,13 +223,50 @@ SentinelOverlayModal {
             color: root.targetAvailable ? SentinelTheme.textMuted : SentinelTheme.warning
             wrapMode: Text.WordWrap
         }
+        Label {
+            objectName: "modelUnverifiedWarning"
+            Layout.fillWidth: true
+            visible: root.unverifiedArtifact
+            text: qsTr("Unverified file: the source did not publish a checksum and size for it, so Sentinel cannot check that the download is complete and unmodified. It is downloaded only if you confirm.")
+            color: SentinelTheme.warning
+            wrapMode: Text.WordWrap
+        }
+        Flow {
+            objectName: "modelUnverifiedConfirmation"
+            Layout.fillWidth: true
+            visible: root.confirmingUnverified
+            spacing: SentinelTheme.spaceSm
+            Accessible.role: Accessible.AlertMessage
+            Accessible.name: qsTr("Confirm unverified download")
+            SentinelButton {
+                id: unverifiedCancel
+                objectName: "modelUnverifiedCancel"
+                text: qsTr("Cancel")
+                onClicked: root.confirmingUnverified = false
+            }
+            SentinelButton {
+                objectName: "modelUnverifiedConfirm"
+                text: qsTr("Download unverified file")
+                onClicked: {
+                    root.confirmingUnverified = false
+                    if (root.downloadTarget === 3) ggufLibraryFetcher.downloadFileUnverified(root.modelInfo.id)
+                    else ggufLibraryFetcher.downloadUnverified(root.modelInfo.id)
+                }
+            }
+        }
         Flow {
             Layout.fillWidth: true
             spacing: SentinelTheme.spaceSm
             SentinelButton {
+                objectName: "modelDownloadAction"
                 text: root.targetAction
-                enabled: root.targetAvailable && !root.metadataLoading && !ollamaPuller.pulling && !ggufLibraryFetcher.pulling
+                enabled: root.targetAvailable && !root.metadataLoading && !ollamaPuller.pulling && !ggufLibraryFetcher.pulling && !root.confirmingUnverified
                 onClicked: {
+                    if (root.unverifiedArtifact) {
+                        root.confirmingUnverified = true
+                        unverifiedCancel.forceActiveFocus()
+                        return
+                    }
                     if (root.runtimeModel) Qt.openUrlExternally(root.modelInfo.documentationUrl || root.modelInfo.externalUrl)
                     else if (root.downloadTarget === 0) root.downloadRequested(root.effectiveOllamaId)
                     else if (root.downloadTarget === 3) ggufLibraryFetcher.downloadFile(root.modelInfo.id)

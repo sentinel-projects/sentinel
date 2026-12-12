@@ -1492,6 +1492,39 @@ private slots:
         QCOMPARE(projected.value("installed").toBool(), !missing);
         QCOMPARE(helper.state("ggufLibraryFetcher").value("installedCount").toInt(), static_cast<int>(installedBefore.size()) + (missing ? 0 : 1));
     }
+    // #22: only the explicit unverified-download calls carry the per-entry consent.
+    void modelHelperSendsUnverifiedConsentOnlyWhenAsked() {
+        Peer peer;
+        DaemonClient transport(peer.path, 5000, 1000);
+        sentinel::desktop::DesktopModelHelper helper(transport, "ggufLibraryFetcher");
+        QVERIFY(peer.connect(transport));
+        QTRY_VERIFY(peer.socket->canReadLine());
+        QCOMPARE(read(peer.socket).value("name").toString(), QString("model.helper_state"));
+        peer.status();
+        QTRY_VERIFY(transport.daemonReachable());
+        auto nextAction = [&] {
+            for (;;) {
+                // Same-thread client: keep the event loop running so its write is flushed.
+                for (int waited = 0; !peer.socket->canReadLine() && waited < 2000; waited += 10)
+                    QTest::qWait(10);
+                if (!peer.socket->canReadLine())
+                    return QJsonObject{};
+                const auto request = read(peer.socket);
+                if (request.value("name") == "model.helper_action")
+                    return request.value("payload").toObject();
+            }
+        };
+        helper.downloadFile("entry-a");
+        const auto plain = nextAction();
+        QCOMPARE(plain.value("value").toString(), QString("entry-a"));
+        QVERIFY(!plain.contains("confirmation"));
+        helper.downloadFileUnverified("entry-a");
+        QCOMPARE(nextAction().value("confirmation").toString(), QString("UNVERIFIED:entry-a"));
+        helper.downloadUnverified("entry-b");
+        const auto download = nextAction();
+        QCOMPARE(download.value("action").toString(), QString("download"));
+        QCOMPARE(download.value("confirmation").toString(), QString("UNVERIFIED:entry-b"));
+    }
     void modelHelperRecoversAfterReadTimeout() {
         Peer peer;
         DaemonClient transport(peer.path, 150, 1000);
