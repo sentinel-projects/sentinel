@@ -27,6 +27,12 @@ LocalModelRuntime::Dependencies controllerDependencies(core::ApplicationControll
         controller.setProperty("localLlamaRuntimeStatus", status);
     };
     dependencies.refreshDiscovery = [&controller] { controller.refreshModelDiscovery(); };
+    dependencies.hardware = [&controller] { return controller.modelLibrary()->hardwareFacts(); };
+    dependencies.contextWindow = [&controller](const QString& model) -> std::optional<int> {
+        return controller.modelService()
+            ->capabilityOverrides(QStringLiteral("llama-cpp-server"), model)
+            .contextWindow;
+    };
     return dependencies;
 }
 } // namespace
@@ -120,8 +126,23 @@ void LocalModelRuntime::setStatus(const QString& status) {
     status_ = status;
     dependencies_.publishStatus(status);
 }
+LocalModelRuntime::LaunchPlan LocalModelRuntime::planLaunch(const core::ModelLibraryEntry& entry,
+                                                            const core::HardwareFacts& hardware,
+                                                            std::optional<int> contextOverride) {
+    LaunchPlan plan;
+    bool gpuBackend = hardware.availableBackends.contains(QStringLiteral("Metal"));
+    for (const auto& gpu : hardware.gpus)
+        gpuBackend = gpuBackend || !gpu.backends.isEmpty();
+    plan.gpuOffload = entry.fit.state != core::ModelCompatibility::Incompatible &&
+                      (entry.fit.state == core::ModelCompatibility::Compatible || gpuBackend);
+    if (contextOverride && *contextOverride > 0)
+        plan.contextSize = qBound(512, *contextOverride, 1048576);
+    return plan;
+}
 void LocalModelRuntime::setReadiness(core::RuntimeReadinessState state, const QString& status) {
     readiness_ = state;
+    if (state == core::RuntimeReadinessState::Ready)
+        readySinceLaunch_ = true;
     if (state != core::RuntimeReadinessState::Ready &&
         state != core::RuntimeReadinessState::Unknown) {
         identityConfirmed_ = false;
@@ -295,6 +316,7 @@ void LocalModelRuntime::ensureRunning() {
             }
             attemptedKey_ = key;
             QString file, alias;
+            core::ModelLibraryEntry chosen;
             for (const auto& entry : dependencies_.entries()) {
                 if (entry.format != "GGUF" || entry.localFile.isEmpty() ||
                     !QFileInfo::exists(entry.localFile)) {
@@ -303,6 +325,7 @@ void LocalModelRuntime::ensureRunning() {
                 if (entry.nativeModelId == selection || entry.displayName == selection) {
                     file = entry.localFile;
                     alias = selection;
+                    chosen = entry;
                     break;
                 }
             }
@@ -311,48 +334,86 @@ void LocalModelRuntime::ensureRunning() {
                              "Download or import a GGUF model to start llama.cpp.");
                 return;
             }
-            const auto binary = dependencies_.findExecutable();
-            if (binary.isEmpty()) {
-                setStatus("llama-server is not installed or not on PATH.");
+            const auto plan = planLaunch(
+                chosen, dependencies_.hardware ? dependencies_.hardware() : core::HardwareFacts{},
+                dependencies_.contextWindow ? dependencies_.contextWindow(selection)
+                                            : std::nullopt);
+            launch(endpoint, file, alias, plan.gpuOffload, plan.contextSize);
+        });
+}
+void LocalModelRuntime::launch(const QUrl& endpoint, const QString& file, const QString& alias,
+                               bool gpuOffload, int contextSize) {
+    const auto binary = dependencies_.findExecutable();
+    if (binary.isEmpty()) {
+        setStatus("llama-server is not installed or not on PATH.");
+        return;
+    }
+    core::ProcessRequest request;
+    request.program = binary;
+    // --n-gpu-layers is always explicit: llama.cpp's own default differs between versions.
+    request.arguments = {"--model",        file,
+                         "--alias",        alias,
+                         "--host",         endpoint.host(),
+                         "--port",         QString::number(endpoint.port(8080)),
+                         "--ctx-size",     QString::number(contextSize),
+                         "--n-gpu-layers", gpuOffload ? "999" : "0",
+                         "--parallel",     "1",
+                         "--jinja"};
+    request.timeoutMs = 0;
+    // Explicit provider activation authorizes this fixed local runtime command, never a
+    // model tool.
+    request.unconfinedPermitted = true;
+    request.environment = QProcessEnvironment::systemEnvironment();
+    modelId_ = alias;
+    launchedWithGpu_ = gpuOffload;
+    readySinceLaunch_ = false;
+    fallbackScheduled_ = false;
+    launchFile_ = file;
+    launchAlias_ = alias;
+    launchEndpoint_ = endpoint;
+    launchContextSize_ = contextSize;
+    setReadiness(core::RuntimeReadinessState::Unknown,
+                 gpuOffload ? "Starting llama.cpp with GPU offload; loading the selected model…"
+                            : "Starting llama.cpp; loading the selected model…");
+    processId_ = dependencies_.start(request, [this](const core::ProcessRecord& record) {
+        if (shuttingDown_) {
+            return;
+        }
+        if (record.state == core::ProcessState::Failed ||
+            record.state == core::ProcessState::Exited ||
+            record.state == core::ProcessState::Cancelled) {
+            processId_.clear();
+            // A GPU launch that dies before the model is ready (typically out of GPU memory)
+            // is retried once on the CPU. Any other exit keeps the no-implicit-restart rule.
+            if (launchedWithGpu_ && !readySinceLaunch_ &&
+                record.state != core::ProcessState::Cancelled && cpuFallbackKey_ != attemptedKey_) {
+                cpuFallbackKey_ = attemptedKey_;
+                fallbackScheduled_ = true;
+                setReadiness(core::RuntimeReadinessState::Unknown,
+                             "GPU offload did not start; retrying llama.cpp on the CPU…");
+                // Deferred: the callback may run inside start() before processId_ is set.
+                QTimer::singleShot(0, this, [this] {
+                    if (!shuttingDown_ && processId_.isEmpty())
+                        launch(launchEndpoint_, launchFile_, launchAlias_, false,
+                               launchContextSize_);
+                });
                 return;
             }
-            core::ProcessRequest launch;
-            launch.program = binary;
-            launch.arguments = {"--model",    file,
-                                "--alias",    alias,
-                                "--host",     endpoint.host(),
-                                "--port",     QString::number(endpoint.port(8080)),
-                                "--ctx-size", "8192",
-                                "--parallel", "1",
-                                "--jinja"};
-            launch.timeoutMs = 0;
-            // Explicit provider activation authorizes this fixed local runtime command, never a
-            // model tool.
-            launch.unconfinedPermitted = true;
-            launch.environment = QProcessEnvironment::systemEnvironment();
-            modelId_ = selection;
-            setReadiness(core::RuntimeReadinessState::Unknown,
-                         "Starting llama.cpp; loading the selected model…");
-            processId_ = dependencies_.start(launch, [this](const core::ProcessRecord& record) {
-                if (shuttingDown_) {
-                    return;
-                }
-                if (record.state == core::ProcessState::Failed ||
-                    record.state == core::ProcessState::Exited ||
-                    record.state == core::ProcessState::Cancelled) {
-                    processId_.clear();
-                    setReadiness(core::RuntimeReadinessState::Unavailable,
-                                 record.error.isEmpty() ? "llama.cpp stopped." : record.error);
-                    dependencies_.refreshDiscovery();
-                }
-            });
-            if (dependencies_.record(processId_).state == core::ProcessState::Failed) {
-                processId_.clear();
-                if (readiness_ != core::RuntimeReadinessState::Unavailable) {
-                    setReadiness(core::RuntimeReadinessState::Unavailable,
-                                 "llama.cpp process failed to start.");
-                }
-            }
-        });
+            setReadiness(core::RuntimeReadinessState::Unavailable,
+                         record.error.isEmpty() ? "llama.cpp stopped." : record.error);
+            dependencies_.refreshDiscovery();
+        }
+    });
+    if (fallbackScheduled_) {
+        processId_.clear(); // the failed GPU process; the CPU retry is already queued
+        return;
+    }
+    if (dependencies_.record(processId_).state == core::ProcessState::Failed) {
+        processId_.clear();
+        if (readiness_ != core::RuntimeReadinessState::Unavailable) {
+            setReadiness(core::RuntimeReadinessState::Unavailable,
+                         "llama.cpp process failed to start.");
+        }
+    }
 }
 } // namespace sentinel::daemon

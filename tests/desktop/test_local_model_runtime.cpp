@@ -67,6 +67,8 @@ struct Fixture {
     ProcessRecord process;
     QString published;
     int refreshed = 0;
+    HardwareFacts hardware;
+    std::optional<int> contextOverride;
     std::unique_ptr<LocalModelRuntime> runtime;
     Fixture() {
         QFile file(workspace.filePath("synthetic.gguf"));
@@ -86,6 +88,8 @@ struct Fixture {
         dependencies.entries = [this] { return entries; };
         dependencies.publishStatus = [this](const QString& status) { published = status; };
         dependencies.refreshDiscovery = [this] { ++refreshed; };
+        dependencies.hardware = [this] { return hardware; };
+        dependencies.contextWindow = [this](const QString&) { return contextOverride; };
         dependencies.get = [this](const QNetworkRequest& request) {
             auto* reply = new HealthReply(request, &replies);
             probes.append(reply);
@@ -293,6 +297,73 @@ private slots:
         f.runtime->ensureRunning();
         QCOMPARE(f.terminated, QStringList{"owned-fixture-handle"});
         QCOMPARE(f.starts.size(), 1);
+    }
+    // SEN-RT-001: launch flags are explicit; CPU-only and the default context by default.
+    void defaultLaunchIsCpuWithDefaultContext() {
+        Fixture f;
+        f.start();
+        QCOMPARE(f.starts.size(), 1);
+        const auto args = f.starts.first().arguments;
+        QCOMPARE(args.value(args.indexOf("--n-gpu-layers") + 1), QString("0"));
+        QCOMPARE(args.value(args.indexOf("--ctx-size") + 1), QString("8192"));
+    }
+    // A GPU launch uses the user's context override and, if it dies before the model is
+    // ready, is retried exactly once on the CPU.
+    void gpuLaunchFallsBackToCpuOnceBeforeReady() {
+        Fixture f;
+        GpuDeviceFacts gpu;
+        gpu.name = "GPU";
+        gpu.backends = {"CUDA"};
+        f.hardware.gpus = {gpu};
+        f.contextOverride = 16384;
+        f.start();
+        QCOMPARE(f.starts.size(), 1);
+        auto args = f.starts.first().arguments;
+        QCOMPARE(args.value(args.indexOf("--n-gpu-layers") + 1), QString("999"));
+        QCOMPARE(args.value(args.indexOf("--ctx-size") + 1), QString("16384"));
+        f.process.state = ProcessState::Exited;
+        f.onProcessState(f.process);
+        QVERIFY(f.runtime->status().contains("retrying llama.cpp on the CPU"));
+        QCOMPARE(f.refreshed, 0);
+        QTRY_COMPARE(f.starts.size(), 2);
+        args = f.starts.last().arguments;
+        QCOMPARE(args.value(args.indexOf("--n-gpu-layers") + 1), QString("0"));
+        QCOMPARE(args.value(args.indexOf("--ctx-size") + 1), QString("16384"));
+        f.process.state = ProcessState::Exited;
+        f.onProcessState(f.process);
+        QCOMPARE(f.runtime->status(), QString("llama.cpp stopped."));
+        QTest::qWait(50);
+        QCOMPARE(f.starts.size(), 2); // no further implicit restarts
+    }
+    void gpuExitAfterReadyKeepsNoRestartRule() {
+        Fixture f;
+        GpuDeviceFacts gpu;
+        gpu.backends = {"Vulkan"};
+        f.hardware.gpus = {gpu};
+        f.start();
+        f.ready();
+        QCOMPARE(f.runtime->readiness(), RuntimeReadinessState::Ready);
+        f.process.state = ProcessState::Exited;
+        f.onProcessState(f.process);
+        QCOMPARE(f.runtime->status(), QString("llama.cpp stopped."));
+        QTest::qWait(50);
+        QCOMPARE(f.starts.size(), 1);
+    }
+    void launchPlanRules() {
+        ModelLibraryEntry entry;
+        HardwareFacts none;
+        QVERIFY(!LocalModelRuntime::planLaunch(entry, none, std::nullopt).gpuOffload);
+        entry.fit.state = ModelCompatibility::Compatible;
+        QVERIFY(LocalModelRuntime::planLaunch(entry, none, std::nullopt).gpuOffload);
+        HardwareFacts metal;
+        metal.availableBackends = {"Metal", "CPU"};
+        entry.fit.state = ModelCompatibility::Incompatible;
+        QVERIFY(!LocalModelRuntime::planLaunch(entry, metal, std::nullopt).gpuOffload);
+        entry.fit.state = ModelCompatibility::Unknown;
+        QVERIFY(LocalModelRuntime::planLaunch(entry, metal, std::nullopt).gpuOffload);
+        QCOMPARE(LocalModelRuntime::planLaunch(entry, none, 100).contextSize, 512);
+        QCOMPARE(LocalModelRuntime::planLaunch(entry, none, 0).contextSize, 8192);
+        QCOMPARE(LocalModelRuntime::planLaunch(entry, none, 32768).contextSize, 32768);
     }
     void processExitIsObservedWithoutImplicitRestart_data() {
         QTest::addColumn<int>("state");

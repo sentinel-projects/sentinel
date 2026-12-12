@@ -6,6 +6,7 @@
 #include <QNetworkAccessManager>
 #include <QPointer>
 #include <QTimer>
+#include <optional>
 namespace sentinel::core {
 class ApplicationController;
 }
@@ -31,8 +32,23 @@ public:
             start;
         std::function<core::ProcessRecord(const QString&)> record;
         std::function<bool(const QString&)> terminate;
+        // Machine facts and the user's per-model context window override (SEN-RT-001).
+        // Omitted: no GPU offload and the default context size.
+        std::function<core::HardwareFacts()> hardware;
+        std::function<std::optional<int>(const QString& model)> contextWindow;
         bool automaticPolling = true;
     };
+    // How llama-server is launched for a model on this machine.
+    struct LaunchPlan {
+        bool gpuOffload = false;
+        int contextSize = 8192;
+    };
+    // Offload all layers when the model fits a GPU or any GPU has a usable backend (its
+    // memory may be unreported) and the model is not known to be too large; the context size
+    // is the user's override when set.
+    static LaunchPlan planLaunch(const core::ModelLibraryEntry& entry,
+                                 const core::HardwareFacts& hardware,
+                                 std::optional<int> contextOverride);
     explicit LocalModelRuntime(core::ApplicationController& controller, QObject* parent = nullptr);
     explicit LocalModelRuntime(Dependencies dependencies, QObject* parent = nullptr);
     ~LocalModelRuntime() override;
@@ -53,6 +69,8 @@ private:
     bool acceptsObservation(quint64 revision);
     void verifyIdentity(const QUrl& endpoint, const QString& model, quint64 revision);
     void scheduleReconcile(int delayMs = 0);
+    void launch(const QUrl& endpoint, const QString& file, const QString& alias, bool gpuOffload,
+                int contextSize);
     Dependencies dependencies_;
     core::ProcessExecutor processes_;
     QNetworkAccessManager network_;
@@ -66,5 +84,14 @@ private:
     bool identityConfirmed_ = false;
     bool probing_ = false;
     bool shuttingDown_ = false;
+    // GPU offload fallback: a GPU launch that exits before the model is ready is retried once
+    // on the CPU for the same key; later exits keep the no-implicit-restart rule.
+    bool launchedWithGpu_ = false;
+    bool readySinceLaunch_ = false;
+    bool fallbackScheduled_ = false;
+    QString cpuFallbackKey_;
+    QString launchFile_, launchAlias_;
+    QUrl launchEndpoint_;
+    int launchContextSize_ = 8192;
 };
 } // namespace sentinel::daemon
