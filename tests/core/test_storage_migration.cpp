@@ -76,6 +76,7 @@ private slots:
     void movesLegacyRootsOntoCurrentRoots();
     void keepsCurrentEntriesAndAdoptsMissingOnes();
     void repointsStoredPathsInMovedJsonFiles();
+    void partialMergeRepointsOnlyMovedEntries();
     void doesNothingWhenLegacyStorageIsAbsent();
 
 private:
@@ -190,6 +191,46 @@ void StorageMigrationTest::repointsStoredPathsInMovedJsonFiles() {
     // Non-JSON payloads (for example SQLite databases) are moved untouched.
     QVERIFY(
         readTextFile(currentConfig + QStringLiteral("/notes.txt")).contains(legacyConfig.toUtf8()));
+}
+
+// #93: a merge that skips colliding legacy entries must not repoint references to them.
+void StorageMigrationTest::partialMergeRepointsOnlyMovedEntries() {
+    const QString legacy = rootsForApplicationName(kLegacyApplicationName).data;
+    const QString current = rootsForApplicationName(kCurrentApplicationName).data;
+    QVERIFY(legacy != current);
+    QVERIFY(writeTextFile(legacy + QStringLiteral("/models/old.gguf"), "old"));
+    QVERIFY(writeTextFile(current + QStringLiteral("/models/new.gguf"), "new"));
+    QVERIFY(writeTextFile(legacy + QStringLiteral("/extra/x.gguf"), "x"));
+    // "extra-kept" collides; it shares the "extra" prefix to check path boundaries.
+    QVERIFY(writeTextFile(legacy + QStringLiteral("/extra-kept/y.gguf"), "y"));
+    QVERIFY(writeTextFile(current + QStringLiteral("/extra-kept/z.gguf"), "z"));
+    QVERIFY(writeTextFile(
+        legacy + QStringLiteral("/model-library-local.json"),
+        QStringLiteral(R"({"files": ["%1/models/old.gguf", "%1/extra/x.gguf", )"
+                       R"("%1/extra-kept/y.gguf"]})")
+            .arg(legacy)
+            .toUtf8()));
+
+    QVERIFY(StorageMigration::migrateLegacyApplicationStorage(kLegacyApplicationName,
+                                                              kCurrentApplicationName) >= 1);
+
+    // Both colliding files are preserved where they were.
+    QCOMPARE(readTextFile(legacy + QStringLiteral("/models/old.gguf")), QByteArray("old"));
+    QCOMPARE(readTextFile(current + QStringLiteral("/models/new.gguf")), QByteArray("new"));
+    QCOMPARE(readTextFile(legacy + QStringLiteral("/extra-kept/y.gguf")), QByteArray("y"));
+    QCOMPARE(readTextFile(current + QStringLiteral("/extra/x.gguf")), QByteArray("x"));
+
+    const QByteArray catalog =
+        readTextFile(current + QStringLiteral("/model-library-local.json"));
+    QVERIFY(catalog.contains((legacy + QStringLiteral("/models/old.gguf")).toUtf8()));
+    QVERIFY(catalog.contains((legacy + QStringLiteral("/extra-kept/y.gguf")).toUtf8()));
+    QVERIFY(catalog.contains((current + QStringLiteral("/extra/x.gguf")).toUtf8()));
+    QVERIFY(!catalog.contains((legacy + QStringLiteral("/extra/x.gguf")).toUtf8()));
+
+    // Retrying is a no-op for the already valid catalog.
+    StorageMigration::migrateLegacyApplicationStorage(kLegacyApplicationName,
+                                                      kCurrentApplicationName);
+    QCOMPARE(readTextFile(current + QStringLiteral("/model-library-local.json")), catalog);
 }
 
 void StorageMigrationTest::doesNothingWhenLegacyStorageIsAbsent() {
