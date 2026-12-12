@@ -7,6 +7,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
 #include <QSet>
 #include <QSysInfo>
 #include <QThread>
@@ -74,6 +75,31 @@ public:
 };
 
 } // namespace
+
+QJsonObject hardwareFactsJson(const HardwareFacts& facts) {
+    const auto optionalBytes = [](const std::optional<qint64>& value) {
+        return value ? QJsonValue(double(*value)) : QJsonValue();
+    };
+    QJsonArray gpus;
+    for (const auto& gpu : facts.gpus)
+        gpus.append(
+            QJsonObject{{QStringLiteral("name"), gpu.name},
+                        {QStringLiteral("vendor_id"), gpu.vendorId},
+                        {QStringLiteral("device_id"), gpu.deviceId},
+                        {QStringLiteral("pci_address"), gpu.pciAddress},
+                        {QStringLiteral("driver"), gpu.driver},
+                        {QStringLiteral("vram_bytes"), optionalBytes(gpu.reportedVramBytes)},
+                        {QStringLiteral("backends"), QJsonArray::fromStringList(gpu.backends)},
+                        {QStringLiteral("primary_display"), gpu.primaryDisplay}});
+    return {{QStringLiteral("os"), facts.operatingSystem},
+            {QStringLiteral("cpu_architecture"), facts.cpuArchitecture},
+            {QStringLiteral("logical_cpus"), facts.logicalCpuCount},
+            {QStringLiteral("physical_cpus"),
+             facts.physicalCpuCount ? QJsonValue(*facts.physicalCpuCount) : QJsonValue()},
+            {QStringLiteral("ram_bytes"), optionalBytes(facts.systemRamBytes)},
+            {QStringLiteral("backends"), QJsonArray::fromStringList(facts.availableBackends)},
+            {QStringLiteral("gpus"), gpus}};
+}
 
 HardwareCapabilityService::HardwareCapabilityService(std::unique_ptr<IHardwarePlatformAdapter> adapter)
     : adapter_(adapter ? std::move(adapter) : std::make_unique<NativeHardwareAdapter>()) {

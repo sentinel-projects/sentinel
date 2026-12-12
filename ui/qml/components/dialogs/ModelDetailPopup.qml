@@ -223,6 +223,24 @@ SentinelOverlayModal {
             color: root.targetAvailable ? SentinelTheme.textMuted : SentinelTheme.warning
             wrapMode: Text.WordWrap
         }
+        // SEN-RT-001: whether this model fits this computer, from reported hardware facts.
+        Label {
+            objectName: "modelFitSummary"
+            Layout.fillWidth: true
+            visible: !!root.modelInfo && !!root.modelInfo.fit && root.modelInfo.fit !== "unknown"
+            text: {
+                if (!root.modelInfo) return ""
+                var verdict = root.modelInfo.fit === "compatible" ? qsTr("Fits this computer")
+                    : root.modelInfo.fit === "likely-compatible" ? qsTr("Likely fits this computer")
+                    : root.modelInfo.fit === "resource-constrained" ? qsTr("Tight fit for this computer")
+                    : root.modelInfo.fit === "incompatible" ? qsTr("Does not fit this computer") : ""
+                return root.modelInfo.fitSummary ? verdict + ": " + root.modelInfo.fitSummary : verdict
+            }
+            color: root.modelInfo && root.modelInfo.fit === "compatible" ? SentinelTheme.success
+                : root.modelInfo && root.modelInfo.fit === "likely-compatible" ? SentinelTheme.textMuted
+                : SentinelTheme.warning
+            wrapMode: Text.WordWrap
+        }
         Label {
             objectName: "modelUnverifiedWarning"
             Layout.fillWidth: true

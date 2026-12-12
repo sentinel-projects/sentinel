@@ -4,11 +4,12 @@
 
 #pragma once
 
+#include <QJsonObject>
 #include <QList>
 #include <QString>
 #include <QStringList>
-#include <optional>
 #include <memory>
+#include <optional>
 
 namespace sentinel::core {
 
@@ -38,6 +39,10 @@ struct HardwareFacts {
     QList<GpuDeviceFacts> gpus;
     QStringList availableBackends;
 };
+
+// IPC projection (daemon.status "hardware"): sizes in bytes; values the system does not
+// report are null, never guessed.
+QJsonObject hardwareFactsJson(const HardwareFacts& facts);
 
 class IHardwarePlatformAdapter {
 public:

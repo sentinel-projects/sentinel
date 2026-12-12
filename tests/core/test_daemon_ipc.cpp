@@ -490,6 +490,20 @@ private slots:
             })(),
             5000);
         QCOMPARE(row.value("verified"), QJsonValue(false));
+        // SEN-RT-001: every row carries the fit verdict; no reported size means "unknown".
+        QCOMPARE(row.value("fit").toString(), QString("unknown"));
+        QVERIFY(
+            row.value("fitReasons").toArray().contains(QJsonValue("Model size is not reported.")));
+        QVERIFY(row.value("memoryLowerBoundBytes").isNull());
+        // daemon.status reports this machine's hardware; CPU is always a backend.
+        const auto hardware = request(socket, "daemon.status")
+                                  .value("payload")
+                                  .toObject()
+                                  .value("hardware")
+                                  .toObject();
+        QVERIFY(hardware.value("backends").toArray().contains(QJsonValue("CPU")));
+        QVERIFY(hardware.value("logical_cpus").toInt() > 0);
+        QVERIFY(hardware.contains("gpus") && hardware.value("gpus").isArray());
         const auto rowId = row.value("id").toString();
         QVERIFY(!rowId.isEmpty());
 

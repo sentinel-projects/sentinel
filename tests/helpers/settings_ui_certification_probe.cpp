@@ -1420,6 +1420,18 @@ int main(int argc, char** argv) {
                 app.exit(53);
                 return;
             }
+            // SEN-RT-001: the fit verdict is shown with its reason.
+            popup->setProperty("modelInfo", QVariantMap{{"id", "too-big"},
+                                                        {"name", "Too big"},
+                                                        {"category", "LLM"},
+                                                        {"fit", "incompatible"},
+                                                        {"fitSummary", "Larger than memory."}});
+            auto* fitSummary = find(find, popupContent, "modelFitSummary");
+            if (!fitSummary || !fitSummary->isVisible() ||
+                !fitSummary->property("text").toString().startsWith("Does not fit this computer")) {
+                app.exit(54);
+                return;
+            }
             QMetaObject::invokeMethod(popup, "close");
             page->setProperty("sidebarCollapsed", true);
             window->setWidth(780);

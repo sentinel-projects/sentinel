@@ -817,7 +817,11 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
         return;
     }
     if (name == "daemon.status") {
+        QJsonObject hardware;
+        if (m_controller && m_controller->modelLibrary())
+            hardware = core::hardwareFactsJson(m_controller->modelLibrary()->hardwareFacts());
         reply({{"running", true},
+               {"hardware", hardware},
                {"protocol_major", protocol::major},
                {"protocol_minor", protocol::minor},
                {"endpoint", m_path},
