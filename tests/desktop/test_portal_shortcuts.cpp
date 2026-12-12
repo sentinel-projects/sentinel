@@ -111,8 +111,8 @@ private slots:
                          "  </policy>\n"
                          "</busconfig>\n");
         configFile.close();
-        daemon_.start(daemon, {"--config-file=" + config, "--nofork",
-                               "--address=unix:tmpdir=/tmp", "--print-address=1"});
+        daemon_.start(daemon, {"--config-file=" + config, "--nofork", "--address=unix:tmpdir=/tmp",
+                               "--print-address=1"});
         QVERIFY(daemon_.waitForStarted());
         QVERIFY2(daemon_.waitForReadyRead(),
                  qPrintable(QString::fromUtf8(daemon_.readAllStandardError())));

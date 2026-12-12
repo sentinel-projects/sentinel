@@ -83,8 +83,12 @@ public:
     Q_INVOKABLE void cancel() {}
     // Download requests are recorded so the UI's consent step can be checked.
     QStringList calls;
-    Q_INVOKABLE void download(const QString& id) { calls.append("download:" + id); }
-    Q_INVOKABLE void downloadFile(const QString& id) { calls.append("downloadFile:" + id); }
+    Q_INVOKABLE void download(const QString& id) {
+        calls.append("download:" + id);
+    }
+    Q_INVOKABLE void downloadFile(const QString& id) {
+        calls.append("downloadFile:" + id);
+    }
     Q_INVOKABLE void downloadUnverified(const QString& id) {
         calls.append("downloadUnverified:" + id);
     }
@@ -1394,10 +1398,10 @@ int main(int argc, char** argv) {
             auto* popupContent = popup->property("contentItem").value<QQuickItem*>();
             auto* downloadAction =
                 popupContent ? find(find, popupContent, "modelDownloadAction") : nullptr;
-            auto* warning = popupContent ? find(find, popupContent, "modelUnverifiedWarning")
-                                         : nullptr;
-            auto* confirm = popupContent ? find(find, popupContent, "modelUnverifiedConfirm")
-                                         : nullptr;
+            auto* warning =
+                popupContent ? find(find, popupContent, "modelUnverifiedWarning") : nullptr;
+            auto* confirm =
+                popupContent ? find(find, popupContent, "modelUnverifiedConfirm") : nullptr;
             if (!downloadAction || !warning || !confirm ||
                 !popup->property("unverifiedArtifact").toBool() || !warning->isVisible()) {
                 app.exit(51);

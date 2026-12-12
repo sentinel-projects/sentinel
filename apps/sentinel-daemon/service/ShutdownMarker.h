@@ -18,8 +18,12 @@ class ShutdownMarker final {
 public:
     explicit ShutdownMarker(QString path = {}) : m_path(std::move(path)) {}
 
-    void setPath(const QString& path) { m_path = path; }
-    QString path() const { return m_path; }
+    void setPath(const QString& path) {
+        m_path = path;
+    }
+    QString path() const {
+        return m_path;
+    }
 
     // Returns the previous marker's contents (empty when the last stop was clean) and
     // removes it so the detection is reported once.

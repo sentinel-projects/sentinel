@@ -205,12 +205,11 @@ void StorageMigrationTest::partialMergeRepointsOnlyMovedEntries() {
     // "extra-kept" collides; it shares the "extra" prefix to check path boundaries.
     QVERIFY(writeTextFile(legacy + QStringLiteral("/extra-kept/y.gguf"), "y"));
     QVERIFY(writeTextFile(current + QStringLiteral("/extra-kept/z.gguf"), "z"));
-    QVERIFY(writeTextFile(
-        legacy + QStringLiteral("/model-library-local.json"),
-        QStringLiteral(R"({"files": ["%1/models/old.gguf", "%1/extra/x.gguf", )"
-                       R"("%1/extra-kept/y.gguf"]})")
-            .arg(legacy)
-            .toUtf8()));
+    QVERIFY(writeTextFile(legacy + QStringLiteral("/model-library-local.json"),
+                          QStringLiteral(R"({"files": ["%1/models/old.gguf", "%1/extra/x.gguf", )"
+                                         R"("%1/extra-kept/y.gguf"]})")
+                              .arg(legacy)
+                              .toUtf8()));
 
     QVERIFY(StorageMigration::migrateLegacyApplicationStorage(kLegacyApplicationName,
                                                               kCurrentApplicationName) >= 1);
@@ -221,8 +220,7 @@ void StorageMigrationTest::partialMergeRepointsOnlyMovedEntries() {
     QCOMPARE(readTextFile(legacy + QStringLiteral("/extra-kept/y.gguf")), QByteArray("y"));
     QCOMPARE(readTextFile(current + QStringLiteral("/extra/x.gguf")), QByteArray("x"));
 
-    const QByteArray catalog =
-        readTextFile(current + QStringLiteral("/model-library-local.json"));
+    const QByteArray catalog = readTextFile(current + QStringLiteral("/model-library-local.json"));
     QVERIFY(catalog.contains((legacy + QStringLiteral("/models/old.gguf")).toUtf8()));
     QVERIFY(catalog.contains((legacy + QStringLiteral("/extra-kept/y.gguf")).toUtf8()));
     QVERIFY(catalog.contains((current + QStringLiteral("/extra/x.gguf")).toUtf8()));

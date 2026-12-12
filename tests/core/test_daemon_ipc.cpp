@@ -13,9 +13,9 @@
 #include "service/DaemonIpcServer.h"
 #include "service/IpcContract.generated.h"
 #include "service/ShutdownMarker.h"
-#include <QElapsedTimer>
 #include <QDateTime>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -254,8 +254,7 @@ private slots:
         QVERIFY(entered.tryAcquire(1, 1000));
         h.server->setShutdownDeadline(std::chrono::milliseconds(300));
         QSignalSpy drained(h.server.get(), &daemon::DaemonIpcServer::shutdownDrained);
-        QSignalSpy exceeded(h.server.get(),
-                            &daemon::DaemonIpcServer::shutdownDeadlineExceeded);
+        QSignalSpy exceeded(h.server.get(), &daemon::DaemonIpcServer::shutdownDeadlineExceeded);
         QElapsedTimer clock;
         clock.start();
         h.server->requestShutdown();
@@ -281,7 +280,8 @@ private slots:
             hello(*clients.back(), h.path);
         }
         const auto status = request(*clients.front(), "daemon.status");
-        QCOMPARE(status["payload"].toObject()["max_clients"].toInt(), daemon::protocol::max_clients);
+        QCOMPARE(status["payload"].toObject()["max_clients"].toInt(),
+                 daemon::protocol::max_clients);
         QLocalSocket extra;
         extra.connectToServer(h.path);
         QVERIFY(extra.waitForConnected(1000));
@@ -299,9 +299,10 @@ private slots:
     void oversizedResponseBecomesTypedError() {
         // #55: server output above the frame limit is reported as response-too-large with the
         // request id, distinct from a client's oversized request (message-too-large).
-        const QJsonObject large{{"id", "req-7"},
-                                {"type", "response"},
-                                {"payload", QJsonObject{{"text", QString(300000, QLatin1Char('x'))}}}};
+        const QJsonObject large{
+            {"id", "req-7"},
+            {"type", "response"},
+            {"payload", QJsonObject{{"text", QString(300000, QLatin1Char('x'))}}}};
         const auto failed = daemon::DaemonIpcServer::frameFor(large);
         QCOMPARE(failed.failure, QStringLiteral("response-too-large"));
         const auto frame = QJsonDocument::fromJson(failed.bytes.trimmed()).object();
@@ -336,10 +337,9 @@ private slots:
         QVERIFY(!active.isEmpty() && active != other);
         for (const auto& action : {"pinConversation", "archiveConversation",
                                    "unarchiveConversation", "unpinConversation"}) {
-            const auto reply = request(client, "desktop.action",
-                                       {{"action", action},
-                                        {"arguments", QJsonArray{other}},
-                                        {"session_id", other}});
+            const auto reply = request(
+                client, "desktop.action",
+                {{"action", action}, {"arguments", QJsonArray{other}}, {"session_id", other}});
             QCOMPARE(reply["type"].toString(), QStringLiteral("response"));
             QCOMPARE(h.controller->activeConversationId(), active);
         }
@@ -425,15 +425,18 @@ private slots:
         {
             QFile seed(cache);
             QVERIFY(seed.open(QIODevice::WriteOnly));
-            seed.write(QJsonDocument(QJsonObject{
-                {"query", ""},
-                {"fetchedAt", QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)},
-                {"models", QJsonArray{QJsonObject{
-                    {"id", "test/unverified"},
-                    {"sha", QString(40, QLatin1Char('1'))},
-                    {"pipeline_tag", "text-generation"},
-                    {"siblings", QJsonArray{QJsonObject{{"rfilename", "model-Q4_K_M.gguf"}}}}}}}})
-                           .toJson(QJsonDocument::Compact));
+            seed.write(
+                QJsonDocument(
+                    QJsonObject{
+                        {"query", ""},
+                        {"fetchedAt", QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)},
+                        {"models", QJsonArray{QJsonObject{
+                                       {"id", "test/unverified"},
+                                       {"sha", QString(40, QLatin1Char('1'))},
+                                       {"pipeline_tag", "text-generation"},
+                                       {"siblings", QJsonArray{QJsonObject{
+                                                        {"rfilename", "model-Q4_K_M.gguf"}}}}}}}})
+                    .toJson(QJsonDocument::Compact));
         }
         Harness h;
         core::ModelLibraryEntry entry;
@@ -474,9 +477,12 @@ private slots:
             ([&] {
                 const auto models = request(socket, "model.helper_state",
                                             {{"component", "ggufLibraryFetcher"}, {"offset", 0}})
-                                        .value("payload").toObject()
-                                        .value("properties").toObject()
-                                        .value("models").toArray();
+                                        .value("payload")
+                                        .toObject()
+                                        .value("properties")
+                                        .toObject()
+                                        .value("models")
+                                        .toArray();
                 for (const auto& value : models)
                     if (value.toObject().value("repositoryId") == entry.repositoryId)
                         row = value.toObject();
@@ -492,10 +498,10 @@ private slots:
             return all.isEmpty() ? core::ModelOperationRecord{} : all.last();
         };
         auto download = [&](const QJsonValue& confirmation) {
-            QJsonObject payload{{"component", "ggufLibraryFetcher"},
-                                {"action", "download"},
-                                {"value", rowId}};
-            if (!confirmation.isUndefined()) payload.insert("confirmation", confirmation);
+            QJsonObject payload{
+                {"component", "ggufLibraryFetcher"}, {"action", "download"}, {"value", rowId}};
+            if (!confirmation.isUndefined())
+                payload.insert("confirmation", confirmation);
             return request(socket, "model.helper_action", payload);
         };
         QCOMPARE(download(QJsonValue::Undefined).value("type").toString(), QString("response"));
@@ -505,8 +511,7 @@ private slots:
         QCOMPARE(lastOperation().error, core::ModelOperationError::IntegrityFailure);
         QCOMPARE(download(42).value("payload").toObject().value("code").toString(),
                  QString("invalid-payload"));
-        QCOMPARE(download("UNVERIFIED:" + rowId).value("type").toString(),
-                 QString("response"));
+        QCOMPARE(download("UNVERIFIED:" + rowId).value("type").toString(), QString("response"));
         QCOMPARE(lastOperation().state, core::ModelOperationState::Succeeded);
         // The registration is persisted; drop it so later cases see an unchanged library.
         for (const auto& registered : h.controller->modelLibrary()->entries())

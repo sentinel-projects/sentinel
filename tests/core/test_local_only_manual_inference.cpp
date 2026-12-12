@@ -58,8 +58,8 @@ struct Fixture {
         settings.setOpenAiApiKey(QStringLiteral("sk-test-not-a-real-key"));
         settings.setSelectedCloudProvider(QStringLiteral("claude"));
         const WorkspaceService workspaces;
-        settings.setWorkspaceProfilesJson(workspaces.updateProfile(
-            {}, QStringLiteral("personal"), workspacePreset, {}));
+        settings.setWorkspaceProfilesJson(
+            workspaces.updateProfile({}, QStringLiteral("personal"), workspacePreset, {}));
         settings.setSelectedWorkspaceId(QStringLiteral("personal"));
 
         ApplicationControllerBuilder builder;
@@ -81,8 +81,7 @@ struct Fixture {
             QTRY_VERIFY_WITH_TIMEOUT(!controller->localInferenceBusy(), 60000);
         }
     }
-    AppSettings settings{std::make_unique<InMemorySettingsStore>(),
-                         inMemoryTestCredentialStore()};
+    AppSettings settings{std::make_unique<InMemorySettingsStore>(), inMemoryTestCredentialStore()};
     std::unique_ptr<ApplicationController> controller;
 };
 
@@ -118,9 +117,13 @@ private slots:
         QNetworkProxy::setApplicationProxy(QNetworkProxy(
             QNetworkProxy::HttpProxy, QStringLiteral("127.0.0.1"), proxy_.server.serverPort()));
     }
-    void init() { proxy_.requests.clear(); }
+    void init() {
+        proxy_.requests.clear();
+    }
 
-    void cleanupTestCase() { QNetworkProxy::setApplicationProxy(QNetworkProxy::NoProxy); }
+    void cleanupTestCase() {
+        QNetworkProxy::setApplicationProxy(QNetworkProxy::NoProxy);
+    }
 
     // Oracle check: outside a local-only workspace the manual path does contact the cloud
     // endpoint (through the capturing proxy). Without this the negative case proves nothing.

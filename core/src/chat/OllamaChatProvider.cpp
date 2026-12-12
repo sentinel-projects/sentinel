@@ -133,10 +133,9 @@ ChatProviderReply OllamaChatProvider::sendMessageWithToken(
             return reply;
         }
         if (discovery.models.isEmpty()) {
-            return failureReply(
-                QStringLiteral("No Ollama model is installed yet. "
-                               "Install one with 'ollama pull <name>'."),
-                ChatProviderErrorCategory::ModelNotFound);
+            return failureReply(QStringLiteral("No Ollama model is installed yet. "
+                                               "Install one with 'ollama pull <name>'."),
+                                ChatProviderErrorCategory::ModelNotFound);
         }
         return failureReply(QStringLiteral("An Ollama model must be selected explicitly."),
                             ChatProviderErrorCategory::ModelNotFound);
@@ -256,10 +255,9 @@ ChatProviderReply OllamaChatProvider::streamMessage(
             return reply;
         }
         if (discovery.models.isEmpty()) {
-            return failureReply(
-                QStringLiteral("No Ollama model is installed yet. "
-                               "Install one with 'ollama pull <name>'."),
-                ChatProviderErrorCategory::ModelNotFound);
+            return failureReply(QStringLiteral("No Ollama model is installed yet. "
+                                               "Install one with 'ollama pull <name>'."),
+                                ChatProviderErrorCategory::ModelNotFound);
         }
         return failureReply(QStringLiteral("An Ollama model must be selected explicitly."),
                             ChatProviderErrorCategory::ModelNotFound);

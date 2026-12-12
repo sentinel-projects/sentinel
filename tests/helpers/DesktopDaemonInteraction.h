@@ -479,8 +479,7 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
     P606_CHECK(activate("memoryInspectRecord"));
     P606_CHECK(wait([&] {
         const auto* value = item("memoryValue");
-        return value && value->isVisible() &&
-               value->property("text").toString() == "p803-ui-value";
+        return value && value->isVisible() && value->property("text").toString() == "p803-ui-value";
     }));
     item("memoryValue")->forceActiveFocus();
     QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);

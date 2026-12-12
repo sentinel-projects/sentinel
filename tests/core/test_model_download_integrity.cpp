@@ -50,15 +50,18 @@ QString placeArtifact(ModelOperationService& operations, const ModelLibraryEntry
     if (destination.isEmpty() || !QDir().mkpath(QFileInfo(destination).absolutePath()))
         return {};
     QFile file(destination);
-    if (!file.open(QIODevice::WriteOnly) || file.write(ggufBytes()) != 32) return {};
+    if (!file.open(QIODevice::WriteOnly) || file.write(ggufBytes()) != 32)
+        return {};
     file.close();
     QFile sidecar(destination + QStringLiteral(".source.json"));
-    if (!sidecar.open(QIODevice::WriteOnly)) return {};
+    if (!sidecar.open(QIODevice::WriteOnly))
+        return {};
     QJsonObject provenance{{QStringLiteral("repositoryId"), entry.repositoryId},
                            {QStringLiteral("filename"), entry.artifactFilename},
                            {QStringLiteral("revision"), entry.revision},
                            {QStringLiteral("sha256"), sidecarHash}};
-    if (verified) provenance.insert(QStringLiteral("verified"), *verified);
+    if (verified)
+        provenance.insert(QStringLiteral("verified"), *verified);
     sidecar.write(QJsonDocument(provenance).toJson(QJsonDocument::Compact));
     return destination;
 }
@@ -66,7 +69,8 @@ QString placeArtifact(ModelOperationService& operations, const ModelLibraryEntry
 int registeredLocalFiles(const ModelLibraryService& library) {
     int count = 0;
     for (const auto& entry : library.entries())
-        if (entry.source.id == QLatin1String("local-file")) ++count;
+        if (entry.source.id == QLatin1String("local-file"))
+            ++count;
     return count;
 }
 
@@ -109,8 +113,8 @@ private slots:
         entry.artifactHash = QString::fromLatin1(
             QCryptographicHash::hash(ggufBytes(), QCryptographicHash::Sha256).toHex());
         QVERIFY(!placeArtifact(operations, entry, entry.artifactHash).isEmpty());
-        const auto record = operations.operation(
-            operations.start(ModelLibraryAction::DownloadAndRegister, entry));
+        const auto record =
+            operations.operation(operations.start(ModelLibraryAction::DownloadAndRegister, entry));
         QCOMPARE(record.error, ModelOperationError::IntegrityFailure);
         QCOMPARE(registeredLocalFiles(library), 0);
     }
@@ -122,8 +126,8 @@ private slots:
         auto entry = artifactEntry();
         entry.artifactHash = QStringLiteral("not-a-digest");
         entry.sizeBytes = 32;
-        const auto record = operations.operation(
-            operations.start(ModelLibraryAction::Download, entry));
+        const auto record =
+            operations.operation(operations.start(ModelLibraryAction::Download, entry));
         QCOMPARE(record.state, ModelOperationState::Failed);
         QCOMPARE(record.error, ModelOperationError::IntegrityFailure);
     }
@@ -138,8 +142,8 @@ private slots:
         entry.sizeBytes = 32;
         const auto path = placeArtifact(operations, entry, entry.artifactHash);
         QVERIFY(!path.isEmpty());
-        const auto record = operations.operation(
-            operations.start(ModelLibraryAction::DownloadAndRegister, entry));
+        const auto record =
+            operations.operation(operations.start(ModelLibraryAction::DownloadAndRegister, entry));
         QCOMPARE(record.state, ModelOperationState::Succeeded);
         QCOMPARE(registeredLocalFiles(library), 1);
     }
@@ -154,8 +158,8 @@ private slots:
         QVERIFY(!placeArtifact(operations, entry, QString{}, false).isEmpty());
         QVERIFY(operations.huggingFaceSource()->isDownloaded(entry));
 
-        const auto refused = operations.operation(
-            operations.start(ModelLibraryAction::DownloadAndRegister, entry));
+        const auto refused =
+            operations.operation(operations.start(ModelLibraryAction::DownloadAndRegister, entry));
         QCOMPARE(refused.error, ModelOperationError::IntegrityFailure);
         QCOMPARE(registeredLocalFiles(library), 0);
 

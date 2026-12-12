@@ -1353,12 +1353,14 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
         // them by id; they must not switch the shared controller's active conversation, which
         // would change what a concurrently connected Desktop sees.
         static const QSet<QString> targeted{"requestPermanentDeleteConversation",
-                                            "renameConversation", "archiveConversation",
-                                            "unarchiveConversation", "pinConversation",
+                                            "renameConversation",
+                                            "archiveConversation",
+                                            "unarchiveConversation",
+                                            "pinConversation",
                                             "unpinConversation"};
         const bool deleting = targeted.contains(action);
-        const auto deleteTarget = deleting && !arguments.isEmpty() ? arguments.at(0).toString()
-                                                                   : QString{};
+        const auto deleteTarget =
+            deleting && !arguments.isEmpty() ? arguments.at(0).toString() : QString{};
         if (deleting && session(deleteTarget).isEmpty()) {
             error(socket, id, "unknown-session");
             return;

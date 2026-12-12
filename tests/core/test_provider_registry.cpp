@@ -237,21 +237,21 @@ private slots:
         QCOMPARE(claude.streaming, CapabilitySupport::Supported);
         QCOMPARE(claude.nativeToolCalling, CapabilitySupport::Supported);
         QCOMPARE(claude.provenance.nativeToolCalling, ModelMetadataSource::ProviderDefault);
-        QCOMPARE(capabilitySupportLabel(claude.nativeToolCalling,
-                                        claude.provenance.nativeToolCalling),
-                 QStringLiteral("Supported (provider default, unverified)"));
-        QCOMPARE(capabilitySupportLabel(claude.structuredOutput,
-                                        claude.provenance.structuredOutput),
-                 QStringLiteral("Unknown"));
+        QCOMPARE(
+            capabilitySupportLabel(claude.nativeToolCalling, claude.provenance.nativeToolCalling),
+            QStringLiteral("Supported (provider default, unverified)"));
+        QCOMPARE(
+            capabilitySupportLabel(claude.structuredOutput, claude.provenance.structuredOutput),
+            QStringLiteral("Unknown"));
         QVERIFY(capabilitySnapshotSummary(claude).contains("streaming yes (default)"));
         QVERIFY(capabilitySnapshotSummary(claude).contains("native tools yes (default)"));
         QCOMPARE(metadataSourceId(claude.provenance.streaming), QStringLiteral("providerDefault"));
 
         const auto ollama = service.capabilities("ollama", "fixture");
         QCOMPARE(ollama.nativeToolCalling, CapabilitySupport::Unsupported);
-        QCOMPARE(capabilitySupportLabel(ollama.nativeToolCalling,
-                                        ollama.provenance.nativeToolCalling),
-                 QStringLiteral("Unsupported (provider default, unverified)"));
+        QCOMPARE(
+            capabilitySupportLabel(ollama.nativeToolCalling, ollama.provenance.nativeToolCalling),
+            QStringLiteral("Unsupported (provider default, unverified)"));
 
         // A user override is an explicit decision and is shown without the qualifier.
         ModelCapabilities override;

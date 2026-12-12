@@ -254,13 +254,12 @@ QString HuggingFaceModelSource::existingPath(const ModelLibraryEntry& entry) con
     if (!document.isObject()) continue;
     const auto info = document.object();
     if (info.value(QStringLiteral("repositoryId")).toString() == entry.repositoryId &&
-           info.value(QStringLiteral("filename")).toString() == entry.artifactFilename &&
-           info.value(QStringLiteral("revision")).toString() == entry.revision &&
-           (verifiable
-                ? info.value(QStringLiteral("sha256")).toString() == entry.artifactHash &&
-                      QFileInfo(path).size() == *entry.sizeBytes
-                : info.value(QStringLiteral("verified")) == QJsonValue(false) &&
-                      (!entry.sizeBytes || QFileInfo(path).size() == *entry.sizeBytes)))
+        info.value(QStringLiteral("filename")).toString() == entry.artifactFilename &&
+        info.value(QStringLiteral("revision")).toString() == entry.revision &&
+        (verifiable ? info.value(QStringLiteral("sha256")).toString() == entry.artifactHash &&
+                          QFileInfo(path).size() == *entry.sizeBytes
+                    : info.value(QStringLiteral("verified")) == QJsonValue(false) &&
+                          (!entry.sizeBytes || QFileInfo(path).size() == *entry.sizeBytes)))
         return path;
     }
     return {};

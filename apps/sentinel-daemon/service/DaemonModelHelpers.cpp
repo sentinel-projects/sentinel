@@ -178,12 +178,10 @@ void DaemonModelHelpers::rebuildModelRows() {
                 {"revision", entry.revision},
                 {"repositoryId", entry.repositoryId},
                 {"filename", artifact ? entry.artifactFilename : QString{}},
-                {"sizeBytes",
-                 entry.sizeBytes ? QJsonValue(*entry.sizeBytes) : QJsonValue{}},
-                {"size",
-                 entry.sizeBytes
-                     ? QLocale().formattedDataSize(*entry.sizeBytes, 2) + " (" + QString::number(*entry.sizeBytes) + " bytes)"
-                     : "—"},
+                {"sizeBytes", entry.sizeBytes ? QJsonValue(*entry.sizeBytes) : QJsonValue{}},
+                {"size", entry.sizeBytes ? QLocale().formattedDataSize(*entry.sizeBytes, 2) + " (" +
+                                               QString::number(*entry.sizeBytes) + " bytes)"
+                                         : "—"},
                 {"description", repository.pipelineTask.isEmpty()
                                     ? "Model repository; review the source for runtime and "
                                       "installation requirements."
@@ -202,15 +200,33 @@ void DaemonModelHelpers::rebuildModelRows() {
                                      core::ModelLibraryAction::DownloadAndRegister) &&
                                      gguf && chatCompatible},
                 {"gguf", gguf},
-                {"artifactDownloadable", artifact && core::ModelLibraryService::availableActions(entry).contains(core::ModelLibraryAction::Download)},
+                {"artifactDownloadable",
+                 artifact && core::ModelLibraryService::availableActions(entry).contains(
+                                 core::ModelLibraryAction::Download)},
                 // false: the source published no SHA-256/size; downloading needs explicit consent.
                 {"verified", entry.artifactFilename.isEmpty() ||
                                  core::HuggingFaceModelSource::verifiableArtifact(entry)},
-                {"context", repository.metadata.value("config").toObject().value("max_position_embeddings").isDouble()
-                    ? QString::number(repository.metadata.value("config").toObject().value("max_position_embeddings").toInteger())
-                    : repository.metadata.value("gguf").toObject().value("context_length").isDouble()
-                    ? QString::number(repository.metadata.value("gguf").toObject().value("context_length").toInteger()) : QString{}},
-                {"input", repository.pipelineTask.startsWith("text-") ? "Text" : repository.pipelineTask == "audio-to-audio" || repository.pipelineTask == "automatic-speech-recognition" ? "Audio" : repository.pipelineTask.startsWith("image-") ? "Image" : ""},
+                {"context",
+                 repository.metadata.value("config")
+                         .toObject()
+                         .value("max_position_embeddings")
+                         .isDouble()
+                     ? QString::number(repository.metadata.value("config")
+                                           .toObject()
+                                           .value("max_position_embeddings")
+                                           .toInteger())
+                 : repository.metadata.value("gguf").toObject().value("context_length").isDouble()
+                     ? QString::number(repository.metadata.value("gguf")
+                                           .toObject()
+                                           .value("context_length")
+                                           .toInteger())
+                     : QString{}},
+                {"input", repository.pipelineTask.startsWith("text-") ? "Text"
+                          : repository.pipelineTask == "audio-to-audio" ||
+                                  repository.pipelineTask == "automatic-speech-recognition"
+                              ? "Audio"
+                          : repository.pipelineTask.startsWith("image-") ? "Image"
+                                                                         : ""},
                 {"bestFor", repository.pipelineTask},
                 {"modelCard", repository.metadata.value("modelCard").toString().left(16000)},
                 {"chatCompatible", chatCompatible},
@@ -310,9 +326,11 @@ bool DaemonModelHelpers::action(const QString& component, const QString& action,
                 if (entry.id != value)
                     continue;
                 if (action == "download" || action == "downloadFile")
-                    activeOperation_ =
-                        operations->start(action == "download" && entry.format == "GGUF" && entry.shardGroup.isEmpty() ? core::ModelLibraryAction::DownloadAndRegister : core::ModelLibraryAction::Download, entry,
-                                          confirmation == QStringLiteral("UNVERIFIED:") + entry.id);
+                    activeOperation_ = operations->start(
+                        action == "download" && entry.format == "GGUF" && entry.shardGroup.isEmpty()
+                            ? core::ModelLibraryAction::DownloadAndRegister
+                            : core::ModelLibraryAction::Download,
+                        entry, confirmation == QStringLiteral("UNVERIFIED:") + entry.id);
                 else if (!entry.localFile.isEmpty()) {
                     controller_->setSelectedRuntimeProvider("llama-cpp-server");
                     controller_->setSelectedLocalModel(

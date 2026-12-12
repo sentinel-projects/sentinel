@@ -6,8 +6,8 @@
 #define SENTINEL_DAEMON_DAEMONSERVICE_H
 
 #include "DaemonIpcServer.h"
-#include "ShutdownMarker.h"
 #include "LocalModelRuntime.h"
+#include "ShutdownMarker.h"
 
 #include "sentinel/core/app/AppSettings.h"
 #include "sentinel/core/app/ApplicationController.h"

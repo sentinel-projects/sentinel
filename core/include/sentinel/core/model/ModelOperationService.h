@@ -107,9 +107,8 @@ private:
     void startNext();
     void beginNetwork(const ModelOperationRecord& record);
     void beginDownload(const ModelOperationRecord& record);
-    void issueDownloadRequest(const QUrl& url, const QString& id,
-                              const QString& destination, const ModelLibraryEntry& artifact,
-                              bool verifiable);
+    void issueDownloadRequest(const QUrl& url, const QString& id, const QString& destination,
+                              const ModelLibraryEntry& artifact, bool verifiable);
     void consumeDownloadData(const QByteArray& data);
     void processPullLines(bool finalChunk);
     void finish(ModelOperationState state, ModelOperationError error, const QString& status);

@@ -11,11 +11,11 @@
 #include "sentinel/core/platform/DpapiEncryptedSettingsStore.h"
 
 #include <QCoreApplication>
-#include <cstdio>
-#include <cstdlib>
 #include <QDebug>
 #include <QFileInfo>
 #include <QStandardPaths>
+#include <cstdio>
+#include <cstdlib>
 
 namespace sentinel::daemon {
 
@@ -40,8 +40,8 @@ DaemonService::DaemonService(QObject* parent) : QObject(parent) {
                 // Escalation: a non-cooperative worker would also block destructors, so leave
                 // the marker in place and terminate without unwinding. Persistent stores are
                 // SQLite/atomic files; the next start reports the unclean stop.
-                qCritical().noquote() << "Forcing daemon exit after shutdown deadline:"
-                                      << pendingWork;
+                qCritical().noquote()
+                    << "Forcing daemon exit after shutdown deadline:" << pendingWork;
                 std::fflush(nullptr);
                 std::_Exit(EXIT_FAILURE);
             });

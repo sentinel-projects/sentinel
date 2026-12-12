@@ -131,13 +131,20 @@ struct ModelCapabilities {
 // declared defaults from discovered/reported metadata and user overrides (#41).
 inline QString metadataSourceId(ModelMetadataSource source) {
     switch (source) {
-    case ModelMetadataSource::Unknown: return QStringLiteral("unknown");
-    case ModelMetadataSource::ProviderDefault: return QStringLiteral("providerDefault");
-    case ModelMetadataSource::ProviderCatalog: return QStringLiteral("providerCatalog");
-    case ModelMetadataSource::ProviderOwnedMetadata: return QStringLiteral("providerMetadata");
-    case ModelMetadataSource::RuntimeReported: return QStringLiteral("runtimeReported");
-    case ModelMetadataSource::ProgrammaticMetadata: return QStringLiteral("programmatic");
-    case ModelMetadataSource::UserOverride: return QStringLiteral("userOverride");
+    case ModelMetadataSource::Unknown:
+        return QStringLiteral("unknown");
+    case ModelMetadataSource::ProviderDefault:
+        return QStringLiteral("providerDefault");
+    case ModelMetadataSource::ProviderCatalog:
+        return QStringLiteral("providerCatalog");
+    case ModelMetadataSource::ProviderOwnedMetadata:
+        return QStringLiteral("providerMetadata");
+    case ModelMetadataSource::RuntimeReported:
+        return QStringLiteral("runtimeReported");
+    case ModelMetadataSource::ProgrammaticMetadata:
+        return QStringLiteral("programmatic");
+    case ModelMetadataSource::UserOverride:
+        return QStringLiteral("userOverride");
     }
     return QStringLiteral("unknown");
 }
@@ -146,26 +153,27 @@ inline QString metadataSourceId(ModelMetadataSource source) {
 // model or endpoint. Runtime policy may still rely on it, but it must not be presented as
 // a verified model capability.
 inline bool capabilityIsUnverified(ModelMetadataSource source) {
-    return source == ModelMetadataSource::Unknown ||
-           source == ModelMetadataSource::ProviderDefault;
+    return source == ModelMetadataSource::Unknown || source == ModelMetadataSource::ProviderDefault;
 }
 
 // User-facing state of a boolean capability: "Supported"/"Unsupported" only when the value
 // was discovered, reported or overridden; otherwise the default is labelled unverified.
 inline QString capabilitySupportLabel(CapabilitySupport value, ModelMetadataSource source) {
-    if (value == CapabilitySupport::Unknown) return QStringLiteral("Unknown");
+    if (value == CapabilitySupport::Unknown)
+        return QStringLiteral("Unknown");
     const auto name = value == CapabilitySupport::Supported ? QStringLiteral("Supported")
                                                             : QStringLiteral("Unsupported");
     return capabilityIsUnverified(source)
-        ? QStringLiteral("%1 (provider default, unverified)").arg(name)
-        : name;
+               ? QStringLiteral("%1 (provider default, unverified)").arg(name)
+               : name;
 }
 
 inline QString capabilitySnapshotSummary(const ModelCapabilities& capabilities) {
     auto state = [](CapabilitySupport value, ModelMetadataSource source) {
-        if (value == CapabilitySupport::Unknown) return QStringLiteral("unknown");
-        const auto name = value == CapabilitySupport::Supported ? QStringLiteral("yes")
-                                                                : QStringLiteral("no");
+        if (value == CapabilitySupport::Unknown)
+            return QStringLiteral("unknown");
+        const auto name =
+            value == CapabilitySupport::Supported ? QStringLiteral("yes") : QStringLiteral("no");
         return capabilityIsUnverified(source) ? name + QStringLiteral(" (default)") : name;
     };
     const auto& provenance = capabilities.provenance;

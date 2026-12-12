@@ -357,8 +357,8 @@ QUrl ModelOperationService::endpointFor(const QString& providerId) const {
     return QUrl(providerId == QLatin1String("ollama") ? ollamaEndpoint_ : lmStudioEndpoint_);
 }
 
-QString ModelOperationService::start(ModelLibraryAction action,
-                                     const ModelLibraryEntry& entry, bool allowUnverified) {
+QString ModelOperationService::start(ModelLibraryAction action, const ModelLibraryEntry& entry,
+                                     bool allowUnverified) {
     ModelOperationRecord record;
     record.libraryId = entry.id;
     record.providerId = entry.provider.id;
@@ -372,9 +372,8 @@ QString ModelOperationService::start(ModelLibraryAction action,
     record.artifactHash = entry.artifactHash;
     record.artifactEtag = entry.artifactEtag;
     record.expectedBytes = entry.sizeBytes;
-    record.allowUnverified = allowUnverified &&
-        (action == ModelLibraryAction::Download ||
-         action == ModelLibraryAction::DownloadAndRegister);
+    record.allowUnverified = allowUnverified && (action == ModelLibraryAction::Download ||
+                                                 action == ModelLibraryAction::DownloadAndRegister);
     if (action == ModelLibraryAction::Pull) record.kind = ModelOperationKind::Pull;
     else if (action == ModelLibraryAction::Remove)
         record.kind = entry.source.id == QLatin1String("hugging-face")
@@ -664,7 +663,8 @@ void ModelOperationService::beginDownload(const ModelOperationRecord& record) {
                               "Confirm an unverified download to continue."));
         return;
     }
-    if (!verifiable) artifact.artifactHash.clear();
+    if (!verifiable)
+        artifact.artifactHash.clear();
     if (record.kind == ModelOperationKind::DownloadAndRegister &&
         huggingFaceSource_.isDownloaded(artifact)) {
         bool storageFailure = false;
@@ -752,118 +752,134 @@ void ModelOperationService::issueDownloadRequest(const QUrl& url, const QString&
         current.progress = qBound(0.0, double(received) / total, 1.0);
         update(current);
     });
-    connect(activeReply_, &QNetworkReply::finished, this,
-            [this, id, destination, artifact, verifiable]() {
-        if (activeId_ != id || !activeReply_) return;
-        auto* reply = activeReply_;
-        activeReply_ = nullptr;
-        const auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        if (status >= 300 && status < 400) {
-            const auto target = reply->url().resolved(
-                reply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl());
-            reply->deleteLater();
-            if (!cancelRequested_ && ++downloadRedirects_ <= 5 && target.isValid() &&
-                target.scheme() == QLatin1String("https") && !target.host().isEmpty() &&
-                target.userInfo().isEmpty()) {
-                issueDownloadRequest(target, id, destination, artifact, verifiable);
+    connect(
+        activeReply_, &QNetworkReply::finished, this,
+        [this, id, destination, artifact, verifiable]() {
+            if (activeId_ != id || !activeReply_)
+                return;
+            auto* reply = activeReply_;
+            activeReply_ = nullptr;
+            const auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+            if (status >= 300 && status < 400) {
+                const auto target = reply->url().resolved(
+                    reply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl());
+                reply->deleteLater();
+                if (!cancelRequested_ && ++downloadRedirects_ <= 5 && target.isValid() &&
+                    target.scheme() == QLatin1String("https") && !target.host().isEmpty() &&
+                    target.userInfo().isEmpty()) {
+                    issueDownloadRequest(target, id, destination, artifact, verifiable);
+                    return;
+                }
+                downloadFile_->cancelWriting();
+                downloadFile_.reset();
+                downloadHash_.reset();
+                const auto error = cancelRequested_ ? ModelOperationError::Cancelled
+                                                    : ModelOperationError::NetworkFailure;
+                finish(cancelRequested_ ? ModelOperationState::Cancelled
+                                        : ModelOperationState::Failed,
+                       error, safeErrorText(error));
                 return;
             }
-            downloadFile_->cancelWriting();
-            downloadFile_.reset();
-            downloadHash_.reset();
-            const auto error = cancelRequested_ ? ModelOperationError::Cancelled
-                                                : ModelOperationError::NetworkFailure;
-            finish(cancelRequested_ ? ModelOperationState::Cancelled : ModelOperationState::Failed,
-                   error, safeErrorText(error));
-            return;
-        }
-        if (status >= 200 && status < 300) consumeDownloadData(reply->readAll());
-        const auto hubError = reply->rawHeader("X-Error-Code");
-        const auto networkFailure = status == 401 ? ModelOperationError::AuthenticationRequired
-            : status == 403 && hubError == "GatedRepo" ? ModelOperationError::GatedModel
-            : status == 403 ? ModelOperationError::AccessDenied
-            : status == 429 ? ModelOperationError::RateLimited
-            : status == 404 ? ModelOperationError::ModelNotFound
-                            : ModelOperationError::NetworkFailure;
-        const bool httpOk = reply->error() == QNetworkReply::NoError &&
-                            status >= 200 && status < 300;
-        reply->deleteLater();
-        if (cancelRequested_ || downloadStorageFailed_ || !httpOk) {
-            downloadFile_->cancelWriting();
-            downloadFile_.reset();
-            downloadHash_.reset();
-            const auto error = downloadStorageFailed_ ? ModelOperationError::DiskOrStorageFailure
-                : cancelRequested_ ? ModelOperationError::Cancelled : networkFailure;
-            finish(error == ModelOperationError::Cancelled ? ModelOperationState::Cancelled
-                                                           : ModelOperationState::Failed,
-                   error, safeErrorText(error));
-            return;
-        }
-        const bool validHeader = artifact.artifactFilename.endsWith(".gguf", Qt::CaseInsensitive) ? validGgufHeader(downloadPrefix_) : downloadedBytes_ > 0;
-        // A verifiable artifact must match both published values. A user-confirmed unverified
-        // one is still held to a published size when there is one; it has no checksum.
-        const bool sizeMatches = artifact.sizeBytes
-            ? downloadedBytes_ == *artifact.sizeBytes : !verifiable;
-        const bool hashMatches = !verifiable ||
-            QString::fromLatin1(downloadHash_->result().toHex())
-                    .compare(artifact.artifactHash, Qt::CaseInsensitive) == 0;
-        if (!validHeader || !sizeMatches || !hashMatches || !downloadFile_->commit()) {
-            downloadFile_.reset();
-            downloadHash_.reset();
-            const auto error = validHeader && sizeMatches && hashMatches
-                ? ModelOperationError::DiskOrStorageFailure
-                : ModelOperationError::IntegrityFailure;
-            finish(ModelOperationState::Failed, error, safeErrorText(error));
-            return;
-        }
-        downloadFile_.reset();
-        downloadHash_.reset();
-        QSaveFile sidecar(destination + QStringLiteral(".source.json"));
-        const auto sidecarPayload = QJsonDocument(QJsonObject{
-            {QStringLiteral("repositoryId"), artifact.repositoryId},
-            {QStringLiteral("filename"), artifact.artifactFilename},
-            {QStringLiteral("revision"), artifact.revision},
-            {QStringLiteral("sha256"), artifact.artifactHash},
-            {QStringLiteral("verified"), verifiable},
-            {QStringLiteral("etag"), artifact.artifactEtag}}).toJson(QJsonDocument::Compact);
-        if (!sidecar.open(QIODevice::WriteOnly) ||
-            sidecar.write(sidecarPayload) != sidecarPayload.size() || !sidecar.commit()) {
-            if (!QFile::remove(destination))
-                RecoveryService::recordCondition(QStringLiteral("model-operations"), id,
-                    QStringLiteral("IncompleteArtifactCleanupFailed"),
-                    QStringLiteral("inspect-model-operations"));
-            finish(ModelOperationState::Failed, ModelOperationError::DiskOrStorageFailure,
-                   safeErrorText(ModelOperationError::DiskOrStorageFailure));
-            return;
-        }
-        const auto record = records_.value(id);
-        if (record.kind == ModelOperationKind::DownloadAndRegister) {
-            bool storageFailure = false;
-            if (!library_.registerLocalGguf(destination, {}, &storageFailure, &artifact)) {
-                const bool artifactRemoved = QFile::remove(destination);
-                const bool sidecarRemoved = QFile::remove(destination + QStringLiteral(".source.json"));
-                if (!artifactRemoved || !sidecarRemoved)
-                    RecoveryService::recordCondition(QStringLiteral("model-operations"), id,
-                        QStringLiteral("IncompleteRegistrationCleanupFailed"),
-                        QStringLiteral("inspect-model-operations"));
-                const auto error = storageFailure ? ModelOperationError::DiskOrStorageFailure
-                                                  : ModelOperationError::OperationRejected;
+            if (status >= 200 && status < 300)
+                consumeDownloadData(reply->readAll());
+            const auto hubError = reply->rawHeader("X-Error-Code");
+            const auto networkFailure = status == 401 ? ModelOperationError::AuthenticationRequired
+                                        : status == 403 && hubError == "GatedRepo"
+                                            ? ModelOperationError::GatedModel
+                                        : status == 403 ? ModelOperationError::AccessDenied
+                                        : status == 429 ? ModelOperationError::RateLimited
+                                        : status == 404 ? ModelOperationError::ModelNotFound
+                                                        : ModelOperationError::NetworkFailure;
+            const bool httpOk =
+                reply->error() == QNetworkReply::NoError && status >= 200 && status < 300;
+            reply->deleteLater();
+            if (cancelRequested_ || downloadStorageFailed_ || !httpOk) {
+                downloadFile_->cancelWriting();
+                downloadFile_.reset();
+                downloadHash_.reset();
+                const auto error = downloadStorageFailed_
+                                       ? ModelOperationError::DiskOrStorageFailure
+                                   : cancelRequested_ ? ModelOperationError::Cancelled
+                                                      : networkFailure;
+                finish(error == ModelOperationError::Cancelled ? ModelOperationState::Cancelled
+                                                               : ModelOperationState::Failed,
+                       error, safeErrorText(error));
+                return;
+            }
+            const bool validHeader =
+                artifact.artifactFilename.endsWith(".gguf", Qt::CaseInsensitive)
+                    ? validGgufHeader(downloadPrefix_)
+                    : downloadedBytes_ > 0;
+            // A verifiable artifact must match both published values. A user-confirmed unverified
+            // one is still held to a published size when there is one; it has no checksum.
+            const bool sizeMatches =
+                artifact.sizeBytes ? downloadedBytes_ == *artifact.sizeBytes : !verifiable;
+            const bool hashMatches =
+                !verifiable || QString::fromLatin1(downloadHash_->result().toHex())
+                                       .compare(artifact.artifactHash, Qt::CaseInsensitive) == 0;
+            if (!validHeader || !sizeMatches || !hashMatches || !downloadFile_->commit()) {
+                downloadFile_.reset();
+                downloadHash_.reset();
+                const auto error = validHeader && sizeMatches && hashMatches
+                                       ? ModelOperationError::DiskOrStorageFailure
+                                       : ModelOperationError::IntegrityFailure;
                 finish(ModelOperationState::Failed, error, safeErrorText(error));
                 return;
             }
-            emit catalogChanged(QStringLiteral("llama-cpp-server"));
-        }
-        auto completed = records_.value(id);
-        completed.localFile = destination;
-        completed.bytesTransferred = downloadedBytes_;
-        completed.progress = 1.0;
-        update(completed);
-        finish(ModelOperationState::Succeeded, ModelOperationError::None,
-               record.kind == ModelOperationKind::DownloadAndRegister
-                   ? QStringLiteral("GGUF downloaded and registered.")
-                   : QStringLiteral("Model artifact downloaded. Use a compatible runtime for this format."));
-        emit catalogChanged(QStringLiteral("hugging-face"));
-    });
+            downloadFile_.reset();
+            downloadHash_.reset();
+            QSaveFile sidecar(destination + QStringLiteral(".source.json"));
+            const auto sidecarPayload =
+                QJsonDocument(QJsonObject{{QStringLiteral("repositoryId"), artifact.repositoryId},
+                                          {QStringLiteral("filename"), artifact.artifactFilename},
+                                          {QStringLiteral("revision"), artifact.revision},
+                                          {QStringLiteral("sha256"), artifact.artifactHash},
+                                          {QStringLiteral("verified"), verifiable},
+                                          {QStringLiteral("etag"), artifact.artifactEtag}})
+                    .toJson(QJsonDocument::Compact);
+            if (!sidecar.open(QIODevice::WriteOnly) ||
+                sidecar.write(sidecarPayload) != sidecarPayload.size() || !sidecar.commit()) {
+                if (!QFile::remove(destination))
+                    RecoveryService::recordCondition(
+                        QStringLiteral("model-operations"), id,
+                        QStringLiteral("IncompleteArtifactCleanupFailed"),
+                        QStringLiteral("inspect-model-operations"));
+                finish(ModelOperationState::Failed, ModelOperationError::DiskOrStorageFailure,
+                       safeErrorText(ModelOperationError::DiskOrStorageFailure));
+                return;
+            }
+            const auto record = records_.value(id);
+            if (record.kind == ModelOperationKind::DownloadAndRegister) {
+                bool storageFailure = false;
+                if (!library_.registerLocalGguf(destination, {}, &storageFailure, &artifact)) {
+                    const bool artifactRemoved = QFile::remove(destination);
+                    const bool sidecarRemoved =
+                        QFile::remove(destination + QStringLiteral(".source.json"));
+                    if (!artifactRemoved || !sidecarRemoved)
+                        RecoveryService::recordCondition(
+                            QStringLiteral("model-operations"), id,
+                            QStringLiteral("IncompleteRegistrationCleanupFailed"),
+                            QStringLiteral("inspect-model-operations"));
+                    const auto error = storageFailure ? ModelOperationError::DiskOrStorageFailure
+                                                      : ModelOperationError::OperationRejected;
+                    finish(ModelOperationState::Failed, error, safeErrorText(error));
+                    return;
+                }
+                emit catalogChanged(QStringLiteral("llama-cpp-server"));
+            }
+            auto completed = records_.value(id);
+            completed.localFile = destination;
+            completed.bytesTransferred = downloadedBytes_;
+            completed.progress = 1.0;
+            update(completed);
+            finish(
+                ModelOperationState::Succeeded, ModelOperationError::None,
+                record.kind == ModelOperationKind::DownloadAndRegister
+                    ? QStringLiteral("GGUF downloaded and registered.")
+                    : QStringLiteral(
+                          "Model artifact downloaded. Use a compatible runtime for this format."));
+            emit catalogChanged(QStringLiteral("hugging-face"));
+        });
 }
 
 void ModelOperationService::beginNetwork(const ModelOperationRecord& record) {

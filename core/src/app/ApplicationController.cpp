@@ -2541,23 +2541,21 @@ QVariantList ApplicationController::modelCapabilitySettings() const {
     // a provider default (#41). Runtime policy still uses the resolved value unchanged.
     auto addFlag = [&](const QString& id, CapabilitySupport value, ModelMetadataSource source,
                        CapabilitySupport overrideValue) {
-        rows.append(QVariantMap{{QStringLiteral("id"), id},
-                                {QStringLiteral("numeric"), false},
-                                {QStringLiteral("resolved"), capabilitySupportLabel(value, source)},
-                                {QStringLiteral("source"), metadataSourceId(source)},
-                                {QStringLiteral("verified"), !capabilityIsUnverified(source)},
-                                {QStringLiteral("override"),
-                                 overrideValue == CapabilitySupport::Unknown
-                                     ? QStringLiteral("automatic")
-                                     : overrideValue == CapabilitySupport::Supported
-                                           ? QStringLiteral("supported")
-                                           : QStringLiteral("unsupported")}});
+        rows.append(QVariantMap{
+            {QStringLiteral("id"), id},
+            {QStringLiteral("numeric"), false},
+            {QStringLiteral("resolved"), capabilitySupportLabel(value, source)},
+            {QStringLiteral("source"), metadataSourceId(source)},
+            {QStringLiteral("verified"), !capabilityIsUnverified(source)},
+            {QStringLiteral("override"),
+             overrideValue == CapabilitySupport::Unknown     ? QStringLiteral("automatic")
+             : overrideValue == CapabilitySupport::Supported ? QStringLiteral("supported")
+                                                             : QStringLiteral("unsupported")}});
     };
     const auto& source = resolved.provenance;
-    addFlag(QStringLiteral("streaming"), resolved.streaming, source.streaming,
-            overrides.streaming);
-    addFlag(QStringLiteral("structuredOutput"), resolved.structuredOutput,
-            source.structuredOutput, overrides.structuredOutput);
+    addFlag(QStringLiteral("streaming"), resolved.streaming, source.streaming, overrides.streaming);
+    addFlag(QStringLiteral("structuredOutput"), resolved.structuredOutput, source.structuredOutput,
+            overrides.structuredOutput);
     addFlag(QStringLiteral("nativeToolCalling"), resolved.nativeToolCalling,
             source.nativeToolCalling, overrides.nativeToolCalling);
     addFlag(QStringLiteral("visionInput"), resolved.visionInput, source.visionInput,

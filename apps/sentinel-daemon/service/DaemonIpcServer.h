@@ -51,7 +51,9 @@ public:
     static OutgoingFrame frameFor(const QJsonObject& message);
     // Upper bound for draining a shutdown. When a runtime or worker never settles, the
     // server stops waiting and emits shutdownDeadlineExceeded instead of shutdownDrained.
-    void setShutdownDeadline(std::chrono::milliseconds deadline) { m_shutdownDeadline = deadline; }
+    void setShutdownDeadline(std::chrono::milliseconds deadline) {
+        m_shutdownDeadline = deadline;
+    }
     void setController(core::ApplicationController* controller);
     bool openSessionProjectionStore(const QString& path);
     void setSettings(core::AppSettings* settings) {

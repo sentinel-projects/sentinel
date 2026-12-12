@@ -1697,7 +1697,8 @@ private slots:
         // turn, so the daemon answers the unrelated failure while the send is still pending.
         QTemporaryDir directory{shortSocketDirTemplate("un")};
         QVERIFY(QFile::setPermissions(directory.path(), QFileDevice::ReadOwner |
-                                         QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+                                                            QFileDevice::WriteOwner |
+                                                            QFileDevice::ExeOwner));
         sentinel::test::DeterministicModelServiceFixture models;
         sentinel::core::ApplicationControllerBuilder builder;
         auto controller = builder.withModelService(models.takeModelService())
@@ -2061,7 +2062,8 @@ private slots:
         // the runtime becomes ready; malformed links are not retained; no task is started.
         QTemporaryDir directory{shortSocketDirTemplate("cold")};
         QVERIFY(QFile::setPermissions(directory.path(), QFileDevice::ReadOwner |
-                                         QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+                                                            QFileDevice::WriteOwner |
+                                                            QFileDevice::ExeOwner));
         sentinel::test::DeterministicModelServiceFixture models;
         sentinel::core::ApplicationControllerBuilder builder;
         auto controller = builder.withModelService(models.takeModelService())
