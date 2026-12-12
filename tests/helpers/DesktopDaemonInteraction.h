@@ -86,10 +86,27 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
             return 220;                                                                            \
     } while (false)
     auto item = [&](const QString& name) { return desktopItem(window->contentItem(), name); };
-    auto wait = [&](auto condition) { return QTest::qWaitFor(condition, 5000); };
+    // Sanitizer builds with software rendering run several times slower; scale waits so the
+    // fixed budget measures readiness, not build speed. Normal builds keep 5 s.
+#if defined(__SANITIZE_ADDRESS__)
+    constexpr int waitMs = 20000;
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+    constexpr int waitMs = 20000;
+#else
+    constexpr int waitMs = 5000;
+#endif
+#else
+    constexpr int waitMs = 5000;
+#endif
+    auto wait = [&](auto condition) { return QTest::qWaitFor(condition, waitMs); };
     auto activate = [&](const QString& name) {
-        auto* target = item(name);
-        if (!target || !target->isEnabled()) {
+        // Wait for the control to exist and be enabled, then press it exactly once.
+        QQuickItem* target = nullptr;
+        if (!wait([&] {
+                target = item(name);
+                return target && target->isEnabled();
+            })) {
             return false;
         }
         target->forceActiveFocus();
