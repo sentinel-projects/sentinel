@@ -241,7 +241,8 @@ JsonReply postJson(const QUrl& url, const QJsonObject& body, int timeoutMs,
                    const QMap<QByteArray, QByteArray>& headers = {},
                    const std::shared_ptr<std::atomic_bool>& cancellationToken = {},
                    const std::shared_ptr<ILocalInferenceNetworkFactory>& networkFactory = {},
-                   const std::shared_ptr<const OperationDeadline>& operation = {}) {
+                   const std::shared_ptr<const OperationDeadline>& operation = {},
+                   bool retryWithinDeadline = false) {
     const auto lifetime = operation && operation->bounded()
                               ? operation
                               : std::make_shared<OperationDeadline>(timeoutMs);
@@ -257,7 +258,9 @@ JsonReply postJson(const QUrl& url, const QJsonObject& body, int timeoutMs,
             return postJsonOnce(url, body, remaining, headers, cancellationToken, networkFactory,
                                 lifetime);
         },
-        timeoutMs > 0 ? 1 : 0);
+        // A caller-chosen bound means "no retry". The default cloud safety bound
+        // (retryWithinDeadline) keeps transient retries; each attempt only gets the time left.
+        timeoutMs > 0 && !retryWithinDeadline ? 1 : 0);
 }
 
 bool cancellationRequested(const LocalInferenceRequest& request) {
@@ -1483,6 +1486,8 @@ LocalInferenceResponse LMStudioLocalInferenceClient::infer(const LocalInferenceR
     }
 
     const auto timeoutMs = response.timeoutMs > 0 ? response.timeoutMs : timeoutMs_;
+    // Only the SEN-RT-001 default bound applies: nobody asked for a deadline.
+    const bool defaultBound = request.options.timeoutMs <= 0 && config_.timeoutMs <= 0;
     // Cloud providers need their own request shape and credentials; the
     // OpenAI-compatible body below only fits LM Studio / llama.cpp / local
     // OpenAI-compatible servers.
@@ -1514,7 +1519,7 @@ LocalInferenceResponse LMStudioLocalInferenceClient::infer(const LocalInferenceR
             headers.insert("anthropic-version", "2023-06-01");
             const auto reply = postJson(provider::anthropicMessagesUrl(), body, timeoutMs, headers,
                                         request.options.cancellationToken, config_.networkFactory,
-                                        request.options.operationDeadline);
+                                        request.options.operationDeadline, defaultBound);
             recordRequestMetadata(response, reply);
             if (!reply.ok) {
                 response.status = LocalInferenceStatus::Error;
@@ -1569,8 +1574,9 @@ LocalInferenceResponse LMStudioLocalInferenceClient::infer(const LocalInferenceR
                 QStringLiteral("Calling Gemini generateContent; timeout %1 ms.").arg(timeoutMs)));
 
             const auto url = provider::geminiGenerateContentUrl(modelId, config_.apiKey);
-            const auto reply = postJson(url, body, timeoutMs, {}, request.options.cancellationToken,
-                                        config_.networkFactory, request.options.operationDeadline);
+            const auto reply =
+                postJson(url, body, timeoutMs, {}, request.options.cancellationToken,
+                         config_.networkFactory, request.options.operationDeadline, defaultBound);
             recordRequestMetadata(response, reply);
             if (!reply.ok) {
                 response.status = LocalInferenceStatus::Error;
@@ -1624,7 +1630,7 @@ LocalInferenceResponse LMStudioLocalInferenceClient::infer(const LocalInferenceR
         const auto reply =
             postJson(endpointUrl(provider::openAiCompatibleChatCompletionsPath(config_.endpoint)),
                      body, timeoutMs, headers, request.options.cancellationToken,
-                     config_.networkFactory, request.options.operationDeadline);
+                     config_.networkFactory, request.options.operationDeadline, defaultBound);
         recordRequestMetadata(response, reply);
         if (!reply.ok) {
             response.status = LocalInferenceStatus::Error;
