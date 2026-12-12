@@ -76,6 +76,7 @@ the daemon credential boundary; secrets are excluded from Desktop settings proje
 Settings mutation submission returns Pending and a request UUID until daemon reply;
 submission is not represented as completed success. `model.helper_state/action`
 projects daemon-owned model acquisition helpers without Desktop network clients.
+`model.helper_action` accepts an optional `confirmation` string (IPC 1.1, additive). External clients such as ro-Control send the confirmed model identifier there after an explicit user approval; the daemon currently records no extra behavior for it and ignores it when absent.
 
 The current v1 bounded-history response can reject oversized transcripts rather than
 truncate them silently. Historical event replay and transcript pagination are outside
