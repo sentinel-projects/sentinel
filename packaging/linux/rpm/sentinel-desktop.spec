@@ -86,7 +86,6 @@ fi
 %files
 %{_bindir}/sentinel-desktop
 %{_bindir}/sentinel-daemon
-%{_bindir}/sentinel-cli
 %{_bindir}/sentinel-plugin-host
 %{_datadir}/applications/dev.sentinel.Sentinel.desktop
 %{_datadir}/icons/hicolor/scalable/apps/dev.sentinel.Sentinel.svg

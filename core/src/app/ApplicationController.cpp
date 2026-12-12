@@ -2536,34 +2536,34 @@ QVariantList ApplicationController::modelCapabilitySettings() const {
         return {};
     const auto resolved = modelService_->capabilities(selected.providerId, selected.modelId);
     const auto overrides = modelService_->capabilityOverrides(selected.providerId, selected.modelId);
-    auto supportName = [](CapabilitySupport value) {
-        switch (value) {
-        case CapabilitySupport::Supported: return QStringLiteral("Supported");
-        case CapabilitySupport::Unsupported: return QStringLiteral("Unsupported");
-        case CapabilitySupport::Unknown: return QStringLiteral("Unknown");
-        }
-        return QStringLiteral("Unknown");
-    };
     QVariantList rows;
-    auto addFlag = [&](const QString& id, CapabilitySupport value, CapabilitySupport overrideValue) {
-        rows.append(QVariantMap{{QStringLiteral("id"), id},
-                                {QStringLiteral("numeric"), false},
-                                {QStringLiteral("resolved"), supportName(value)},
-                                {QStringLiteral("override"),
-                                 overrideValue == CapabilitySupport::Unknown
-                                     ? QStringLiteral("automatic")
-                                     : overrideValue == CapabilitySupport::Supported
-                                           ? QStringLiteral("supported")
-                                           : QStringLiteral("unsupported")}});
+    // `resolved` is display text; `source` says whether the value was discovered or is only
+    // a provider default (#41). Runtime policy still uses the resolved value unchanged.
+    auto addFlag = [&](const QString& id, CapabilitySupport value, ModelMetadataSource source,
+                       CapabilitySupport overrideValue) {
+        rows.append(QVariantMap{
+            {QStringLiteral("id"), id},
+            {QStringLiteral("numeric"), false},
+            {QStringLiteral("resolved"), capabilitySupportLabel(value, source)},
+            {QStringLiteral("source"), metadataSourceId(source)},
+            {QStringLiteral("verified"), !capabilityIsUnverified(source)},
+            {QStringLiteral("override"),
+             overrideValue == CapabilitySupport::Unknown     ? QStringLiteral("automatic")
+             : overrideValue == CapabilitySupport::Supported ? QStringLiteral("supported")
+                                                             : QStringLiteral("unsupported")}});
     };
-    addFlag(QStringLiteral("streaming"), resolved.streaming, overrides.streaming);
-    addFlag(QStringLiteral("structuredOutput"), resolved.structuredOutput,
+    const auto& source = resolved.provenance;
+    addFlag(QStringLiteral("streaming"), resolved.streaming, source.streaming, overrides.streaming);
+    addFlag(QStringLiteral("structuredOutput"), resolved.structuredOutput, source.structuredOutput,
             overrides.structuredOutput);
     addFlag(QStringLiteral("nativeToolCalling"), resolved.nativeToolCalling,
-            overrides.nativeToolCalling);
-    addFlag(QStringLiteral("visionInput"), resolved.visionInput, overrides.visionInput);
-    addFlag(QStringLiteral("audioInput"), resolved.audioInput, overrides.audioInput);
-    addFlag(QStringLiteral("audioOutput"), resolved.audioOutput, overrides.audioOutput);
+            source.nativeToolCalling, overrides.nativeToolCalling);
+    addFlag(QStringLiteral("visionInput"), resolved.visionInput, source.visionInput,
+            overrides.visionInput);
+    addFlag(QStringLiteral("audioInput"), resolved.audioInput, source.audioInput,
+            overrides.audioInput);
+    addFlag(QStringLiteral("audioOutput"), resolved.audioOutput, source.audioOutput,
+            overrides.audioOutput);
     auto addNumber = [&](const QString& id, std::optional<int> value,
                          std::optional<int> overrideValue) {
         rows.append(QVariantMap{{QStringLiteral("id"), id},
@@ -3876,6 +3876,10 @@ QString ApplicationController::localChatInferenceSummary() const {
     }
     if (localInferenceBusy_) {
         return QStringLiteral("Sentinel is waiting for the current response to finish.");
+    }
+    if (localInferenceBlockedByLocalOnlyWorkspace()) {
+        return QString::fromUtf8("Local Only requires a local provider; %1 is cloud-based.")
+            .arg(providerLabel);
     }
     if (!localInferenceEndpointAllowed()) {
         return QString::fromUtf8("%1 API key is missing or endpoint is not allowed.")
@@ -8505,7 +8509,10 @@ bool ApplicationController::runLocalInference(const QString& prompt, const QStri
     if (!localInferenceEndpointAllowed()) {
         latestLocalInferenceResponse_ = blockedLocalInferenceResponse(
             request, LocalInferenceError::EndpointBlocked,
-            QStringLiteral("Local inference blocked: endpoint must be local loopback HTTP."));
+            localInferenceBlockedByLocalOnlyWorkspace()
+                ? QStringLiteral("Local inference blocked: Local Only requires a local provider; "
+                                 "the selected provider is cloud-based.")
+                : QStringLiteral("Local inference blocked: endpoint must be local loopback HTTP."));
         emit localInferenceChanged();
         return false;
     }
@@ -8765,8 +8772,12 @@ bool ApplicationController::runLocalInferenceStream(const QString& prompt, const
 
     if (!localInferenceEndpointAllowed()) {
         return blockStream(LocalInferenceError::EndpointBlocked,
-                           QStringLiteral("Local streaming blocked: endpoint must be local "
-                                          "loopback HTTP."));
+                           localInferenceBlockedByLocalOnlyWorkspace()
+                               ? QStringLiteral("Local streaming blocked: Local Only requires a "
+                                                "local provider; the selected provider is "
+                                                "cloud-based.")
+                               : QStringLiteral("Local streaming blocked: endpoint must be local "
+                                                "loopback HTTP."));
     }
 
     const auto discoveredModels = currentOllamaModels();
@@ -10602,9 +10613,28 @@ bool ApplicationController::hasActiveLocalInferenceRuntime() const {
            dynamic_cast<const NullOllamaRuntimeClient*>(ollamaRuntimeClient_.get()) == nullptr;
 }
 
+bool ApplicationController::isLMStudioProvider() const {
+    const auto* descriptor = ProviderRegistry::builtins().find(selectedRuntimeProvider());
+    return descriptor && descriptor->adapter == ProviderAdapter::SelectedEndpoint;
+}
+
+bool ApplicationController::isLocalChatProvider() const {
+    return ProviderRegistry::builtins().find(selectedRuntimeProvider()) != nullptr;
+}
+
+bool ApplicationController::localInferenceBlockedByLocalOnlyWorkspace() const {
+    if (!isLMStudioProvider() || !currentWorkspaceRequiresLocal()) {
+        return false;
+    }
+    // The LM Studio client also carries cloud providers (Claude, Gemini, OpenAI, ...); the
+    // manual path must apply the same Local Only rule as Agent runs. Unknown ids fail closed.
+    const auto* descriptor = ProviderRegistry::builtins().find(selectedRuntimeProvider());
+    return !descriptor || descriptor->kind == ProviderKind::Cloud;
+}
+
 bool ApplicationController::localInferenceEndpointAllowed() const {
     if (isLMStudioProvider()) {
-        return true;
+        return !localInferenceBlockedByLocalOnlyWorkspace();
     }
     const auto config = ollamaRuntimeClient_ ? ollamaRuntimeClient_->config() : OllamaConfig{};
     return config.endpoint.isLoopbackHttp();

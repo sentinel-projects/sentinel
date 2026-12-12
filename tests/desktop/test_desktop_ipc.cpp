@@ -1492,6 +1492,39 @@ private slots:
         QCOMPARE(projected.value("installed").toBool(), !missing);
         QCOMPARE(helper.state("ggufLibraryFetcher").value("installedCount").toInt(), static_cast<int>(installedBefore.size()) + (missing ? 0 : 1));
     }
+    // #22: only the explicit unverified-download calls carry the per-entry consent.
+    void modelHelperSendsUnverifiedConsentOnlyWhenAsked() {
+        Peer peer;
+        DaemonClient transport(peer.path, 5000, 1000);
+        sentinel::desktop::DesktopModelHelper helper(transport, "ggufLibraryFetcher");
+        QVERIFY(peer.connect(transport));
+        QTRY_VERIFY(peer.socket->canReadLine());
+        QCOMPARE(read(peer.socket).value("name").toString(), QString("model.helper_state"));
+        peer.status();
+        QTRY_VERIFY(transport.daemonReachable());
+        auto nextAction = [&] {
+            for (;;) {
+                // Same-thread client: keep the event loop running so its write is flushed.
+                for (int waited = 0; !peer.socket->canReadLine() && waited < 2000; waited += 10)
+                    QTest::qWait(10);
+                if (!peer.socket->canReadLine())
+                    return QJsonObject{};
+                const auto request = read(peer.socket);
+                if (request.value("name") == "model.helper_action")
+                    return request.value("payload").toObject();
+            }
+        };
+        helper.downloadFile("entry-a");
+        const auto plain = nextAction();
+        QCOMPARE(plain.value("value").toString(), QString("entry-a"));
+        QVERIFY(!plain.contains("confirmation"));
+        helper.downloadFileUnverified("entry-a");
+        QCOMPARE(nextAction().value("confirmation").toString(), QString("UNVERIFIED:entry-a"));
+        helper.downloadUnverified("entry-b");
+        const auto download = nextAction();
+        QCOMPARE(download.value("action").toString(), QString("download"));
+        QCOMPARE(download.value("confirmation").toString(), QString("UNVERIFIED:entry-b"));
+    }
     void modelHelperRecoversAfterReadTimeout() {
         Peer peer;
         DaemonClient transport(peer.path, 150, 1000);
@@ -1657,6 +1690,38 @@ private slots:
         QVERIFY(bridge.sendMessage(QStringLiteral("Read-only recovery fixture")));
         QTRY_COMPARE(bridge.chatSendLifecycleState(), QString("completed"));
         QTRY_COMPARE(adapter.messages().last().status, sentinel::core::ChatMessageStatus::Completed);
+    }
+    void unrelatedFailureDoesNotTouchPendingChatSubmission() {
+        // #74: a failed unrelated request must not clear the Chat submission guard or overwrite
+        // the Chat error with its own code. Both requests are written in the same event-loop
+        // turn, so the daemon answers the unrelated failure while the send is still pending.
+        QTemporaryDir directory{shortSocketDirTemplate("un")};
+        QVERIFY(QFile::setPermissions(directory.path(), QFileDevice::ReadOwner |
+                                                            QFileDevice::WriteOwner |
+                                                            QFileDevice::ExeOwner));
+        sentinel::test::DeterministicModelServiceFixture models;
+        sentinel::core::ApplicationControllerBuilder builder;
+        auto controller = builder.withModelService(models.takeModelService())
+                              .withOllamaRuntimeClient(std::make_unique<MetadataClient>())
+                              .withMemoryStore(std::make_unique<sentinel::core::InMemoryStore>())
+                              .build();
+        sentinel::daemon::DaemonIpcServer server(controller.get());
+        QVERIFY(server.startServer(directory.filePath("un.sock")));
+        DaemonClient transport(directory.filePath("un.sock"), 3000, 10);
+        sentinel::desktop::DesktopRuntimeClient adapter(transport);
+        sentinel::desktop::DesktopControllerBridge bridge({nullptr, &adapter});
+        QTRY_VERIFY(adapter.ready());
+        QTRY_VERIFY(adapter.value("localChatSendAvailable").toBool());
+        QSignalSpy failures(&adapter, &sentinel::desktop::DesktopRuntimeClient::operationFailed);
+        adapter.dispatch(QStringLiteral("setSelectedLocalModel"),
+                         {QStringLiteral("no-such-model-for-74")});
+        QVERIFY(bridge.sendMessage(QStringLiteral("Pending send survives unrelated failure")));
+        QTRY_VERIFY(!failures.isEmpty());
+        QCOMPARE(failures.first().first().toString(), QStringLiteral("model-unavailable"));
+        QVERIFY2(bridge.chatErrorCategory() != QStringLiteral("model-unavailable"),
+                 "unrelated failure overwrote the Chat error");
+        QTRY_COMPARE(bridge.chatSendLifecycleState(), QString("completed"));
+        QVERIFY2(bridge.chatErrorCategory().isEmpty(), qPrintable(bridge.chatErrorCategory()));
     }
     void rejectedSendRemainsVisibleAcrossPollingAndRecovers() {
         QTemporaryDir directory{shortSocketDirTemplate("se")};
@@ -1991,6 +2056,55 @@ private slots:
                     .isEmpty());
         QVERIFY(!controller->audioSession()->devices()->isCapturing());
         QVERIFY(!controller->audioSession()->privacy().retainRawRecordings);
+    }
+    void coldStartSessionLinkOpensOnceAfterReadiness() {
+        // #75: a session link received before the daemon is ready is retained and opened once
+        // the runtime becomes ready; malformed links are not retained; no task is started.
+        QTemporaryDir directory{shortSocketDirTemplate("cold")};
+        QVERIFY(QFile::setPermissions(directory.path(), QFileDevice::ReadOwner |
+                                                            QFileDevice::WriteOwner |
+                                                            QFileDevice::ExeOwner));
+        sentinel::test::DeterministicModelServiceFixture models;
+        sentinel::core::ApplicationControllerBuilder builder;
+        auto controller = builder.withModelService(models.takeModelService())
+                              .withOllamaRuntimeClient(std::make_unique<MetadataClient>())
+                              .withMemoryStore(std::make_unique<sentinel::core::InMemoryStore>())
+                              .build();
+        const auto socket = directory.filePath("cold.sock");
+        QString target, other;
+        {
+            sentinel::daemon::DaemonIpcServer seed(controller.get());
+            QVERIFY(seed.startServer(socket));
+            DaemonClient seedTransport(socket, 3000, 10);
+            sentinel::desktop::DesktopRuntimeClient seedAdapter(seedTransport);
+            sentinel::desktop::DesktopControllerBridge seedBridge({nullptr, &seedAdapter});
+            QTRY_VERIFY(seedAdapter.ready());
+            other = seedBridge.activeConversationId();
+            seedBridge.createConversation(QStringLiteral("Deep link target"));
+            QTRY_VERIFY(!seedBridge.activeConversationId().isEmpty() &&
+                        seedBridge.activeConversationId() != other);
+            target = seedBridge.activeConversationId();
+            seed.stopServer();
+        }
+        // Cold start: the Desktop is up before the daemon listens.
+        DaemonClient transport(socket, 3000, 50);
+        sentinel::desktop::DesktopRuntimeClient adapter(transport);
+        adapter.setPreferredSession(other);
+        sentinel::desktop::QuickPanelController panel(adapter);
+        QSignalSpy open(&panel, &sentinel::desktop::QuickPanelController::openRequested);
+        QVERIFY(!adapter.ready());
+        QVERIFY(!panel.openLink(QStringLiteral("sentinel://session/") + target));
+        QVERIFY(!panel.openLink(QStringLiteral("sentinel://session/")));
+        QCOMPARE(open.size(), 0);
+        sentinel::daemon::DaemonIpcServer server(controller.get());
+        QVERIFY(server.startServer(socket));
+        QTRY_VERIFY_WITH_TIMEOUT(adapter.ready(), 5000);
+        QTRY_COMPARE(open.size(), 1);
+        QCOMPARE(open.first().at(1).toString(), target);
+        QTRY_COMPARE(adapter.sessionId(), target);
+        QTest::qWait(300);
+        QCOMPARE(open.size(), 1);
+        QVERIFY(!adapter.value("chatGenerationActive").toBool());
     }
     void quickPanelConnectionAndLinkProjection() {
         QTemporaryDir directory{shortSocketDirTemplate("profile")};

@@ -3158,7 +3158,9 @@ void DesktopShellViewModelTest::forwardsSettingsChanges() {
     QCOMPARE(fixture.viewModel.defaultPermissionPolicyState(), QStringLiteral("Disabled"));
     QCOMPARE(fixture.settings.defaultPermissionPolicyState(), QStringLiteral("Disabled"));
     QCOMPARE(fixture.viewModel.promptContextInjectionStatus(), QStringLiteral("Empty"));
-    QCOMPARE(fixture.viewModel.localChatInferenceStatus(), QStringLiteral("Provider Disabled"));
+    // openai-compatible is a registered cloud provider with a manual chat path (SEN-MDL-001);
+    // with no model selected it is not sendable yet, rather than disabled.
+    QCOMPARE(fixture.viewModel.localChatInferenceStatus(), QStringLiteral("Missing Model"));
     QVERIFY(!fixture.viewModel.localChatSendAvailable());
     QCOMPARE(themeSpy.count(), 1);
     QCOMPARE(profileSpy.count(), 1);

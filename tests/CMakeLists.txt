@@ -129,6 +129,7 @@ add_sentinel_core_test(test_chat_session core/test_chat_session.cpp)
 add_sentinel_core_test(test_chat_mode_service core/test_chat_mode_service.cpp)
 add_sentinel_core_test(test_chat_attachments core/test_chat_attachments.cpp)
 add_sentinel_core_test(test_chat_application_controller core/test_chat_application_controller.cpp)
+add_sentinel_core_test(test_local_only_manual_inference core/test_local_only_manual_inference.cpp)
 add_sentinel_core_test(test_conversation_session core/test_conversation_session.cpp)
 add_sentinel_core_test(test_conversation_state_graph core/test_conversation_state_graph.cpp)
 add_sentinel_core_test(test_context_assembly core/test_context_assembly.cpp)
@@ -220,6 +221,7 @@ target_compile_definitions(test_skill_extension_runtime PRIVATE
     TEST_SKILL_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/skills")
 add_sentinel_core_test(test_model_registry core/test_model_registry.cpp)
 add_sentinel_core_test(test_ollama_runtime core/test_ollama_runtime.cpp)
+add_sentinel_core_test(test_model_download_integrity core/test_model_download_integrity.cpp)
 add_sentinel_core_test(test_local_inference core/test_local_inference.cpp)
 add_sentinel_core_test(test_voice core/test_voice.cpp)
 add_sentinel_core_test(test_null_tool_executor core/test_null_tool_executor.cpp)
@@ -347,13 +349,6 @@ target_link_libraries(test_chat_view_model
 
 # ── Integration, Performance, Benchmark & GUI Test Targets ───────────────────
 add_sentinel_core_test(test_rag_e2e_pipeline integration/test_rag_e2e_pipeline.cpp)
-add_sentinel_core_test(test_legacy_cli_exit_codes integration/test_legacy_cli_exit_codes.cpp)
-target_compile_definitions(test_legacy_cli_exit_codes PRIVATE
-    SENTINEL_CLI_BINARY="$<TARGET_FILE:sentinel-cli>")
-target_include_directories(test_legacy_cli_exit_codes PRIVATE
-    ${PROJECT_SOURCE_DIR}/apps/sentinel-cli)
-add_dependencies(test_legacy_cli_exit_codes sentinel-cli)
-set_tests_properties(test_legacy_cli_exit_codes PROPERTIES TIMEOUT 300)
 add_sentinel_core_test(test_startup_time performance/test_startup_time.cpp)
 add_sentinel_core_test(bench_semantic_search benchmarks/bench_semantic_search.cpp)
 add_sentinel_core_test(bench_context_compression benchmarks/bench_context_compression.cpp)

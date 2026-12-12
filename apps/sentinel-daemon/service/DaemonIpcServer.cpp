@@ -502,9 +502,24 @@ void DaemonIpcServer::requestShutdown() {
         (void)m_controller->tryShutdownRuntime();
     }
     m_shutdownDrain.setInterval(25);
+    m_shutdownClock.start();
     connect(&m_shutdownDrain, &QTimer::timeout, this, [this] {
         const bool runtimeStopped = !m_controller || m_controller->tryShutdownRuntime();
-        if (!runtimeStopped || (m_titleWorker && !m_titleWorker->wait(0))) {
+        const bool titleRunning = m_titleWorker && !m_titleWorker->wait(0);
+        if (!runtimeStopped || titleRunning) {
+            if (m_shutdownClock.elapsed() < m_shutdownDeadline.count()) {
+                return;
+            }
+            QStringList pending;
+            if (!runtimeStopped)
+                pending << QStringLiteral("runtime did not stop");
+            if (titleRunning)
+                pending << QStringLiteral("title worker still running");
+            const auto summary = pending.join(QStringLiteral(", "));
+            qCritical().noquote() << "Daemon shutdown deadline of" << m_shutdownDeadline.count()
+                                  << "ms exceeded:" << summary;
+            m_shutdownDrain.stop();
+            emit shutdownDeadlineExceeded(summary);
             return;
         }
         if (m_titleWorker) {
@@ -538,24 +553,37 @@ void DaemonIpcServer::send(QLocalSocket* socket, const QJsonObject& message) {
         socket->state() == QLocalSocket::ClosingState) {
         return;
     }
+    const auto frame = frameFor(message);
+    if (!frame.failure.isEmpty()) {
+        qWarning().noquote() << "IPC response not sent:" << frame.failure;
+        socket->write(frame.bytes);
+        socket->disconnectFromServer();
+        return;
+    }
+    if (socket->bytesToWrite() + frame.bytes.size() > protocol::max_pending_bytes) {
+        // The client is not draining its socket, so an error frame would never be read and
+        // a graceful close would wait on the backlog; drop the connection immediately.
+        qWarning("IPC slow client disconnected: pending output limit exceeded");
+        socket->abort();
+        return;
+    }
+    socket->write(frame.bytes);
+}
+DaemonIpcServer::OutgoingFrame DaemonIpcServer::frameFor(const QJsonObject& message) {
     qsizetype budget = protocol::max_frame_bytes;
     QByteArray bytes;
     if (withinBudget(message, budget)) {
         bytes = QJsonDocument(message).toJson(QJsonDocument::Compact) + '\n';
     }
-    if (bytes.isEmpty() || bytes.size() > protocol::max_frame_bytes) {
-        const auto failure = envelope("error", message.value("id").toString(), "ProtocolError",
-                                      {{"code", "message-too-large"}});
-        socket->write(QJsonDocument(failure).toJson(QJsonDocument::Compact) + '\n');
-        socket->disconnectFromServer();
-        return;
+    if (!bytes.isEmpty() && bytes.size() <= protocol::max_frame_bytes) {
+        return {bytes, {}};
     }
-    if (socket->bytesToWrite() + bytes.size() > protocol::max_pending_bytes) {
-        qWarning("IPC slow client disconnected");
-        socket->abort();
-        return;
-    }
-    socket->write(bytes);
+    // Server-produced output exceeded the frame limit; distinct from a client's oversized
+    // request, which is reported as message-too-large.
+    const QString code = QStringLiteral("response-too-large");
+    const auto failure = envelope("error", message.value("id").toString(), "ProtocolError",
+                                  {{"code", code}, {"limit", protocol::max_frame_bytes}});
+    return {QJsonDocument(failure).toJson(QJsonDocument::Compact) + '\n', code};
 }
 void DaemonIpcServer::error(QLocalSocket* socket, const QString& id, const QString& code) {
     qWarning().noquote() << "IPC protocol error:" << code;
@@ -589,12 +617,8 @@ std::optional<uid_t> DaemonIpcServer::querySocketPeerUid(qintptr descriptor) {
 #endif
 void DaemonIpcServer::handleNewConnection() {
     while (auto* socket = m_server.nextPendingConnection()) {
-        if (m_clients.size() >= 32) {
-            socket->abort();
-            socket->deleteLater();
-            continue;
-        }
 #if defined(Q_OS_UNIX)
+        // Authenticate first: other users get no protocol information at all.
         const auto peerUid = m_peerUidResolver ? m_peerUidResolver(socket->socketDescriptor())
                                                : querySocketPeerUid(socket->socketDescriptor());
         if (!peerUid.has_value() || peerUid.value() != ::getuid()) {
@@ -603,6 +627,19 @@ void DaemonIpcServer::handleNewConnection() {
             continue;
         }
 #endif
+        if (m_clients.size() >= protocol::max_clients) {
+            qWarning("IPC client rejected: capacity of %d clients reached", protocol::max_clients);
+            const auto rejected =
+                envelope("error", {}, "ProtocolError",
+                         {{"code", "capacity-exceeded"}, {"limit", protocol::max_clients}});
+            connect(socket, &QLocalSocket::disconnected, socket, &QObject::deleteLater);
+            socket->setReadBufferSize(1); // nothing from a rejected peer is read
+            socket->write(QJsonDocument(rejected).toJson(QJsonDocument::Compact) + '\n');
+            socket->disconnectFromServer();
+            // Bound the graceful close for a peer that never reads.
+            QTimer::singleShot(1000, socket, [socket] { socket->abort(); });
+            continue;
+        }
         socket->setReadBufferSize(protocol::max_frame_bytes + 1);
         m_clients.insert(socket, {});
         qInfo("IPC client connected");
@@ -785,6 +822,7 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
                {"protocol_minor", protocol::minor},
                {"endpoint", m_path},
                {"server_generation", m_generation},
+               {"max_clients", protocol::max_clients},
                {"daemon_version", core::AppMetadata::version()},
                {"uptime_ms", m_uptime.elapsed()},
                {"active_runs", m_state == "running" || m_state == "approval" ? 1 : 0},
@@ -807,10 +845,27 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
         core::AgentInspectorService history(m_controller->agentRunStore());
         const auto before =
             QDateTime::fromString(payload.value("before_time").toString(), Qt::ISODateWithMs);
-        const auto runs =
-            before.isValid() ? history.runsBefore(before, payload.value("before_id").toString(), 26)
-                             : history.recentRuns(26);
+        // Optional session scope (IPC 1.1 additive): only that conversation's runs, and no
+        // run detail from another conversation.
+        const auto scope = payload.value("session_id").toString();
+        const int fetch = scope.isEmpty() ? 26 : 256;
+        auto runs = before.isValid()
+                        ? history.runsBefore(before, payload.value("before_id").toString(), fetch)
+                        : history.recentRuns(fetch);
+        if (!scope.isEmpty()) {
+            QList<core::StoredAgentRun> scoped;
+            for (const auto& run : runs) {
+                if (run.sessionId == scope && scoped.size() < 26)
+                    scoped.append(run);
+            }
+            runs = scoped;
+        }
         const auto detail = history.detail(payload.value("run_id").toString());
+        if (!scope.isEmpty() && !payload.value("run_id").toString().isEmpty() &&
+            detail.run.sessionId != scope) {
+            error(socket, id, "unknown-run");
+            return;
+        }
         using namespace core::agent_wire;
         QJsonObject result{{"runs", encodeList(runs)},
                            {"run", encode(detail.run)},
@@ -917,9 +972,16 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
         if (settingsSelection && m_settings) {
             m_settings->clearStorageWriteError();
         }
+        const auto confirmation = payload.value("confirmation");
+        if (!confirmation.isUndefined() &&
+            (!confirmation.isString() || confirmation.toString().size() > 1024)) {
+            error(socket, id, "invalid-payload");
+            return;
+        }
         const auto accepted = m_modelHelpers->action(
             component, payload.value("action").toString(), payload.value("value").toString(),
-            m_settings ? m_settings->ollamaEndpoint() : m_controller->ollamaEndpoint());
+            m_settings ? m_settings->ollamaEndpoint() : m_controller->ollamaEndpoint(),
+            confirmation.toString());
         if (accepted && component == "ggufLibraryFetcher" && payload.value("action") == "select" &&
             m_settings) {
             if (!m_settings->storageErrorCode().isEmpty()) {
@@ -1287,8 +1349,18 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
             return;
         }
         const bool global = desktop_contract::globalAction(action);
-        const bool deleting = action == "requestPermanentDeleteConversation";
-        const auto deleteTarget = deleting ? arguments.at(0).toString() : QString{};
+        // Conversation actions carry their target in arguments[0] and the controller applies
+        // them by id; they must not switch the shared controller's active conversation, which
+        // would change what a concurrently connected Desktop sees.
+        static const QSet<QString> targeted{"requestPermanentDeleteConversation",
+                                            "renameConversation",
+                                            "archiveConversation",
+                                            "unarchiveConversation",
+                                            "pinConversation",
+                                            "unpinConversation"};
+        const bool deleting = targeted.contains(action);
+        const auto deleteTarget =
+            deleting && !arguments.isEmpty() ? arguments.at(0).toString() : QString{};
         if (deleting && session(deleteTarget).isEmpty()) {
             error(socket, id, "unknown-session");
             return;

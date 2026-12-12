@@ -86,10 +86,27 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
             return 220;                                                                            \
     } while (false)
     auto item = [&](const QString& name) { return desktopItem(window->contentItem(), name); };
-    auto wait = [&](auto condition) { return QTest::qWaitFor(condition, 5000); };
+    // Sanitizer builds with software rendering run several times slower; scale waits so the
+    // fixed budget measures readiness, not build speed. Normal builds keep 5 s.
+#if defined(__SANITIZE_ADDRESS__)
+    constexpr int waitMs = 30000;
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+    constexpr int waitMs = 30000;
+#else
+    constexpr int waitMs = 5000;
+#endif
+#else
+    constexpr int waitMs = 5000;
+#endif
+    auto wait = [&](auto condition) { return QTest::qWaitFor(condition, waitMs); };
     auto activate = [&](const QString& name) {
-        auto* target = item(name);
-        if (!target || !target->isEnabled()) {
+        // Wait for the control to exist and be enabled, then press it exactly once.
+        QQuickItem* target = nullptr;
+        if (!wait([&] {
+                target = item(name);
+                return target && target->isEnabled();
+            })) {
             return false;
         }
         target->forceActiveFocus();
@@ -108,6 +125,19 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
         for (auto c : text) {
             QTest::keyClick(window, c);
         }
+        return true;
+    };
+    // Submit the typed prompt with Return once sending is actually available. After a new
+    // conversation or a finished run the composer re-enables asynchronously; a Return pressed
+    // before that is ignored, which made the ASan e2e flaky (SEN-MDL-001).
+    auto submit = [&] {
+        if (!wait([&] {
+                auto* send = item("chatSendButton");
+                return send && send->isEnabled();
+            })) {
+            return false;
+        }
+        QTest::keyClick(window, Qt::Key_Return);
         return true;
     };
     QSignalSpy wireEvents(&transport, &desktop::DaemonClient::eventReceived);
@@ -207,7 +237,7 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
     record("connected", {{"ready", runtime.ready()}, {"send_enabled", true}});
     window->setWidth(1320);
     P606_CHECK(type("p606 streaming message"));
-    QTest::keyClick(window, Qt::Key_Return);
+    P606_CHECK(submit());
     const auto firstSession = runtime.sessionId();
     P606_CHECK(wait([&] {
         return script->entered.available() == 1 &&
@@ -231,7 +261,7 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
     P606_CHECK(wait([&] { return runtime.sessionId() != firstSession && runtime.ready(); }));
     const auto cancelSession = runtime.sessionId();
     P606_CHECK(type("p606 cancelled message"));
-    QTest::keyClick(window, Qt::Key_Return);
+    P606_CHECK(submit());
     P606_CHECK(wait([&] {
         return script->entered.available() == 1 &&
                desktopContains(window->contentItem(), "p606_delta");
@@ -250,7 +280,7 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
     P606_CHECK(vm.currentModeName() == "Agent");
     script->decisions = 0;
     P606_CHECK(type("update allowed.txt and read back its content"));
-    QTest::keyClick(window, Qt::Key_Return);
+    P606_CHECK(submit());
     P606_CHECK(
         wait([&] { return !runtime.pendingApproval().isEmpty() && item("daemonApprovalDeny"); }));
     QTest::qWait(100);
@@ -293,11 +323,14 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
     P606_CHECK(controller.persistentPermissionGrants().isEmpty());
     P606_CHECK(desktopSuccessfulWrites(controller.activeAgentSessionId()) == 0);
     P606_CHECK(!item("daemonApprovalDeny"));
-    P606_CHECK(wait([&] { return item("chatPromptInput")->hasActiveFocus(); }));
+    P606_CHECK(wait([&] {
+        const auto* target = item("chatPromptInput");
+        return target && target->hasActiveFocus();
+    }));
     record("approval-deny", {{"mutation", false}, {"focus_restored", true}});
     script->decisions = 0;
     P606_CHECK(type("update allowed.txt and read back its content again"));
-    QTest::keyClick(window, Qt::Key_Return);
+    P606_CHECK(submit());
     P606_CHECK(
         wait([&] { return !runtime.pendingApproval().isEmpty() && item("daemonApprovalDeny"); }));
     QTest::qWait(100);
@@ -419,11 +452,17 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
                desktopContains(window->contentItem(), "Semantic: unavailable");
     }));
     P606_CHECK(activate("memoryRefreshIndex"));
-    P606_CHECK(wait([&] { return item("memoryCancelDestructive")->hasActiveFocus(); }));
+    P606_CHECK(wait([&] {
+        const auto* target = item("memoryCancelDestructive");
+        return target && target->hasActiveFocus();
+    }));
     QTest::keyClick(window, Qt::Key_Return);
     P606_CHECK(controller.memoryEntryCount() == 1);
     P606_CHECK(activate("memoryRefreshIndex"));
-    P606_CHECK(wait([&] { return item("memoryConfirmationText")->isVisible(); }));
+    P606_CHECK(wait([&] {
+        const auto* target = item("memoryConfirmationText");
+        return target && target->isVisible();
+    }));
     memoryType("memoryConfirmationText", "REFRESH");
     P606_CHECK(activate("memoryConfirmDestructive"));
     P606_CHECK(wait([&] {
@@ -439,8 +478,8 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
                                 {"keyboard_cancel_safe", true}});
     P606_CHECK(activate("memoryInspectRecord"));
     P606_CHECK(wait([&] {
-        return item("memoryValue")->isVisible() &&
-               item("memoryValue")->property("text").toString() == "p803-ui-value";
+        const auto* value = item("memoryValue");
+        return value && value->isVisible() && value->property("text").toString() == "p803-ui-value";
     }));
     item("memoryValue")->forceActiveFocus();
     QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
@@ -547,7 +586,10 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
     const auto profileBeforeCancel = desktopBytes(profile.filePath("settings.json"));
     P606_CHECK(activate("backupRestoreCancel"));
     P606_CHECK(desktopBytes(profile.filePath("settings.json")) == profileBeforeCancel);
-    P606_CHECK(wait([&] { return item("backupReviewed")->hasActiveFocus(); }));
+    P606_CHECK(wait([&] {
+        const auto* target = item("backupReviewed");
+        return target && target->hasActiveFocus();
+    }));
     P606_CHECK(!item("backupReviewed")->property("checked").toBool());
     P606_CHECK(capture("backup-blocked-compact"));
     window->setWidth(1280);

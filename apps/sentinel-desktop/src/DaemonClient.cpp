@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "sentinel/desktop/DaemonClient.h"
 
+#include <QDebug>
 #include <QDir>
 #include <QJsonDocument>
 #include <QLoggingCategory>
@@ -139,9 +140,15 @@ void DaemonClient::onDisconnected() {
     if (m_manualDisconnect || m_state == ConnectionState::VersionMismatch) {
         return;
     }
-    setState(m_everConnected ? ConnectionState::Reconnecting : ConnectionState::Unavailable,
-             m_everConnected ? tr("Daemon disconnected; reconnecting…")
-                             : tr("Daemon unavailable."));
+    if (m_capacityRejected) {
+        m_capacityRejected = false;
+        setState(ConnectionState::Unavailable,
+                 tr("Sentinel daemon is serving its maximum number of clients; retrying."));
+    } else {
+        setState(m_everConnected ? ConnectionState::Reconnecting : ConnectionState::Unavailable,
+                 m_everConnected ? tr("Daemon disconnected; reconnecting…")
+                                 : tr("Daemon unavailable."));
+    }
     if (m_lastError == Error::None) {
         m_lastError = Error::DaemonUnavailable;
         emit errorChanged();
@@ -283,6 +290,21 @@ void DaemonClient::consume(const QJsonObject& message) {
         protocolFailure();
         return;
     }
+    if (type == "error" && id.isEmpty()) {
+        // Connection-level error sent outside any request (capacity, oversized or malformed
+        // frame). The daemon closes the socket next; record why so it is not a bare drop.
+        const auto code = payload.value("code").toString();
+        qWarning().noquote() << "Daemon connection error:" << code;
+        if (code == QLatin1String("capacity-exceeded")) {
+            // Kept through the disconnect that follows so the reason is not overwritten.
+            m_capacityRejected = true;
+            m_lastError = Error::DaemonUnavailable;
+            emit errorChanged();
+            setState(ConnectionState::Unavailable,
+                     tr("Sentinel daemon is serving its maximum number of clients."));
+        }
+        return;
+    }
     if (!m_pending.contains(id)) {
         return; // Duplicate or expired correlation ID.
     }
@@ -386,8 +408,12 @@ DaemonClient::Error DaemonClient::mapError(const QString& code) {
     if (code == "runtime-busy") {
         return Error::RuntimeBusy;
     }
-    if (code == "runtime-unavailable" || code == "daemon-shutting-down") {
+    if (code == "runtime-unavailable" || code == "daemon-shutting-down" ||
+        code == "capacity-exceeded") {
         return Error::DaemonUnavailable;
+    }
+    if (code == "message-too-large") {
+        return Error::InvalidRequest;
     }
     return Error::InternalDaemonError;
 }

@@ -202,7 +202,6 @@ fn help_is_offline_and_successful() {
         "tui",
         "doctor",
         "model",
-        "update",
         "completions",
         "shutdown",
     ] {
@@ -224,8 +223,16 @@ fn usage_validation_precedes_daemon_connection() {
         vec!["--output", "wrong", "status"],
         vec!["attach"],
         vec!["model", "select", "ollama"],
+        // Restored daemon-backed commands validate before connecting (exit 2, not 3).
+        vec!["session", "delete", "abc", "--confirm", "abd"],
+        vec!["session", "create", " "],
+        vec!["session", "rename", "abc", ""],
+        vec!["model", "pull", ""],
+        vec!["config", "set", "notAnExposedKey", "x"],
+        vec!["cancel"],
     ] {
         let result = Command::new(env!("CARGO_BIN_EXE_sentinel"))
+            .args(["--socket", "/nonexistent/sentinel-usage.sock"])
             .args(args)
             .output()
             .unwrap();
@@ -327,6 +334,15 @@ fn queued_old_and_cross_client_terminals_cannot_finish_new_command() {
 }
 
 fn acknowledgement(args: &[&str], name: &str, payload: Value) -> std::process::Output {
+    acknowledged_request(args, name, payload).0
+}
+
+/// Like `acknowledgement`, also returning the payload the CLI sent for `name`.
+fn acknowledged_request(
+    args: &[&str],
+    name: &str,
+    payload: Value,
+) -> (std::process::Output, Value) {
     let root = std::path::Path::new("/tmp").join(format!(
         "s-ack-{}-{}",
         std::process::id(),
@@ -337,16 +353,33 @@ fn acknowledgement(args: &[&str], name: &str, payload: Value) -> std::process::O
     let listener = UnixListener::bind(&path).unwrap();
     let name = name.to_owned();
     let server = std::thread::spawn(move || {
-        let (mut stream, _) = listener.accept().unwrap();
+        // Bounded accept: a CLI that exits without connecting fails the test instead of hanging.
+        listener.set_nonblocking(true).unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        let mut stream = loop {
+            match listener.accept() {
+                Ok((stream, _)) => break stream,
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    assert!(std::time::Instant::now() < deadline, "CLI never connected");
+                    std::thread::sleep(std::time::Duration::from_millis(20));
+                }
+                Err(e) => panic!("{e}"),
+            }
+        };
+        stream.set_nonblocking(false).unwrap();
         stream
             .set_read_timeout(Some(std::time::Duration::from_secs(5)))
             .unwrap();
         let mut reader = BufReader::new(stream.try_clone().unwrap());
+        let mut sent = Value::Null;
         for operation in ["hello", name.as_str()] {
             let mut line = String::new();
             assert!(reader.read_line(&mut line).unwrap() > 0);
             let request: Value = serde_json::from_str(&line).unwrap();
             assert_eq!(request["name"], operation);
+            if operation != "hello" {
+                sent = request["payload"].clone();
+            }
             let response = if operation == "hello" {
                 json!({"major":1,"minor":0,"daemon_version":"fixture","capabilities":[]})
             } else {
@@ -362,16 +395,45 @@ fn acknowledgement(args: &[&str], name: &str, payload: Value) -> std::process::O
         }
         let mut extra = String::new();
         assert_eq!(reader.read_line(&mut extra).unwrap(), 0);
+        sent
     });
     let result = Command::new(env!("CARGO_BIN_EXE_sentinel"))
         .arg("--socket")
         .arg(&path)
         .args(args)
+        .stdin(Stdio::null())
         .output()
         .unwrap();
-    server.join().unwrap();
+    let sent = server.join().unwrap();
     std::fs::remove_dir_all(root).unwrap();
-    result
+    (result, sent)
+}
+
+#[test]
+fn model_pull_without_terminal_requires_yes() {
+    // stdin is not a terminal: no prompt, no daemon connection (exit 2, not 3).
+    let result = Command::new(env!("CARGO_BIN_EXE_sentinel"))
+        .args(["--socket", "/nonexistent/sentinel-pull.sock"])
+        .args(["model", "pull", "llama3"])
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&result.stderr).contains("--yes"));
+}
+
+#[test]
+fn model_pull_with_yes_sends_the_confirmed_model() {
+    let (result, sent) = acknowledged_request(
+        &["--output", "json", "model", "pull", "llama3", "--yes"],
+        "model.helper_action",
+        json!({"accepted":true}),
+    );
+    assert!(result.status.success(), "{result:?}");
+    assert_eq!(sent["component"], "ollamaPuller");
+    assert_eq!(sent["action"], "pull");
+    assert_eq!(sent["value"], "llama3");
+    assert_eq!(sent["confirmation"], "llama3");
 }
 
 #[test]
@@ -441,122 +503,4 @@ fn id_based_mutations_and_queries_do_not_require_accepted() {
             payload
         );
     }
-}
-
-#[test]
-fn voice_state_text_is_human_readable_and_does_not_claim_availability() {
-    let root = std::env::temp_dir().join(format!(
-        "sentinel-voice-state-{}-{}",
-        std::process::id(),
-        NEXT.fetch_add(1, Ordering::Relaxed)
-    ));
-    std::fs::create_dir(&root).unwrap();
-    let socket = root.join("daemon.sock");
-    let listener = UnixListener::bind(&socket).unwrap();
-    let server = std::thread::spawn(move || {
-        let (mut stream, _) = listener.accept().unwrap();
-        let mut reader = BufReader::new(stream.try_clone().unwrap());
-        for name in ["hello", "voice.state"] {
-            let mut line = String::new();
-            assert!(reader.read_line(&mut line).unwrap() > 0);
-            let request: Value = serde_json::from_str(&line).unwrap();
-            assert_eq!(request["name"], name);
-            let payload = if name == "hello" {
-                json!({"major":1,"minor":0,"daemon_version":"fixture","capabilities":[]})
-            } else {
-                json!({"state":"Unavailable","available":false,"owned":false,"transcript":"","failure":"RuntimeUnavailable","input_device_id":"","vad_enabled":true})
-            };
-            writeln!(
-                stream,
-                "{}",
-                json!({"version":{"major":1,"minor":0},"type":"response","id":request["id"],"name":name,"payload":payload})
-            )
-            .unwrap();
-        }
-    });
-    let result = Command::new(env!("CARGO_BIN_EXE_sentinel"))
-        .arg("--socket")
-        .arg(&socket)
-        .args(["voice", "state"])
-        .output()
-        .unwrap();
-    server.join().unwrap();
-    assert!(
-        result.status.success(),
-        "{}",
-        String::from_utf8_lossy(&result.stderr)
-    );
-    let stdout = String::from_utf8(result.stdout).unwrap();
-    assert!(stdout.contains("Voice: Unavailable"));
-    assert!(stdout.contains("Available: no"));
-    assert!(stdout.contains("Owner: none"));
-    assert!(!stdout.contains("\"available\":false"));
-    std::fs::remove_dir_all(root).unwrap();
-}
-
-#[test]
-fn voice_pcm_uses_bounded_canonical_daemon_protocol() {
-    let root = std::env::temp_dir().join(format!(
-        "sentinel-voice-cli-{}-{}",
-        std::process::id(),
-        NEXT.fetch_add(1, Ordering::Relaxed)
-    ));
-    std::fs::create_dir(&root).unwrap();
-    let socket = root.join("daemon.sock");
-    let pcm = root.join("audio.pcm");
-    std::fs::write(&pcm, [0u8, 255, 1, 0]).unwrap();
-    let listener = UnixListener::bind(&socket).unwrap();
-    let server = std::thread::spawn(move || {
-        let (mut stream, _) = listener.accept().unwrap();
-        stream
-            .set_read_timeout(Some(std::time::Duration::from_secs(5)))
-            .unwrap();
-        let mut reader = BufReader::new(stream.try_clone().unwrap());
-        for name in [
-            "hello",
-            "voice.action",
-            "voice.audio",
-            "voice.state",
-            "voice.action",
-        ] {
-            let mut line = String::new();
-            assert!(reader.read_line(&mut line).unwrap() > 0);
-            let request: Value = serde_json::from_str(&line).unwrap();
-            assert_eq!(request["name"], name);
-            let payload = match name {
-                "hello" => {
-                    json!({"major":1,"minor":0,"daemon_version":"fixture","capabilities":[]})
-                }
-                "voice.action" => json!({"accepted":true}),
-                "voice.audio" => {
-                    assert_eq!(
-                        request["payload"],
-                        json!({"pcm":"AP8BAA==","final":true,"speech":true})
-                    );
-                    json!({"accepted":true})
-                }
-                "voice.state" => {
-                    json!({"state":"Completed","available":true,"owned":true,"transcript":"fixture words","failure":"None","input_device_id":"","vad_enabled":true})
-                }
-                _ => unreachable!(),
-            };
-            writeln!(stream,"{}",json!({"version":{"major":1,"minor":0},"type":"response","id":request["id"],"name":name,"payload":payload})).unwrap();
-        }
-    });
-    let result = Command::new(env!("CARGO_BIN_EXE_sentinel"))
-        .arg("--socket")
-        .arg(&socket)
-        .args(["--output", "json", "voice", "transcribe"])
-        .arg(&pcm)
-        .output()
-        .unwrap();
-    server.join().unwrap();
-    assert!(
-        result.status.success(),
-        "{}",
-        String::from_utf8_lossy(&result.stderr)
-    );
-    let value: Value = serde_json::from_slice(&result.stdout).unwrap();
-    assert_eq!(value["transcript"], "fixture words");
-    std::fs::remove_dir_all(root).unwrap();
 }

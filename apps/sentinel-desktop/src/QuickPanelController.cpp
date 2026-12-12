@@ -94,6 +94,7 @@ void QuickPanelController::openApproval() {
     }
 }
 void QuickPanelController::project() {
+    replayPendingLink();
     if (runtime_.ready() && error_ == "daemon-unavailable") {
         error_.clear();
     }
@@ -181,11 +182,27 @@ bool QuickPanelController::openLink(const QString& url) {
     const auto session = target.value("sessionId").toString();
     if (!session.isEmpty()) {
         if (!runtime_.ready()) {
+            // Not opened yet: keep it until the runtime can resolve the session.
+            pendingLink_ = target;
             return false;
         }
+        pendingLink_.clear();
         runtime_.dispatch("switchConversation", {session});
+    } else {
+        // An explicit non-session navigation supersedes a queued session link.
+        pendingLink_.clear();
     }
     emit openRequested(target.value("page").toString(), session);
     return true;
+}
+void QuickPanelController::replayPendingLink() {
+    if (pendingLink_.isEmpty() || !runtime_.ready()) {
+        return;
+    }
+    const auto target = pendingLink_;
+    pendingLink_.clear();
+    const auto session = target.value("sessionId").toString();
+    runtime_.dispatch("switchConversation", {session});
+    emit openRequested(target.value("page").toString(), session);
 }
 } // namespace sentinel::desktop

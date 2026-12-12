@@ -1,21 +1,15 @@
 //! Bounded local-user IPC client. Disconnect never implies cancellation.
 #[rustfmt::skip]
 pub mod contract;
-pub mod backup;
-pub mod server;
-pub mod voice;
 pub const APP_VERSION: &str = env!("SENTINEL_APP_VERSION");
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 #[cfg(unix)]
 use std::os::unix::net::UnixStream;
-#[cfg(not(windows))]
-use std::path::Path;
-use std::path::PathBuf;
-#[cfg(unix)]
 use std::{
     collections::VecDeque,
     io::{BufRead, BufReader, Write},
+    path::{Path, PathBuf},
 };
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -92,8 +86,12 @@ impl std::fmt::Display for Error {
                         "Approval is stale or has already been answered. Reattach the session",
                     "unknown-session" =>
                         "Session does not exist. Run sentinel sessions to find its identifier",
-                    "session-archived" =>
-                        "This session is archived. Unarchive it before starting a new request",
+                    "capacity-exceeded" =>
+                        "The daemon is serving its maximum number of clients. Close another Sentinel client and retry",
+                    "response-too-large" =>
+                        "The daemon's response exceeded the IPC frame limit. Request a smaller range or fewer items",
+                    "message-too-large" =>
+                        "The request exceeded the IPC frame limit. Shorten the input",
                     _ => "The daemon rejected the operation",
                 }
             ),
@@ -155,7 +153,9 @@ impl Error {
             Self::Usage(_) => 2,
             Self::Cancelled => 130,
             Self::Incompatible | Self::Protocol(_) => 4,
-            Self::Remote(code) if code == "daemon-shutting-down" => 3,
+            Self::Remote(code) if code == "daemon-shutting-down" || code == "capacity-exceeded" => {
+                3
+            }
             Self::Remote(code)
                 if [
                     "provider-unavailable",
@@ -183,33 +183,8 @@ impl Error {
         }
     }
 }
-#[cfg(not(windows))]
 pub fn default_socket_path() -> PathBuf {
     PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".sentinel/run/daemon.sock")
-}
-#[cfg(windows)]
-pub fn default_socket_path() -> PathBuf {
-    windows::default_socket_path()
-}
-/// Resolve the standalone Rust profile. Servers must validate ownership and lock it.
-pub fn persistent_rust_profile_path() -> std::io::Result<PathBuf> {
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
-    {
-        let home = PathBuf::from(
-            std::env::var_os("HOME").ok_or_else(|| std::io::Error::other("HOME is required"))?,
-        );
-        if !home.is_absolute() {
-            return Err(std::io::Error::other("HOME must be absolute"));
-        }
-        Ok(home.canonicalize()?.join(".sentinel-rust"))
-    }
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-    {
-        Err(std::io::Error::new(
-            std::io::ErrorKind::Unsupported,
-            "the persistent Rust profile is available on Linux and macOS",
-        ))
-    }
 }
 pub fn decode(bytes: &[u8]) -> Result<Envelope, Error> {
     if bytes.len() > contract::MAX_FRAME_BYTES {
@@ -238,51 +213,6 @@ pub fn decode(bytes: &[u8]) -> Result<Envelope, Error> {
     }
     Ok(message)
 }
-#[cfg(any(unix, windows, test))]
-fn validate_request(name: &str, payload: &Value) -> Result<(), Error> {
-    let _: contract::RequestPayload =
-        serde_json::from_value(json!({"name":name,"payload":payload}))
-            .map_err(|e| Error::Protocol(e.to_string()))?;
-    Ok(())
-}
-#[cfg(any(unix, windows, test))]
-fn encode_request(name: &str, payload: Value, id: &str) -> Result<Vec<u8>, Error> {
-    let message = Envelope {
-        version: Version {
-            major: contract::MAJOR,
-            minor: contract::MINOR,
-        },
-        kind: MessageType::Request,
-        id: id.into(),
-        name: name.into(),
-        payload,
-    };
-    let mut frame = serde_json::to_vec(&message).map_err(|e| Error::Protocol(e.to_string()))?;
-    if frame.len() + 1 > contract::MAX_FRAME_BYTES {
-        return Err(Error::Protocol("oversized request".into()));
-    }
-    frame.push(b'\n');
-    Ok(frame)
-}
-#[cfg(any(unix, windows, test))]
-fn correlate_response(message: Envelope, id: &str, name: &str) -> Result<Value, Error> {
-    if message.id != id {
-        return Err(Error::Protocol("response correlation mismatch".into()));
-    }
-    if message.kind == MessageType::Error {
-        let code = message.payload["code"].as_str().unwrap_or("unknown");
-        return Err(if code == "incompatible-major" {
-            Error::Incompatible
-        } else {
-            Error::Remote(code.into())
-        });
-    }
-    if message.kind != MessageType::Response || message.name != name {
-        return Err(Error::Protocol("invalid response".into()));
-    }
-    Ok(message.payload)
-}
-
 #[cfg(unix)]
 fn remaining_budget(deadline: std::time::Instant) -> Result<std::time::Duration, Error> {
     deadline
@@ -314,10 +244,6 @@ pub struct Client {
 impl Client {
     pub fn connect(path: &Path, identity: &str) -> Result<Self, Error> {
         let stream = UnixStream::connect(path).map_err(|e| Error::Unavailable(e.to_string()))?;
-        Self::connect_stream(stream, identity)
-    }
-    /// Complete the canonical handshake on a caller-verified connected Unix stream.
-    pub fn connect_stream(stream: UnixStream, identity: &str) -> Result<Self, Error> {
         stream
             .set_read_timeout(Some(std::time::Duration::from_secs(10)))
             .map_err(|e| Error::Unavailable(e.to_string()))?;
@@ -340,12 +266,11 @@ impl Client {
             .as_array()
             .into_iter()
             .flatten()
-            .filter_map(Value::as_str)
-            .map(str::to_owned)
+            .filter_map(|value| value.as_str().map(str::to_owned))
             .collect();
         Ok(client)
     }
-    /// Capabilities advertised by the daemon during the initial hello exchange.
+    /// Capabilities the daemon advertised in its hello response.
     pub fn capabilities(&self) -> &[String] {
         &self.capabilities
     }
@@ -388,11 +313,26 @@ impl Client {
         payload: Value,
         deadline: std::time::Instant,
     ) -> Result<Value, Error> {
-        // Validate before consuming a request ID, as on the existing Unix path.
-        validate_request(name, &payload)?;
+        let _: contract::RequestPayload =
+            serde_json::from_value(json!({"name":name,"payload":payload}))
+                .map_err(|e| Error::Protocol(e.to_string()))?;
         self.sequence += 1;
         let id = self.sequence.to_string();
-        let frame = encode_request(name, payload, &id)?;
+        let message = Envelope {
+            version: Version {
+                major: contract::MAJOR,
+                minor: contract::MINOR,
+            },
+            kind: MessageType::Request,
+            id: id.clone(),
+            name: name.into(),
+            payload,
+        };
+        let mut frame = serde_json::to_vec(&message).map_err(|e| Error::Protocol(e.to_string()))?;
+        if frame.len() + 1 > contract::MAX_FRAME_BYTES {
+            return Err(Error::Protocol("oversized request".into()));
+        }
+        frame.push(b'\n');
         let mut remaining = frame.as_slice();
         while !remaining.is_empty() {
             self.writer
@@ -416,7 +356,31 @@ impl Client {
                 self.events.push_back(message);
                 continue;
             }
-            return correlate_response(message, &id, name);
+            if message.kind == MessageType::Error && message.id.is_empty() {
+                // Connection-level error sent outside any request (capacity, oversized or
+                // malformed frame); report its code rather than a correlation mismatch.
+                let code = message.payload["code"].as_str().unwrap_or("unknown");
+                return Err(if code == "incompatible-major" {
+                    Error::Incompatible
+                } else {
+                    Error::Remote(code.into())
+                });
+            }
+            if message.id != id {
+                return Err(Error::Protocol("response correlation mismatch".into()));
+            }
+            if message.kind == MessageType::Error {
+                let code = message.payload["code"].as_str().unwrap_or("unknown");
+                return Err(if code == "incompatible-major" {
+                    Error::Incompatible
+                } else {
+                    Error::Remote(code.into())
+                });
+            }
+            if message.kind != MessageType::Response || message.name != name {
+                return Err(Error::Protocol("invalid response".into()));
+            }
+            return Ok(message.payload);
         }
     }
     fn read(&mut self) -> Result<Envelope, Error> {
@@ -477,6 +441,31 @@ impl Client {
             return Ok(event);
         }
         let event = self.read()?;
+        Self::accept_event(event)
+    }
+    /// Waits at most `timeout` for the next event and returns `Ok(None)` when none arrived.
+    /// A partially received frame stays buffered, so a timeout never loses data, and the
+    /// socket returns to blocking reads for later `next_event` calls.
+    pub fn next_event_within(
+        &mut self,
+        timeout: std::time::Duration,
+    ) -> Result<Option<Envelope>, Error> {
+        if let Some(event) = self.events.pop_front() {
+            return Ok(Some(event));
+        }
+        let result = self.read_until(Some(std::time::Instant::now() + timeout));
+        let restored = self.reader.get_ref().set_read_timeout(None);
+        let event = match result {
+            Err(Error::Timeout) => {
+                restored.map_err(|_| Error::Disconnected)?;
+                return Ok(None);
+            }
+            other => other?,
+        };
+        restored.map_err(|_| Error::Disconnected)?;
+        Self::accept_event(event).map(Some)
+    }
+    fn accept_event(event: Envelope) -> Result<Envelope, Error> {
         if event.kind == MessageType::Error {
             return Err(Error::Remote(
                 event.payload["code"]
@@ -494,64 +483,6 @@ impl Client {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn shared_request_encoding_and_correlation() {
-        validate_request("daemon.status", &json!({})).unwrap();
-        assert!(
-            validate_request(
-                "approval.respond",
-                &json!({"run_id":"r","approval_id":"a","allow":"yes"})
-            )
-            .is_err()
-        );
-        let frame = encode_request("daemon.status", json!({}), "42").unwrap();
-        assert_eq!(frame.last(), Some(&b'\n'));
-        let request: Envelope = serde_json::from_slice(&frame).unwrap();
-        assert_eq!(request.id, "42");
-        assert_eq!(request.name, "daemon.status");
-        let response = || Envelope {
-            version: Version {
-                major: contract::MAJOR,
-                minor: contract::MINOR,
-            },
-            kind: MessageType::Response,
-            id: "42".into(),
-            name: "daemon.status".into(),
-            payload: json!({"running":true}),
-        };
-        assert_eq!(
-            correlate_response(response(), "42", "daemon.status").unwrap()["running"],
-            true
-        );
-        assert!(matches!(
-            correlate_response(response(), "old", "daemon.status"),
-            Err(Error::Protocol(_))
-        ));
-        assert!(matches!(
-            correlate_response(response(), "42", "hello"),
-            Err(Error::Protocol(_))
-        ));
-        let error = Envelope {
-            kind: MessageType::Error,
-            payload: json!({"code":"incompatible-major"}),
-            ..response()
-        };
-        assert!(matches!(
-            correlate_response(error, "42", "daemon.status"),
-            Err(Error::Incompatible)
-        ));
-    }
-
-    #[test]
-    fn shared_request_enforces_wire_size_including_newline() {
-        let payload = json!({"session_id":"s", "text":"\0".repeat(50000)});
-        assert!(validate_request("chat.send", &payload).is_ok());
-        assert!(matches!(
-            encode_request("chat.send", payload, "1"),
-            Err(Error::Protocol(_))
-        ));
-    }
-
     #[test]
     fn command_reconnection_policy_preserves_business_errors() {
         for error in [
@@ -698,6 +629,7 @@ mod tests {
             (Error::Remote("permission-denied".into()), 6),
             (Error::Remote("runtime-rejected".into()), 7),
             (Error::Remote("daemon-shutting-down".into()), 3),
+            (Error::Remote("capacity-exceeded".into()), 3),
             (Error::Cancelled, 130),
             (Error::Failed("arbitrary detail".into()), 1),
         ] {
@@ -718,17 +650,10 @@ mod tests {
     }
 }
 
-#[cfg(windows)]
-mod windows;
-#[cfg(windows)]
-pub use windows::Client;
-#[cfg(not(any(unix, windows)))]
+#[cfg(not(unix))]
 pub struct Client;
-#[cfg(not(any(unix, windows)))]
+#[cfg(not(unix))]
 impl Client {
-    pub fn capabilities(&self) -> &[String] {
-        &[]
-    }
     pub fn set_read_timeout(&self, _: Option<std::time::Duration>) -> Result<(), Error> {
         Ok(())
     }
@@ -742,6 +667,12 @@ impl Client {
     }
     pub fn next_event(&mut self) -> Result<Envelope, Error> {
         Err(Error::Disconnected)
+    }
+    pub fn next_event_within(&mut self, _: std::time::Duration) -> Result<Option<Envelope>, Error> {
+        Err(Error::Disconnected)
+    }
+    pub fn capabilities(&self) -> &[String] {
+        &[]
     }
 }
 
@@ -766,20 +697,40 @@ mod transport_tests {
                 if request.name == "daemon.status" {
                     writeln!(stream,"{}",json!({"version":{"major":1,"minor":0},"type":"event","id":"","name":"output.delta","payload":{"text":"test","run_id":"r","session_id":"s"}})).unwrap();
                 }
-                writeln!(stream,"{}",json!({"version":{"major":1,"minor":0},"type":"response","id":request.id,"name":request.name,"payload":if request.name == "hello" { json!({"major":1,"minor":0,"daemon_version":APP_VERSION,"capabilities":["agent","events"]}) } else { json!({"running":true,"daemon_version":APP_VERSION,"uptime_ms":0,"active_runs":0,"sessions":0}) }})).unwrap();
+                writeln!(stream,"{}",json!({"version":{"major":1,"minor":0},"type":"response","id":request.id,"name":request.name,"payload":if request.name == "hello" { json!({"major":1,"minor":0,"daemon_version":APP_VERSION,"capabilities":[]}) } else { json!({"running":true,"daemon_version":APP_VERSION,"uptime_ms":0,"active_runs":0,"sessions":0}) }})).unwrap();
             }
         });
         let mut client = Client::connect(&path, "rust-test").unwrap();
-        assert_eq!(
-            client.capabilities(),
-            &[String::from("agent"), String::from("events")]
-        );
         assert_eq!(
             client.request("daemon.status", json!({})).unwrap()["running"],
             true
         );
         assert_eq!(client.next_event().unwrap().payload["text"], "test");
         assert!(matches!(client.next_event(), Err(Error::Disconnected)));
+        handle.join().unwrap();
+        std::fs::remove_dir_all(directory).unwrap();
+    }
+    #[test]
+    fn connection_level_error_reports_its_code() {
+        // The daemon rejects a client over capacity with an id-less error frame before reading
+        // hello; it must surface as that code, not as a correlation mismatch.
+        let directory =
+            std::env::temp_dir().join(format!("sentinel-rust-cap-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let path = directory.join("cap.sock");
+        let listener = UnixListener::bind(&path).unwrap();
+        let handle = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            writeln!(stream,"{}",json!({"version":{"major":1,"minor":1},"type":"error","id":"","name":"ProtocolError","payload":{"code":"capacity-exceeded","limit":32}})).unwrap();
+        });
+        let Err(error) = Client::connect(&path, "rust-test") else {
+            panic!("connect should fail with capacity-exceeded");
+        };
+        assert!(
+            matches!(&error, Error::Remote(code) if code == "capacity-exceeded"),
+            "{error:?}"
+        );
+        assert_eq!(error.exit_code(), 3);
         handle.join().unwrap();
         std::fs::remove_dir_all(directory).unwrap();
     }

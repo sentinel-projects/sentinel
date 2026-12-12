@@ -7,11 +7,17 @@
 #include "sentinel/core/app/ApplicationControllerBuilder.h"
 #include "sentinel/core/memory/InMemorySettingsStore.h"
 #include "sentinel/core/memory/InMemoryStore.h"
+#include "sentinel/core/model/ModelOperationService.h"
 #include "sentinel/core/runtime/RealToolExecutor.h"
 #include "sentinel/core/security/StaticSandboxPolicy.h"
 #include "service/DaemonIpcServer.h"
+#include "service/IpcContract.generated.h"
+#include "service/ShutdownMarker.h"
+#include <QDateTime>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -231,6 +237,166 @@ private slots:
                  QStringLiteral("daemon-shutting-down"));
     }
 
+    void shutdownDeadlineEscalatesForNonCooperativeRuntime() {
+        // #54: a runtime that never acknowledges shutdown must not block it indefinitely.
+#ifndef Q_OS_UNIX
+        QSKIP("Daemon IPC peer authentication requires SO_PEERCRED (Unix-only); "
+              "Windows named-pipe transport is not implemented (see PD-DWIN-01).");
+#endif
+        QSemaphore entered, release;
+        Harness h(test::DeterministicChatReply::Final, true, nullptr, false,
+                  std::make_unique<ShutdownGatePlanner>(entered, release));
+        auto cleanup = qScopeGuard([&] { release.release(); });
+        QVERIFY(h.server->startServer(h.path));
+        auto* runtime = h.controller->agentRuntime();
+        const auto session = runtime->createSession();
+        QVERIFY(runtime->start(session, QStringLiteral("task")));
+        QVERIFY(entered.tryAcquire(1, 1000));
+        h.server->setShutdownDeadline(std::chrono::milliseconds(300));
+        QSignalSpy drained(h.server.get(), &daemon::DaemonIpcServer::shutdownDrained);
+        QSignalSpy exceeded(h.server.get(), &daemon::DaemonIpcServer::shutdownDeadlineExceeded);
+        QElapsedTimer clock;
+        clock.start();
+        h.server->requestShutdown();
+        QTRY_COMPARE_WITH_TIMEOUT(exceeded.size(), 1, 5000);
+        QVERIFY2(clock.elapsed() >= 300, "deadline fired early");
+        QVERIFY(exceeded.first().first().toString().contains(QStringLiteral("runtime")));
+        QCOMPARE(drained.size(), 0);
+        QTest::qWait(100);
+        QCOMPARE(exceeded.size(), 1);
+    }
+
+    void capacityExceededClientGetsTypedError() {
+        // #55: the client beyond the limit is told why instead of seeing a bare disconnect.
+#ifndef Q_OS_UNIX
+        QSKIP("Daemon IPC peer authentication requires SO_PEERCRED (Unix-only); "
+              "Windows named-pipe transport is not implemented (see PD-DWIN-01).");
+#endif
+        Harness h;
+        QVERIFY(h.server->startServer(h.path));
+        std::vector<std::unique_ptr<QLocalSocket>> clients;
+        for (int i = 0; i < daemon::protocol::max_clients; ++i) {
+            clients.push_back(std::make_unique<QLocalSocket>());
+            hello(*clients.back(), h.path);
+        }
+        const auto status = request(*clients.front(), "daemon.status");
+        QCOMPARE(status["payload"].toObject()["max_clients"].toInt(),
+                 daemon::protocol::max_clients);
+        QLocalSocket extra;
+        extra.connectToServer(h.path);
+        QVERIFY(extra.waitForConnected(1000));
+        const auto rejected = receive(extra);
+        QCOMPARE(rejected["type"].toString(), QStringLiteral("error"));
+        QCOMPARE(rejected["payload"].toObject()["code"].toString(),
+                 QStringLiteral("capacity-exceeded"));
+        QCOMPARE(rejected["payload"].toObject()["limit"].toInt(), daemon::protocol::max_clients);
+        QTRY_COMPARE_WITH_TIMEOUT(extra.state(), QLocalSocket::UnconnectedState, 3000);
+        // Existing clients are unaffected.
+        QCOMPARE(request(*clients.back(), "daemon.status")["type"].toString(),
+                 QStringLiteral("response"));
+    }
+
+    void oversizedResponseBecomesTypedError() {
+        // #55: server output above the frame limit is reported as response-too-large with the
+        // request id, distinct from a client's oversized request (message-too-large).
+        const QJsonObject large{
+            {"id", "req-7"},
+            {"type", "response"},
+            {"payload", QJsonObject{{"text", QString(300000, QLatin1Char('x'))}}}};
+        const auto failed = daemon::DaemonIpcServer::frameFor(large);
+        QCOMPARE(failed.failure, QStringLiteral("response-too-large"));
+        const auto frame = QJsonDocument::fromJson(failed.bytes.trimmed()).object();
+        QCOMPARE(frame["type"].toString(), QStringLiteral("error"));
+        QCOMPARE(frame["id"].toString(), QStringLiteral("req-7"));
+        QCOMPARE(frame["payload"].toObject()["code"].toString(),
+                 QStringLiteral("response-too-large"));
+        QVERIFY(failed.bytes.size() < daemon::protocol::max_frame_bytes);
+        const auto ok = daemon::DaemonIpcServer::frameFor(QJsonObject{{"id", "req-8"}});
+        QVERIFY(ok.failure.isEmpty());
+        QVERIFY(ok.bytes.endsWith('\n'));
+    }
+
+    void conversationActionsDoNotSwitchActiveConversation() {
+        // Review fix: rename/pin/archive apply to arguments[0] without switching the shared
+        // controller (a connected Desktop would otherwise see another conversation).
+#ifndef Q_OS_UNIX
+        QSKIP("Daemon IPC peer authentication requires SO_PEERCRED (Unix-only); "
+              "Windows named-pipe transport is not implemented (see PD-DWIN-01).");
+#endif
+        Harness h;
+        QVERIFY(h.server->startServer(h.path));
+        QLocalSocket client;
+        hello(client, h.path);
+        const auto other = request(client, "session.create", {{"title", "Other"}})["payload"]
+                               .toObject()["session_id"]
+                               .toString();
+        QVERIFY(!other.isEmpty());
+        // session.create switches the controller; create a second one to be the active one.
+        request(client, "session.create", {{"title", "Active"}});
+        const auto active = h.controller->activeConversationId();
+        QVERIFY(!active.isEmpty() && active != other);
+        for (const auto& action : {"pinConversation", "archiveConversation",
+                                   "unarchiveConversation", "unpinConversation"}) {
+            const auto reply = request(
+                client, "desktop.action",
+                {{"action", action}, {"arguments", QJsonArray{other}}, {"session_id", other}});
+            QCOMPARE(reply["type"].toString(), QStringLiteral("response"));
+            QCOMPARE(h.controller->activeConversationId(), active);
+        }
+        const auto renamed = request(client, "desktop.action",
+                                     {{"action", "renameConversation"},
+                                      {"arguments", QJsonArray{other, "Renamed"}},
+                                      {"session_id", ""}});
+        QCOMPARE(renamed["type"].toString(), QStringLiteral("response"));
+        QCOMPARE(h.controller->activeConversationId(), active);
+        const auto missing = request(client, "desktop.action",
+                                     {{"action", "pinConversation"},
+                                      {"arguments", QJsonArray{"no-such-conversation"}},
+                                      {"session_id", ""}});
+        QCOMPARE(missing["payload"].toObject()["code"].toString(),
+                 QStringLiteral("unknown-session"));
+    }
+
+    void agentHistoryCanBeScopedToOneSession() {
+        // Review fix: with session_id, runs and run detail from other sessions are excluded.
+#ifndef Q_OS_UNIX
+        QSKIP("Daemon IPC peer authentication requires SO_PEERCRED (Unix-only); "
+              "Windows named-pipe transport is not implemented (see PD-DWIN-01).");
+#endif
+        Harness h;
+        QVERIFY(h.server->startServer(h.path));
+        QLocalSocket client;
+        hello(client, h.path);
+        const QJsonObject base{{"run_id", ""}, {"before_time", ""}, {"before_id", ""}};
+        auto scoped = base;
+        scoped.insert("session_id", "session-without-runs");
+        const auto empty = request(client, "agent.history", scoped);
+        QCOMPARE(empty["type"].toString(), QStringLiteral("response"));
+        QVERIFY(empty["payload"].toObject()["history"].toObject()["runs"].toArray().isEmpty());
+        scoped.insert("run_id", "run-from-elsewhere");
+        QCOMPARE(request(client, "agent.history", scoped)["payload"].toObject()["code"].toString(),
+                 QStringLiteral("unknown-run"));
+        QCOMPARE(request(client, "agent.history", base)["type"].toString(),
+                 QStringLiteral("response"));
+    }
+
+    void shutdownMarkerReportsUncleanStopOnce() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto path = dir.filePath(QStringLiteral("daemon-shutdown.pending"));
+        daemon::ShutdownMarker first(path);
+        QVERIFY(first.takePreviousUncleanStop().isEmpty());
+        QVERIFY(first.arm());
+        // Next start without a clean drain: reported once, then cleared.
+        daemon::ShutdownMarker next(path);
+        QVERIFY(next.takePreviousUncleanStop().contains(QStringLiteral("shutdown-started")));
+        QVERIFY(next.takePreviousUncleanStop().isEmpty());
+        // Clean drain removes the marker.
+        QVERIFY(next.arm());
+        next.clear();
+        QVERIFY(daemon::ShutdownMarker(path).takePreviousUncleanStop().isEmpty());
+    }
+
     void initTestCase() {
         QStandardPaths::setTestModeEnabled(true);
         QCoreApplication::setApplicationName("sentinel-phase2-ipc-" +
@@ -243,6 +409,114 @@ private slots:
             if (QDir(path).exists())
                 QVERIFY(QDir(path).removeRecursively());
         }
+    }
+    // #22 decision: a Hugging Face artifact without a published SHA-256/size is shown as
+    // unverified and downloaded only with the exact per-entry confirmation.
+    void unverifiedDownloadNeedsExactConfirmation() {
+#ifndef Q_OS_UNIX
+        QSKIP("Daemon IPC peer authentication requires SO_PEERCRED (Unix-only).");
+#endif
+        // Seed the real Hugging Face source through its metadata cache: one GGUF whose
+        // sibling entry carries no LFS checksum or size.
+        const auto cache = QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation))
+                               .filePath("model-library-huggingface.json");
+        QVERIFY(QDir().mkpath(QFileInfo(cache).absolutePath()));
+        const auto cleanup = qScopeGuard([&] { QFile::remove(cache); });
+        {
+            QFile seed(cache);
+            QVERIFY(seed.open(QIODevice::WriteOnly));
+            seed.write(
+                QJsonDocument(
+                    QJsonObject{
+                        {"query", ""},
+                        {"fetchedAt", QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)},
+                        {"models", QJsonArray{QJsonObject{
+                                       {"id", "test/unverified"},
+                                       {"sha", QString(40, QLatin1Char('1'))},
+                                       {"pipeline_tag", "text-generation"},
+                                       {"siblings", QJsonArray{QJsonObject{
+                                                        {"rfilename", "model-Q4_K_M.gguf"}}}}}}}})
+                    .toJson(QJsonDocument::Compact));
+        }
+        Harness h;
+        core::ModelLibraryEntry entry;
+        entry.source.id = "hugging-face";
+        entry.repositoryId = "test/unverified";
+        entry.artifactFilename = "model-Q4_K_M.gguf";
+        entry.revision = QString(40, QLatin1Char('1'));
+        // A file kept from an earlier confirmed unverified download; registering it needs
+        // consent again and never touches the network.
+        auto* operations = h.controller->modelOperations();
+        const auto destination = operations->huggingFaceSource()->destinationPath(entry);
+        QVERIFY(!destination.isEmpty());
+        QVERIFY(QDir().mkpath(QFileInfo(destination).absolutePath()));
+        const auto removeArtifact =
+            qScopeGuard([&] { QDir(QFileInfo(destination).absolutePath()).removeRecursively(); });
+        QByteArray gguf("GGUF");
+        gguf.resize(32, '\0');
+        gguf[4] = 3;
+        gguf[8] = 1;
+        QFile file(destination);
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write(gguf) == gguf.size());
+        file.close();
+        QFile sidecar(destination + ".source.json");
+        QVERIFY(sidecar.open(QIODevice::WriteOnly));
+        sidecar.write(QJsonDocument(QJsonObject{{"repositoryId", entry.repositoryId},
+                                                {"filename", entry.artifactFilename},
+                                                {"revision", entry.revision},
+                                                {"sha256", ""},
+                                                {"verified", false}})
+                          .toJson(QJsonDocument::Compact));
+        sidecar.close();
+
+        QVERIFY(h.server->startServer(h.path));
+        QLocalSocket socket;
+        hello(socket, h.path);
+        QJsonObject row;
+        QTRY_VERIFY_WITH_TIMEOUT(
+            ([&] {
+                const auto models = request(socket, "model.helper_state",
+                                            {{"component", "ggufLibraryFetcher"}, {"offset", 0}})
+                                        .value("payload")
+                                        .toObject()
+                                        .value("properties")
+                                        .toObject()
+                                        .value("models")
+                                        .toArray();
+                for (const auto& value : models)
+                    if (value.toObject().value("repositoryId") == entry.repositoryId)
+                        row = value.toObject();
+                return !row.isEmpty();
+            })(),
+            5000);
+        QCOMPARE(row.value("verified"), QJsonValue(false));
+        const auto rowId = row.value("id").toString();
+        QVERIFY(!rowId.isEmpty());
+
+        auto lastOperation = [&] {
+            const auto all = operations->operations();
+            return all.isEmpty() ? core::ModelOperationRecord{} : all.last();
+        };
+        auto download = [&](const QJsonValue& confirmation) {
+            QJsonObject payload{
+                {"component", "ggufLibraryFetcher"}, {"action", "download"}, {"value", rowId}};
+            if (!confirmation.isUndefined())
+                payload.insert("confirmation", confirmation);
+            return request(socket, "model.helper_action", payload);
+        };
+        QCOMPARE(download(QJsonValue::Undefined).value("type").toString(), QString("response"));
+        QCOMPARE(lastOperation().error, core::ModelOperationError::IntegrityFailure);
+        QCOMPARE(download("UNVERIFIED:another-entry").value("type").toString(),
+                 QString("response"));
+        QCOMPARE(lastOperation().error, core::ModelOperationError::IntegrityFailure);
+        QCOMPARE(download(42).value("payload").toObject().value("code").toString(),
+                 QString("invalid-payload"));
+        QCOMPARE(download("UNVERIFIED:" + rowId).value("type").toString(), QString("response"));
+        QCOMPARE(lastOperation().state, core::ModelOperationState::Succeeded);
+        // The registration is persisted; drop it so later cases see an unchanged library.
+        for (const auto& registered : h.controller->modelLibrary()->entries())
+            if (registered.source.id == QLatin1String("local-file"))
+                QVERIFY(h.controller->modelLibrary()->removeLocalGgufRegistration(registered.id));
     }
     void modelPagesFreezeSnapshotAndDoNotRebuildCatalog() {
         // WIN-02: Requires Unix peer-credential authentication. See PD-DWIN-01.

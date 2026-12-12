@@ -34,5 +34,5 @@ Sentinel is a cross-platform AI agent platform. The Qt/QML Desktop and the comma
 
 ## Project records
 
-- [Configuration reference](reference/CONFIGURATION_REFERENCE.md), [CLI reference](reference/CLI_REFERENCE.md), and [data locations](reference/DATA_LOCATIONS.md)
+- [Configuration reference](reference/CONFIGURATION_REFERENCE.md), [CLI guide](user/CLI.md), and [data locations](reference/DATA_LOCATIONS.md)
 - [Roadmap](ROADMAP.md), [architecture decisions](decisions/README.md), and the root [changelog](../CHANGELOG.md)

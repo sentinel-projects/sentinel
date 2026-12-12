@@ -81,6 +81,20 @@ public:
     Q_INVOKABLE void refreshCatalog(const QString&) {}
     Q_INVOKABLE void fetchDetails(const QString&) {}
     Q_INVOKABLE void cancel() {}
+    // Download requests are recorded so the UI's consent step can be checked.
+    QStringList calls;
+    Q_INVOKABLE void download(const QString& id) {
+        calls.append("download:" + id);
+    }
+    Q_INVOKABLE void downloadFile(const QString& id) {
+        calls.append("downloadFile:" + id);
+    }
+    Q_INVOKABLE void downloadUnverified(const QString& id) {
+        calls.append("downloadUnverified:" + id);
+    }
+    Q_INVOKABLE void downloadFileUnverified(const QString& id) {
+        calls.append("downloadFileUnverified:" + id);
+    }
     void notify() {
         emit changed();
     }
@@ -117,8 +131,6 @@ int main(int argc, char** argv) {
     QCoreApplication::setApplicationName("Sentinel Settings Certification");
     QStandardPaths::setTestModeEnabled(true);
     const bool daemonE2e = argc == 2 && QString::fromLocal8Bit(argv[1]) == "--daemon-e2e";
-    const bool panelObservation =
-        argc == 3 && QString::fromLocal8Bit(argv[1]) == "--quick-panel-observation";
 #ifndef Q_OS_UNIX
     if (daemonE2e) {
         qInfo("P606_BLOCKED: production daemon peer authentication requires Unix");
@@ -156,14 +168,14 @@ int main(int argc, char** argv) {
         argc == 2 && QString::fromLocal8Bit(argv[1]) == "--accessibility-smoke";
     Phase1Diagnostic diagnostic(phase1Smoke);
     QTemporaryDir temporaryProfile{shortSocketDirTemplate("profile")};
-    if ((!panelObservation && argc != 2) ||
-        (!panelObservation && !daemonE2e && !shellSmoke && !extensionsSmoke && !phase1Smoke &&
-         !focusSmoke && !navigationSmoke && !chatSmoke && !modelsSmoke && !settingsSmoke &&
-         !traySmoke && !accessibilitySmoke && !QDir(QString::fromLocal8Bit(argv[1])).exists()))
+    if (argc != 2 ||
+        (!daemonE2e && !shellSmoke && !extensionsSmoke && !phase1Smoke && !focusSmoke &&
+         !navigationSmoke && !chatSmoke && !modelsSmoke && !settingsSmoke && !traySmoke &&
+         !accessibilitySmoke && !QDir(QString::fromLocal8Bit(argv[1])).exists()))
         return 2;
-    QDir profile(panelObservation || daemonE2e || shellSmoke || extensionsSmoke || phase1Smoke ||
-                         focusSmoke || navigationSmoke || chatSmoke || modelsSmoke ||
-                         settingsSmoke || traySmoke || accessibilitySmoke
+    QDir profile(daemonE2e || shellSmoke || extensionsSmoke || phase1Smoke || focusSmoke ||
+                         navigationSmoke || chatSmoke || modelsSmoke || settingsSmoke ||
+                         traySmoke || accessibilitySmoke
                      ? temporaryProfile.path()
                      : QString::fromLocal8Bit(argv[1]));
     sentinel::core::AppSettings settings(
@@ -216,12 +228,10 @@ int main(int argc, char** argv) {
     translate();
     QObject::connect(&settings, &sentinel::core::AppSettings::appLanguageChanged, &app, translate);
     // Match production bootstrap: translator changes precede viewmodel language signals.
-    sentinel::desktop::DaemonClient transport(panelObservation ? QString::fromLocal8Bit(argv[2])
-                                                               : profile.filePath("absent.sock"),
-                                              500, 10000);
+    sentinel::desktop::DaemonClient transport(profile.filePath("absent.sock"), 500, 10000);
     sentinel::desktop::DesktopRuntimeClient remoteRuntime(transport);
     std::unique_ptr<sentinel::desktop::DesktopShellViewModel> shell =
-        (shellSmoke || daemonE2e || panelObservation)
+        (shellSmoke || daemonE2e)
             ? std::make_unique<sentinel::desktop::DesktopShellViewModel>(remoteRuntime, modes,
                                                                          settings)
             : std::make_unique<sentinel::desktop::DesktopShellViewModel>(*controller, modes,
@@ -265,7 +275,7 @@ int main(int argc, char** argv) {
                              "ollamaModelDetailFetcher", "ollamaPuller", "daemonClient"})
         engine.rootContext()->setContextProperty(name, &emptyLibrary);
     diagnostic.stage("qml-engine-load");
-    if (shellSmoke || daemonE2e || panelObservation) {
+    if (shellSmoke || daemonE2e) {
         engine.rootContext()->setContextProperty("daemonClient", &transport);
         engine.loadFromModule("Sentinel.Desktop", "Main");
     } else
@@ -280,32 +290,6 @@ int main(int argc, char** argv) {
     diagnostic.stage("qml-engine-loaded");
     if (engine.rootObjects().isEmpty())
         return 3;
-    if (panelObservation) {
-        auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
-        auto* panel = engine.rootObjects().first()->findChild<QQuickWindow*>("sentinelQuickPanel");
-        if (!window || !panel)
-            return 249;
-        window->hide();
-        panel->resize(580, 442);
-        panel->show();
-        auto* readyTimer = new QTimer(&app);
-        QElapsedTimer deadline;
-        deadline.start();
-        QObject::connect(readyTimer, &QTimer::timeout, &app, [&, panel, readyTimer, deadline] {
-            if (remoteRuntime.ready() && transport.daemonReachable() && panel->isVisible()) {
-                std::fprintf(stderr, "PANEL_OBSERVATION_READY %d %d\n", panel->width(),
-                             panel->height());
-                std::fflush(stderr);
-                readyTimer->stop();
-            } else if (deadline.elapsed() > 10000) {
-                std::fprintf(stderr, "PANEL_OBSERVATION_FAILED readiness\n");
-                std::fflush(stderr);
-                readyTimer->stop();
-                app.exit(250);
-            }
-        });
-        readyTimer->start(50);
-    }
     if (daemonE2e) {
         auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
         QTimer::singleShot(250, &app, [&, window] {
@@ -1401,6 +1385,39 @@ int main(int argc, char** argv) {
             if (qmlVariant(popup->property("modelInfo")).toMap().value("ollamaId") !=
                 "qwen2.5:14b") {
                 app.exit(50);
+                return;
+            }
+            // #22: a Hugging Face file without a published checksum/size shows a warning and
+            // is downloaded only after an explicit confirmation; the first click never does.
+            popup->setProperty("modelInfo", QVariantMap{{"id", "hf-unverified"},
+                                                        {"name", "Unverified file"},
+                                                        {"category", "Other"},
+                                                        {"artifactDownloadable", true},
+                                                        {"verified", false}});
+            popup->setProperty("downloadTarget", 3);
+            auto* popupContent = popup->property("contentItem").value<QQuickItem*>();
+            auto* downloadAction =
+                popupContent ? find(find, popupContent, "modelDownloadAction") : nullptr;
+            auto* warning =
+                popupContent ? find(find, popupContent, "modelUnverifiedWarning") : nullptr;
+            auto* confirm =
+                popupContent ? find(find, popupContent, "modelUnverifiedConfirm") : nullptr;
+            if (!downloadAction || !warning || !confirm ||
+                !popup->property("unverifiedArtifact").toBool() || !warning->isVisible()) {
+                app.exit(51);
+                return;
+            }
+            QMetaObject::invokeMethod(downloadAction, "clicked");
+            if (!popup->property("confirmingUnverified").toBool() ||
+                !emptyLibrary.calls.isEmpty()) {
+                app.exit(52);
+                return;
+            }
+            QMetaObject::invokeMethod(confirm, "clicked");
+            if (emptyLibrary.calls != QStringList{"downloadFileUnverified:hf-unverified"} ||
+                popup->property("confirmingUnverified").toBool()) {
+                qWarning() << "Unverified download calls" << emptyLibrary.calls;
+                app.exit(53);
                 return;
             }
             QMetaObject::invokeMethod(popup, "close");

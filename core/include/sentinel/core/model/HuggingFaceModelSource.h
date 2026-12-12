@@ -116,6 +116,12 @@ public:
     QString destinationPath(const ModelLibraryEntry& entry) const;
     QString destinationPathAtRoot(const ModelLibraryEntry& entry, const QString& root) const;
     QString existingPath(const ModelLibraryEntry& entry) const;
+    // True when the source published a SHA-256 and a size, so a download can be verified
+    // (#22). Unverifiable artifacts are only downloaded after explicit user consent.
+    static bool verifiableArtifact(const QString& sha256, const std::optional<qint64>& sizeBytes);
+    static bool verifiableArtifact(const ModelLibraryEntry& entry) {
+        return verifiableArtifact(entry.artifactHash, entry.sizeBytes);
+    }
     QUrl downloadUrl(const ModelLibraryEntry& entry) const;
     bool isDownloaded(const ModelLibraryEntry& entry) const;
 

@@ -9,6 +9,7 @@ add_library(sentinel_daemon_service STATIC
     service/DaemonIpcServer.cpp
     service/DaemonService.h
     service/DaemonService.cpp
+    service/ShutdownMarker.h
 )
 
 target_link_libraries(sentinel_daemon_service

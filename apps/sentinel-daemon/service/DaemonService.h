@@ -7,11 +7,11 @@
 
 #include "DaemonIpcServer.h"
 #include "LocalModelRuntime.h"
+#include "ShutdownMarker.h"
 
 #include "sentinel/core/app/AppSettings.h"
 #include "sentinel/core/app/ApplicationController.h"
 #include "sentinel/core/platform/StandardPathProvider.h"
-#include "sentinel/core/platform/ProfileWriteLease.h"
 #include "sentinel/core/resource/ResourceMonitor.h"
 
 #include <QObject>
@@ -41,7 +41,6 @@ private slots:
 private:
     void startResourceTelemetryIfEnabled();
     sentinel::core::StandardPathProvider m_pathProvider;
-    sentinel::core::ProfileWriteLease m_profileWriteLease;
     std::unique_ptr<sentinel::core::AppSettings> m_settings;
     std::unique_ptr<sentinel::core::ApplicationController> m_controller;
     DaemonIpcServer m_ipcServer;
@@ -50,6 +49,8 @@ private:
     // the daemon has no unintended startup dependency on monitoring.
     std::unique_ptr<sentinel::core::ResourceMonitor> m_resourceMonitor;
     QTimer m_healthTimer;
+    ShutdownMarker m_shutdownMarker;
+    bool m_drainedCleanly = false;
 };
 
 } // namespace sentinel::daemon

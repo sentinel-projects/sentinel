@@ -6,6 +6,10 @@
 
 namespace sentinel::core {
 namespace {
+// Declared adapter defaults, not measured model capabilities: they say what Sentinel's
+// adapter for the protocol implements. Provenance stays ProviderDefault so projections
+// label them unverified (#41) until discovery, runtime reports or a user override replace
+// them; runtime policy (streaming, native tool requests) keeps using them as before.
 ModelCapabilities declaredCapabilities(bool nativeTools) {
     ModelCapabilities capabilities;
     capabilities.streaming = CapabilitySupport::Supported;

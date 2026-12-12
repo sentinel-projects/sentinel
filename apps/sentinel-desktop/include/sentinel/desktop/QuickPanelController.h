@@ -40,5 +40,9 @@ private:
     QString error_, lastState_, lastRun_, lastApproval_;
     QString lastGeneration_, lastSession_;
     QStringList pendingTerminalStates_;
+    // A validated session link received before the runtime was ready (#75). Replayed once on
+    // readiness; a newer link replaces it. Navigation only: never starts a task.
+    QVariantMap pendingLink_;
+    void replayPendingLink();
 };
 } // namespace sentinel::desktop

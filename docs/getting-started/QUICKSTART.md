@@ -7,9 +7,9 @@
 The current CLI is deliberately small:
 
 ```bash
-sentinel-cli status
-sentinel-cli model list
-sentinel-cli chat "Summarize this idea"
+sentinel status
+sentinel models
+sentinel chat "Summarize this idea"
 ```
 
 See [Desktop](../interfaces/DESKTOP.md), [CLI](../interfaces/CLI.md), and [Agent Runtime](../concepts/AGENT_RUNTIME.md).

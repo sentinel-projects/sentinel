@@ -14,18 +14,37 @@
 #include <QDebug>
 #include <QFileInfo>
 #include <QStandardPaths>
+#include <cstdio>
+#include <cstdlib>
 
 namespace sentinel::daemon {
 
 DaemonService::DaemonService(QObject* parent) : QObject(parent) {
     connect(&m_ipcServer, &DaemonIpcServer::shutdownStarted, this, [this] {
+        // Written before waiting; only a clean drain removes it (see ShutdownMarker).
+        if (!m_shutdownMarker.arm())
+            qWarning().noquote() << "Could not write shutdown marker" << m_shutdownMarker.path();
         m_healthTimer.stop();
         if (m_localModelRuntime) {
             m_localModelRuntime->beginShutdown();
         }
     });
-    connect(&m_ipcServer, &DaemonIpcServer::shutdownDrained, this,
-            [] { QCoreApplication::quit(); });
+    connect(&m_ipcServer, &DaemonIpcServer::shutdownDrained, this, [this] {
+        // The marker is removed at the end of ~DaemonService, so a hang or crash while
+        // tearing down stores after the drain is still reported at the next start.
+        m_drainedCleanly = true;
+        QCoreApplication::quit();
+    });
+    connect(&m_ipcServer, &DaemonIpcServer::shutdownDeadlineExceeded, this,
+            [](const QString& pendingWork) {
+                // Escalation: a non-cooperative worker would also block destructors, so leave
+                // the marker in place and terminate without unwinding. Persistent stores are
+                // SQLite/atomic files; the next start reports the unclean stop.
+                qCritical().noquote()
+                    << "Forcing daemon exit after shutdown deadline:" << pendingWork;
+                std::fflush(nullptr);
+                std::_Exit(EXIT_FAILURE);
+            });
     connect(&m_healthTimer, &QTimer::timeout, this, &DaemonService::performHealthCheck);
 }
 
@@ -45,6 +64,9 @@ DaemonService::~DaemonService() {
     m_controller.reset();
     m_settings.reset();
     m_ipcServer.stopServer();
+    if (m_drainedCleanly) {
+        m_shutdownMarker.clear();
+    }
 }
 
 bool DaemonService::initialize(const QString& socketPath) {
@@ -60,11 +82,11 @@ bool DaemonService::initialize(const QString& socketPath) {
         m_pathProvider.setProfileDirectory(
             QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
     }
-
-    if (!m_profileWriteLease.acquire(m_pathProvider)) {
-        qCritical() << "Qt profile is reserved for a Rust cutover.";
-        m_ipcServer.stopServer();
-        return false;
+    m_shutdownMarker.setPath(QFileInfo(m_pathProvider.settingsFilePath()).absolutePath() +
+                             QStringLiteral("/daemon-shutdown.pending"));
+    if (const auto previous = m_shutdownMarker.takePreviousUncleanStop(); !previous.isEmpty()) {
+        qWarning().noquote() << "Previous daemon stop was not clean (" << previous
+                             << "); stores will be validated by their own recovery paths.";
     }
 
     m_settings = std::make_unique<sentinel::core::AppSettings>(

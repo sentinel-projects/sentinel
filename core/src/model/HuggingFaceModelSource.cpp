@@ -232,9 +232,19 @@ bool HuggingFaceModelSource::isDownloaded(const ModelLibraryEntry& entry) const 
     return !existingPath(entry).isEmpty();
 }
 
+bool HuggingFaceModelSource::verifiableArtifact(const QString& sha256,
+                                                const std::optional<qint64>& sizeBytes) {
+    static const QRegularExpression pattern(QStringLiteral("^[a-fA-F0-9]{64}$"));
+    return pattern.match(sha256).hasMatch() && sizeBytes && *sizeBytes > 0;
+}
+
 QString HuggingFaceModelSource::existingPath(const ModelLibraryEntry& entry) const {
     const auto destination = destinationPath(entry);
     if (destination.isEmpty()) return {};
+    // A verifiable artifact matches only a sidecar with the same checksum. An unverifiable one
+    // matches only a sidecar explicitly written for a user-confirmed unverified download;
+    // older sidecars with an empty sha256 (before #22) never count as downloaded.
+    const bool verifiable = verifiableArtifact(entry);
     const auto relative = QDir(storageRoot_).relativeFilePath(destination);
     for (const auto& root : knownStorageRoots_) {
     const auto path = QDir(root).filePath(relative);
@@ -244,10 +254,13 @@ QString HuggingFaceModelSource::existingPath(const ModelLibraryEntry& entry) con
     if (!document.isObject()) continue;
     const auto info = document.object();
     if (info.value(QStringLiteral("repositoryId")).toString() == entry.repositoryId &&
-           info.value(QStringLiteral("filename")).toString() == entry.artifactFilename &&
-           info.value(QStringLiteral("revision")).toString() == entry.revision &&
-           info.value(QStringLiteral("sha256")).toString() == entry.artifactHash &&
-           (!entry.sizeBytes || QFileInfo(path).size() == *entry.sizeBytes)) return path;
+        info.value(QStringLiteral("filename")).toString() == entry.artifactFilename &&
+        info.value(QStringLiteral("revision")).toString() == entry.revision &&
+        (verifiable ? info.value(QStringLiteral("sha256")).toString() == entry.artifactHash &&
+                          QFileInfo(path).size() == *entry.sizeBytes
+                    : info.value(QStringLiteral("verified")) == QJsonValue(false) &&
+                          (!entry.sizeBytes || QFileInfo(path).size() == *entry.sizeBytes)))
+        return path;
     }
     return {};
 }

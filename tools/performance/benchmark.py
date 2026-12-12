@@ -359,7 +359,6 @@ def trial(kind, number, duration, interval, directory, sampler):
                 target = dict(
                     fixture="fixture",
                     rust="rust",
-                    legacy="sentinel-cli",
                     sqlite="sqlite",
                     retrieval="retrieval",
                     telemetry="telemetry",
@@ -542,7 +541,6 @@ def verify(directory, identity):
             "sqlite",
             "retrieval",
             "telemetry",
-            "sentinel-cli",
             "daemon-fixture",
         )
     }
@@ -650,7 +648,6 @@ def main():
             "clients",
             "fixture",
             "rust",
-            "legacy",
             "sqlite",
             "retrieval",
             "telemetry",
@@ -740,7 +737,6 @@ def main():
                 "clients",
                 "fixture",
                 "rust",
-                "legacy",
                 "sqlite",
                 "retrieval",
                 "telemetry",

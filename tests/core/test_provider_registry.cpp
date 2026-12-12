@@ -228,6 +228,41 @@ private slots:
             QCOMPARE(facade.apiKey, direct.apiKey);
         }
     }
+    // #41: provider defaults keep driving runtime policy but are labelled unverified.
+    void providerDefaultsAreLabelledUnverifiedWithoutChangingPolicy() {
+        AppSettings settings(std::make_unique<InMemorySettingsStore>(),
+                             inMemoryTestCredentialStore());
+        ModelService service(&settings);
+        const auto claude = service.capabilities("claude", "fixture");
+        QCOMPARE(claude.streaming, CapabilitySupport::Supported);
+        QCOMPARE(claude.nativeToolCalling, CapabilitySupport::Supported);
+        QCOMPARE(claude.provenance.nativeToolCalling, ModelMetadataSource::ProviderDefault);
+        QCOMPARE(
+            capabilitySupportLabel(claude.nativeToolCalling, claude.provenance.nativeToolCalling),
+            QStringLiteral("Supported (provider default, unverified)"));
+        QCOMPARE(
+            capabilitySupportLabel(claude.structuredOutput, claude.provenance.structuredOutput),
+            QStringLiteral("Unknown"));
+        QVERIFY(capabilitySnapshotSummary(claude).contains("streaming yes (default)"));
+        QVERIFY(capabilitySnapshotSummary(claude).contains("native tools yes (default)"));
+        QCOMPARE(metadataSourceId(claude.provenance.streaming), QStringLiteral("providerDefault"));
+
+        const auto ollama = service.capabilities("ollama", "fixture");
+        QCOMPARE(ollama.nativeToolCalling, CapabilitySupport::Unsupported);
+        QCOMPARE(
+            capabilitySupportLabel(ollama.nativeToolCalling, ollama.provenance.nativeToolCalling),
+            QStringLiteral("Unsupported (provider default, unverified)"));
+
+        // A user override is an explicit decision and is shown without the qualifier.
+        ModelCapabilities override;
+        override.streaming = CapabilitySupport::Unsupported;
+        settings.setModelCapabilitiesOverride("claude", "fixture", override);
+        const auto overridden = service.capabilities("claude", "fixture");
+        QCOMPARE(overridden.provenance.streaming, ModelMetadataSource::UserOverride);
+        QCOMPARE(capabilitySupportLabel(overridden.streaming, overridden.provenance.streaming),
+                 QStringLiteral("Unsupported"));
+        QVERIFY(capabilitySnapshotSummary(overridden).contains("streaming no,"));
+    }
 };
 QTEST_GUILESS_MAIN(ProviderRegistryTest)
 #include "test_provider_registry.moc"

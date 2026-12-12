@@ -85,7 +85,8 @@ void DesktopModelHelper::refresh() {
                                        {{"component", m_component}, {"offset", m_offset},
                                         {"retain_models", !m_values.value("models").toList().isEmpty()}}));
 }
-void DesktopModelHelper::action(const QString& name, const QString& value) {
+void DesktopModelHelper::action(const QString& name, const QString& value,
+                                const QString& confirmation) {
     m_actionError.clear();
     if (name == "fetch" || name == "refresh" || name == "nextPage" || name == "previousPage") {
         m_reads.clear(); m_offset = 0; m_partialModels.clear();
@@ -96,9 +97,10 @@ void DesktopModelHelper::action(const QString& name, const QString& value) {
         emit changed();
     }
     m_values["errorText"] = QString{};
-    m_actions.insert(
-        m_transport.request(DaemonClient::Command::model_helper_action,
-                            {{"component", m_component}, {"action", name}, {"value", value}}));
+    QJsonObject payload{{"component", m_component}, {"action", name}, {"value", value}};
+    if (!confirmation.isEmpty())
+        payload.insert(QStringLiteral("confirmation"), confirmation);
+    m_actions.insert(m_transport.request(DaemonClient::Command::model_helper_action, payload));
 }
 void DesktopModelHelper::updateModelsJson(const QVariantList& models) {
     const auto json = QString::fromUtf8(QJsonDocument(QJsonArray::fromVariantList(models)).toJson(QJsonDocument::Compact));
