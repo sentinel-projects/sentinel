@@ -48,6 +48,7 @@ private slots:
     void workerPropagatesCancellationToInferenceClient();
     void cloudEndpointWithoutKeyIsBlocked();
     void cloudRequestsGetADefaultBound();
+    void providerForwardsUserSampling();
     void cloudOpenAiCompatibleRequestCarriesBearerKey();
     void completedReasoningOnlyIsInvalid();
     void cloudEmptyAndTruncatedAnswers_data();
@@ -368,6 +369,35 @@ void LocalInferenceTest::cloudRequestsGetADefaultBound() {
     LMStudioConfig local;
     local.endpoint = QUrl(QStringLiteral("http://127.0.0.1:1"));
     QCOMPARE(LMStudioLocalInferenceClient(local, 0).infer(request).timeoutMs, 0);
+}
+
+// SEN-RT-001: manual inference now goes through the IChatProvider; the user's sampling
+// settings must still reach the request body.
+void LocalInferenceTest::providerForwardsUserSampling() {
+    auto state = std::make_shared<sentinel::test::ScriptedTransportState>();
+    state->responder = [](const auto&) {
+        return sentinel::test::ScriptedHttpResponse::body(
+            R"({"choices":[{"message":{"role":"assistant","content":"ok"}}]})");
+    };
+    LMStudioConfig config;
+    config.endpoint = QUrl(QStringLiteral("https://fixture.invalid"));
+    config.apiKey = QStringLiteral("test-key-123");
+    config.networkFactory = std::make_shared<sentinel::test::ScriptedNetworkFactory>(state);
+    sentinel::test::ScopedOnlineNetworkMode online;
+    const auto provider = sentinel::core::makeSelectedEndpointChatProvider(
+        sentinel::core::ModelBinding{"openai-compatible", "gpt-test"}, config, 5000);
+    sentinel::core::ChatRequestOptions options;
+    options.deadlineMs = 5000;
+    options.temperature = 0.15;
+    options.topP = 0.35;
+    const auto reply = provider->sendRequest(QStringLiteral("hello"), options);
+    QVERIFY2(reply.success, qPrintable(reply.errorMessage));
+    QCOMPARE(state->requests.size(), 1);
+    const auto body = QJsonDocument::fromJson(state->requests.first().body).object();
+    QCOMPARE(body.value("temperature").toDouble(), 0.15);
+    // The OpenAI-compatible cloud body sends temperature only (existing choice; some cloud
+    // models reject top_p).
+    QVERIFY(!body.contains("top_p"));
 }
 
 void LocalInferenceTest::cloudOpenAiCompatibleRequestCarriesBearerKey() {

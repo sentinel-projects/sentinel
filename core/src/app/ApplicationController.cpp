@@ -26,6 +26,7 @@
 #include "sentinel/core/provider/ProviderRegistry.h"
 #include "sentinel/core/provider/protocols/openai_compatible/OpenAiCompatibleProtocol.h"
 #include "sentinel/core/runtime/AlarmStore.h"
+#include "sentinel/core/runtime/ChatProviderInferenceClient.h"
 #include "sentinel/core/runtime/LocalRuntime.h"
 #include "sentinel/core/runtime/NullToolExecutor.h"
 #include "sentinel/core/runtime/RealToolExecutor.h"
@@ -8586,11 +8587,14 @@ bool ApplicationController::runLocalInference(const QString& prompt, const QStri
         return false;
     }
 
-    const auto worker = activeLocalInferenceWorker();
+    QString routeRefusal;
+    const auto worker = routedLocalInferenceWorker(request.options.model, &routeRefusal);
     if (!worker) {
         latestLocalInferenceResponse_ = blockedLocalInferenceResponse(
             request, LocalInferenceError::ClientUnavailable,
-            QStringLiteral("Local inference blocked: client is unavailable."));
+            routeRefusal.isEmpty()
+                ? QStringLiteral("Local inference blocked: client is unavailable.")
+                : QStringLiteral("Local inference blocked: %1").arg(routeRefusal));
         emit localInferenceChanged();
         return false;
     }
@@ -8851,7 +8855,11 @@ bool ApplicationController::runLocalInferenceStream(const QString& prompt, const
         return blocked;
     }
 
-    const auto worker = activeLocalInferenceWorker();
+    QString routeRefusal;
+    const auto worker = routedLocalInferenceWorker(request.options.model, &routeRefusal);
+    if (!routeRefusal.isEmpty())
+        return blockStream(LocalInferenceError::ClientUnavailable,
+                           QStringLiteral("Local streaming blocked: %1").arg(routeRefusal));
     if (!worker || !worker->streamingAvailable()) {
         return blockStream(LocalInferenceError::ClientUnavailable,
                            QStringLiteral("Local streaming blocked: client is unavailable."));
@@ -10616,6 +10624,29 @@ ILocalInferenceWorker* ApplicationController::activeLocalInferenceWorker() const
         return lmStudioInferenceWorker_.get();
     }
     return localInferenceWorker_.get();
+}
+
+ILocalInferenceWorker* ApplicationController::routedLocalInferenceWorker(const QString& model,
+                                                                         QString* refusal) {
+    if (!isLMStudioProvider())
+        return activeLocalInferenceWorker();
+    // A worker that still owns a request is kept; it refuses a second request itself.
+    if (lmStudioInferenceWorker_ && lmStudioInferenceWorker_->busy())
+        return lmStudioInferenceWorker_.get();
+    const auto resolution = modelService_->resolve(selectedRuntimeProvider(), model);
+    if (!resolution.ok() || !resolution.provider) {
+        if (refusal)
+            *refusal = resolution.reason.isEmpty()
+                           ? QStringLiteral("The selected provider has no usable model route.")
+                           : resolution.reason;
+        return nullptr;
+    }
+    lmStudioInferenceWorker_ = std::make_unique<LocalInferenceWorker>(
+        std::make_unique<ChatProviderInferenceClient>(resolution.provider, resolution.binding),
+        std::make_unique<ChatProviderInferenceStreamClient>(resolution.provider,
+                                                            resolution.binding),
+        this, true, true);
+    return lmStudioInferenceWorker_.get();
 }
 
 bool ApplicationController::hasActiveLocalInferenceRuntime() const {

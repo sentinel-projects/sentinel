@@ -2191,6 +2191,10 @@ private:
     LMStudioConfig currentCloudOrLMStudioConfig() const;
     LMStudioConfig currentCloudOrLMStudioConfig(const ModelBinding& binding) const;
     ILocalInferenceWorker* activeLocalInferenceWorker() const;
+    // Worker for a manual request: selected-endpoint providers run through the IChatProvider
+    // of the router-resolved ModelBinding (SEN-RT-001). Null with `refusal` set when the
+    // router refuses the selection.
+    ILocalInferenceWorker* routedLocalInferenceWorker(const QString& model, QString* refusal);
     void updatePiperTtsProviderConfig();
     void updateWhisperSttProviderConfig();
     void refreshSpeechTtsRuntime();

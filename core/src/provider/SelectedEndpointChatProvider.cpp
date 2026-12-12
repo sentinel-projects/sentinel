@@ -357,7 +357,8 @@ public:
         const QString& message, const std::shared_ptr<std::atomic_bool>& cancellationToken,
         const QList<ChatImage>& images = {}, int deadlineMs = 0, int maxOutputTokens = 0,
         ReasoningControl reasoning = ReasoningControl::Default,
-        std::shared_ptr<const OperationDeadline> operation = {}) {
+        std::shared_ptr<const OperationDeadline> operation = {},
+        std::optional<double> temperature = {}, std::optional<double> topP = {}) {
         if (!config_.isAllowedEndpoint())
             return providerFailure(
                 QStringLiteral("Selected provider '%1' is unavailable or not configured.")
@@ -375,6 +376,10 @@ public:
         request.options.operationDeadline = operation;
         request.options.reasoning = reasoning;
         request.options.reasoningEndpoint = profile.endpoint;
+        if (temperature)
+            request.options.temperature = *temperature;
+        if (topP)
+            request.options.topP = *topP;
         request.options.loadedContextTokens = profile.loadedContextTokens;
         LMStudioLocalInferenceClient client(config_, timeoutMs_);
         QElapsedTimer elapsed;
@@ -454,7 +459,8 @@ public:
         if (!options.nativeToolCalling && !options.structuredOutput)
             return sendMessageWithToken(message, options.cancellationToken, options.images,
                                         options.deadlineMs, options.maxOutputTokens,
-                                        options.reasoning, options.operationDeadline);
+                                        options.reasoning, options.operationDeadline,
+                                        options.temperature, options.topP);
         if (!config_.isAllowedEndpoint())
             return providerFailure(QStringLiteral("Selected endpoint is unavailable."),
                                    ChatProviderErrorCategory::ProviderUnavailable);
@@ -709,7 +715,8 @@ public:
         return enforceProviderOperationStop(
             streamSelected(message, onDelta, token, options.images, deadlineMs,
                            options.maxOutputTokens, options.requireBoundedStreaming,
-                           options.operationDeadline, options.inferenceTimeout),
+                           options.operationDeadline, options.inferenceTimeout, options.temperature,
+                           options.topP),
             token, options.operationDeadline);
     }
 
@@ -720,7 +727,9 @@ private:
                                      const QList<ChatImage>& images, int deadlineMs,
                                      int maxOutputTokens, bool requireBoundedStreaming,
                                      std::shared_ptr<const OperationDeadline> operation = {},
-                                     InferenceTimeoutOptions inferenceTimeout = {}) {
+                                     InferenceTimeoutOptions inferenceTimeout = {},
+                                     std::optional<double> temperature = {},
+                                     std::optional<double> topP = {}) {
         LocalInferenceRequest request;
         request.prompt = message;
         request.images = images;
@@ -728,6 +737,10 @@ private:
         request.options.timeoutMs = deadlineMs;
         request.options.requireBoundedStreaming = requireBoundedStreaming;
         request.options.inferenceTimeout = inferenceTimeout;
+        if (temperature)
+            request.options.temperature = *temperature;
+        if (topP)
+            request.options.topP = *topP;
         if (maxOutputTokens > 0) {
             request.options.maxTokens = maxOutputTokens;
         }

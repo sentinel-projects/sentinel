@@ -180,6 +180,7 @@ add_library(sentinel_core STATIC
     include/sentinel/core/runtime/IToolExecutor.h
     include/sentinel/core/runtime/IToolRegistry.h
     include/sentinel/core/runtime/LocalInference.h
+    include/sentinel/core/runtime/ChatProviderInferenceClient.h
     include/sentinel/core/runtime/LocalInferenceTransport.h
     include/sentinel/core/runtime/ProviderRequestRuntime.h
     include/sentinel/core/runtime/LocalRuntime.h
@@ -538,6 +539,7 @@ add_library(sentinel_core STATIC
     src/runtime/BuiltInToolProvider.cpp
     src/runtime/InMemoryToolRegistry.cpp
     src/runtime/LocalInference.cpp
+    src/runtime/ChatProviderInferenceClient.cpp
     src/runtime/ProviderRequestRuntime.cpp
     src/runtime/LocalRuntime.cpp
     src/runtime/LocalRuntimeSession.cpp

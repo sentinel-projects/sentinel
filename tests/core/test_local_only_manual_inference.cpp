@@ -137,14 +137,29 @@ private slots:
 
     // Oracle check: outside a local-only workspace the manual path does contact the cloud
     // endpoint (through the capturing proxy). Without this the negative case proves nothing.
+    // (openai-compatible has no model discovery, so the router accepts it while the capturing
+    // proxy breaks every catalogue request; see routedManualInferenceHonoursTheRouter.)
     void controlCloudRequestIsObservableOutsideLocalOnly() {
-        Fixture fixture(QString{});
+        Fixture fixture(QString{}, QStringLiteral("openai-compatible"));
         QVERIFY(!fixture.controller->currentWorkspaceRequiresLocal());
         settleBackgroundTraffic();
         QVERIFY2(fixture.controller->runLocalInference(QStringLiteral("control prompt"),
-                                                       QStringLiteral("claude-test-model")),
+                                                       QStringLiteral("gpt-test-model")),
                  qPrintable(fixture.controller->localInferenceSummary()));
-        QTRY_VERIFY_WITH_TIMEOUT(reachedAnthropic(proxy_.requests), 10000);
+        QTRY_VERIFY_WITH_TIMEOUT(reachedHost(proxy_.requests, QLatin1String("api.openai.com")),
+                                 10000);
+    }
+    // SEN-RT-001: manual inference resolves through the model router like chat does. A cloud
+    // provider whose model catalogue could not be fetched is refused with the router's reason
+    // instead of being called directly.
+    void routedManualInferenceHonoursTheRouter() {
+        Fixture fixture(QString{}); // claude; its catalogue request is broken by the proxy
+        settleBackgroundTraffic();
+        QVERIFY(!fixture.controller->runLocalInference(QStringLiteral("prompt"),
+                                                       QStringLiteral("claude-test-model")));
+        QVERIFY2(fixture.controller->localInferenceSummary().contains(
+                     QStringLiteral("Local inference blocked:")),
+                 qPrintable(fixture.controller->localInferenceSummary()));
     }
 
     void manualInferenceDoesNotLeaveMachineInLocalOnlyWorkspace() {
@@ -219,14 +234,14 @@ private slots:
     // cancellation reaches the HTTP request that runs it, and reading status meanwhile never
     // blocks on the in-flight worker.
     void stalledCloudRequestIsCancellable() {
-        Fixture fixture(QString{});
+        Fixture fixture(QString{}, QStringLiteral("openai-compatible"));
         fixture.controller->setLocalInferenceTimeoutMs(0); // product default: no user timeout
         settleBackgroundTraffic();
         proxy_.hold = true;
         const auto restore = qScopeGuard([this] { proxy_.hold = false; });
         const int disconnectsBefore = proxy_.disconnects;
         QVERIFY2(fixture.controller->runLocalInference(QStringLiteral("stalled prompt"),
-                                                       QStringLiteral("claude-test-model")),
+                                                       QStringLiteral("gpt-test-model")),
                  qPrintable(fixture.controller->localInferenceSummary()));
         QTRY_VERIFY_WITH_TIMEOUT(proxy_.held > 0, 10000);
         QVERIFY(fixture.controller->localInferenceBusy());
