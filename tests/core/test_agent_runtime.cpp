@@ -669,6 +669,18 @@ private slots:
             QTRY_COMPARE_WITH_TIMEOUT(
                 runtime.sessionState(session).phase,
                 cancel ? AgentLoopPhase::Cancelled : AgentLoopPhase::Completed, 5000);
+            // sessionState() can report the terminal phase just before finishTurn() publishes
+            // the terminal event (the contract is the event order: terminal, then state).
+            // Wait for the event rather than reading the history at the phase flip.
+            const auto terminalCount = [&] {
+                int count = 0;
+                for (const auto& event : runtime.eventHistory(session))
+                    count += event.type == AgentEventType::AgentCancelled ||
+                             event.type == AgentEventType::AgentCompleted;
+                return count;
+            };
+            QTRY_VERIFY_WITH_TIMEOUT(terminalCount() >= 1, 5000);
+            QTest::qWait(50); // a duplicate terminal event would arrive in this window
             const auto events = runtime.eventHistory(session);
             int terminal = 0;
             bool sawNormalToolCompletion = false;
