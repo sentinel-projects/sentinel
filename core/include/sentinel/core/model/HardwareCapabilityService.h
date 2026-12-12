@@ -14,8 +14,19 @@ namespace sentinel::core {
 
 struct GpuDeviceFacts {
     QString name;
+    // Preferred accelerator backend for this GPU (first of `backends`), empty if none.
     QString backend;
+    // Dedicated memory as reported by the driver; unset when the driver does not expose it
+    // (e.g. the NVIDIA proprietary driver in sysfs) rather than guessed.
     std::optional<qint64> reportedVramBytes;
+    QString vendorId;   // PCI vendor, e.g. "0x10de"
+    QString deviceId;   // PCI device, e.g. "0x28e0"
+    QString pciAddress; // e.g. "0000:01:00.0"
+    QString driver;     // kernel driver, e.g. "amdgpu", "nvidia", "i915"
+    bool primaryDisplay = false;
+    // Backends usable for this GPU given the installed driver and runtime libraries, in
+    // preference order ("CUDA", "ROCm", "Vulkan", "Metal").
+    QStringList backends;
 };
 
 struct HardwareFacts {

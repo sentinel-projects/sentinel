@@ -135,6 +135,7 @@ add_library(sentinel_core STATIC
     include/sentinel/core/model/HuggingFaceModelSource.h
     include/sentinel/core/model/ModelStorageManager.h
     include/sentinel/core/model/HardwareCapabilityService.h
+    include/sentinel/core/model/LinuxHardwareProbe.h
     include/sentinel/core/chat/ChatModeService.h
     include/sentinel/core/chat/ChatContentRepresentation.h
     include/sentinel/core/model/ModelOperationService.h
@@ -437,6 +438,7 @@ add_library(sentinel_core STATIC
     src/model/HuggingFaceModelSource.cpp
     src/model/ModelStorageManager.cpp
     src/model/HardwareCapabilityService.cpp
+    src/model/LinuxHardwareProbe.cpp
     src/chat/ChatModeService.cpp
     src/chat/ChatContentRepresentation.cpp
     src/model/ModelOperationService.cpp

@@ -3,9 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "sentinel/core/model/HardwareCapabilityService.h"
+#include "sentinel/core/model/LinuxHardwareProbe.h"
 
 #include <QDir>
 #include <QFile>
+#include <QSet>
 #include <QSysInfo>
 #include <QThread>
 #include <climits>
@@ -37,30 +39,35 @@ public:
         size_t cpuSize = sizeof(physical);
         if (sysctlbyname("hw.physicalcpu", &physical, &cpuSize, nullptr, 0) == 0)
             facts.physicalCpuCount = physical;
+        // Every supported macOS has Metal; GPU enumeration needs a native API and is not done.
+        facts.availableBackends = {QStringLiteral("Metal"), QStringLiteral("CPU")};
 #elif defined(Q_OS_LINUX)
         const auto pages = sysconf(_SC_PHYS_PAGES);
         const auto pageSize = sysconf(_SC_PAGESIZE);
         if (pages > 0 && pageSize > 0 && pages <= LLONG_MAX / pageSize)
             facts.systemRamBytes = static_cast<qint64>(pages) * pageSize;
-        const QDir drm(QStringLiteral("/sys/class/drm"));
-        for (const auto& card : drm.entryList({QStringLiteral("card[0-9]*")}, QDir::Dirs)) {
-            QFile vendor(drm.filePath(card + QStringLiteral("/device/vendor")));
-            if (!vendor.open(QIODevice::ReadOnly)) continue;
-            GpuDeviceFacts gpu;
-            gpu.name = QStringLiteral("PCI GPU %1").arg(QString::fromLatin1(vendor.readAll()).trimmed());
-            QFile vram(drm.filePath(card + QStringLiteral("/device/mem_info_vram_total")));
-            if (vram.open(QIODevice::ReadOnly)) {
-                bool ok = false;
-                const auto bytes = QString::fromLatin1(vram.readAll()).trimmed().toLongLong(&ok);
-                if (ok) gpu.reportedVramBytes = bytes;
-            }
-            facts.gpus << gpu;
+        // Physical cores: distinct sibling sets in the CPU topology.
+        QSet<QString> cores;
+        const QDir cpus(QStringLiteral("/sys/devices/system/cpu"));
+        for (const auto& cpu : cpus.entryList({QStringLiteral("cpu[0-9]*")}, QDir::Dirs)) {
+            QFile siblings(cpus.filePath(cpu + QStringLiteral("/topology/core_cpus_list")));
+            if (!siblings.open(QIODevice::ReadOnly))
+                siblings.setFileName(
+                    cpus.filePath(cpu + QStringLiteral("/topology/thread_siblings_list")));
+            if (siblings.isOpen() || siblings.open(QIODevice::ReadOnly))
+                cores.insert(QString::fromLatin1(siblings.readAll()).trimmed());
         }
+        if (!cores.isEmpty())
+            facts.physicalCpuCount = static_cast<int>(cores.size());
+        facts.gpus = probeLinuxGpus(LinuxProbeRoots::defaults());
+        facts.availableBackends = acceleratorBackends(facts.gpus);
 #elif defined(Q_OS_WIN)
         MEMORYSTATUSEX memory{};
         memory.dwLength = sizeof(memory);
         if (GlobalMemoryStatusEx(&memory))
             facts.systemRamBytes = static_cast<qint64>(memory.ullTotalPhys);
+        // GPU enumeration on Windows needs DXGI and is not done; only the CPU path is known.
+        facts.availableBackends = {QStringLiteral("CPU")};
 #endif
         return facts;
     }
