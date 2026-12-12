@@ -65,7 +65,7 @@ jobs:
       - name: Configure and Build
         run: |
           cmake --preset tests
-          cmake --build --preset tests --target sentinel_core sentinel-cli sentinel-daemon sentinel-desktop
+          cmake --build --preset tests --target sentinel_core sentinel-daemon sentinel-desktop
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@6f2ac81f5cd81fe351a197ba0b00d91d03cd2aee # v3

@@ -15,9 +15,9 @@ CLI and TUI retain daemon-owned conversations, immutable model bindings, permiss
 
 The terminal uses additive IPC 1.1 operations. `terminal.attach` returns the bounded safe session snapshot, avoiding Desktop's full presentation projection; `session.attach` retains its existing Desktop behavior. `terminal.state` uses cached ModelService readiness without inspecting unobserved cloud credentials. Discovery and runtime preflight remain explicit existing authoritative operations.
 
-## Legacy C++ CLI
+## Removed legacy C++ CLI
 
-`sentinel-cli` remains the existing in-process diagnostic/configuration/model interface for Desktop compatibility. Its commands are documented in the [legacy CLI reference](../reference/CLI_REFERENCE.md). It is separate from the daemon-connected Rust binary. Chat timeout and model-pull failure can still return exit code 0; do not use that code as proof of completion.
+The in-process C++ `sentinel-cli` executable was removed because it wrote the daemon-owned settings and stores directly (#56). The daemon-backed Rust `sentinel` binary is the only command-line interface.
 
 Core Warden is a presentation component with terminal graphics/text fallback, not provider health or inference authority. Native Windows Rust named-pipe transport is not implemented. The TUI explicitly leaves `/plan`, `/compact`, `/undo`, `/redo`, `/skills`, `/init`, `/grill-me` and `/editor` unavailable; inspect the user guides for supported commands.
 

@@ -32,7 +32,7 @@ cargo clippy --manifest-path cli/Cargo.toml --all-targets -- -D warnings
 
 ## Current Desktop ownership and migration history
 
-Production Desktop uses DaemonClient/DesktopRuntimeClient IPC adapters over the existing view models. Daemon owns Chat, Agent, providers, permissions and runtime persistence; Desktop owns presentation and native GUI capture/activation. The legacy C++ CLI still constructs its own ApplicationController and is a separate compatibility exception, not a daemon client.
+Production Desktop uses DaemonClient/DesktopRuntimeClient IPC adapters over the existing view models. Daemon owns Chat, Agent, providers, permissions and runtime persistence; Desktop owns presentation and native GUI capture/activation.
 
 The earlier Stage A/B/C migration plan described an in-process Desktop followed by an IPC adapter and eventual retirement of direct composition. It is historical context, not current capability status. See the [P4.1 integration result](P41_DESKTOP_LIVE_INTEGRATION_RESULT.md) and the [2026-10-16 P0.1 audit](../audits/P0_1_CURRENT_STATE_AUDIT.md) for their respective evidence boundaries. Legacy CLI disposition and full native/reliable-model acceptance remain open.
 

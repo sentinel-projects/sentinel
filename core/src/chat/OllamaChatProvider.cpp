@@ -135,7 +135,7 @@ ChatProviderReply OllamaChatProvider::sendMessageWithToken(
         if (discovery.models.isEmpty()) {
             return failureReply(
                 QStringLiteral("No Ollama model is installed yet. "
-                               "Run 'sentinel-cli model pull <name>' to install one."),
+                               "Install one with 'ollama pull <name>'."),
                 ChatProviderErrorCategory::ModelNotFound);
         }
         return failureReply(QStringLiteral("An Ollama model must be selected explicitly."),
@@ -258,7 +258,7 @@ ChatProviderReply OllamaChatProvider::streamMessage(
         if (discovery.models.isEmpty()) {
             return failureReply(
                 QStringLiteral("No Ollama model is installed yet. "
-                               "Run 'sentinel-cli model pull <name>' to install one."),
+                               "Install one with 'ollama pull <name>'."),
                 ChatProviderErrorCategory::ModelNotFound);
         }
         return failureReply(QStringLiteral("An Ollama model must be selected explicitly."),

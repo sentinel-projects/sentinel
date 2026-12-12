@@ -119,7 +119,6 @@
       "targets": [
         "sentinel-desktop",
         "sentinel-daemon",
-        "sentinel-cli",
         "sentinel-plugin-host"
       ]
     },

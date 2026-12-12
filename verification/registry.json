@@ -526,14 +526,6 @@
       "limitations": "Source-inspected mapping only; not an executed evidence receipt"
     },
     {
-      "id": "TEST-LEGACY-CLI",
-      "runner": "ctest",
-      "source": "tests/integration/test_legacy_cli_exit_codes.cpp",
-      "scenario": "modelPullFailureReturnsNonzero",
-      "scope": "Exit-code fixtures; PD-D05 disposition pending",
-      "limitations": "Source-inspected mapping only; not an executed evidence receipt"
-    },
-    {
       "id": "TEST-IPC",
       "runner": "ctest",
       "source": "tests/desktop/test_agent_reliability_ipc.cpp",
@@ -1384,64 +1376,6 @@
       "reviewer": null,
       "acceptance": "pending",
       "notes": "Command refusal unit tests; native terminal matrix unverified"
-    },
-    {
-      "id": "FSV-LEGACY-CLI",
-      "name": "Legacy C++ CLI",
-      "subsystem": "legacy-cli",
-      "phases": [
-        "P1"
-      ],
-      "components": [
-        "sentinel.terminal"
-      ],
-      "implementation": "partial",
-      "coverage": "mapped",
-      "verification": "unverified",
-      "platforms": [
-        {
-          "id": "linux-fedora-kde-wayland",
-          "support": "conditional"
-        },
-        {
-          "id": "linux-x11",
-          "support": "conditional"
-        },
-        {
-          "id": "macos",
-          "support": "conditional"
-        },
-        {
-          "id": "windows",
-          "support": "conditional"
-        }
-      ],
-      "dependencies": [],
-      "criteria": [
-        "AC-P1-01",
-        "AC-P1-02",
-        "AC-P1-03",
-        "AC-P1-04",
-        "AC-P1-05",
-        "AC-P1-06",
-        "AC-P1-07"
-      ],
-      "evidence_ids": [],
-      "test_ids": [
-        "TEST-LEGACY-CLI"
-      ],
-      "source_refs": [
-        "apps/sentinel-cli/main.cpp"
-      ],
-      "context_refs": [
-        "docs/roadmaps/SENTINEL_PLATFORM_ROADMAP.md",
-        "docs/roadmaps/ACCEPTANCE_MATRIX.md"
-      ],
-      "blockers": [],
-      "owner": null,
-      "reviewer": null,
-      "acceptance": "pending",
-      "notes": "Exit-code fixtures; PD-D05 disposition pending"
     },
     {
       "id": "FSV-IPC",
