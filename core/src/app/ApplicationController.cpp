@@ -8676,6 +8676,11 @@ bool ApplicationController::cancelLocalInference() {
     if (localInferenceWorker_) {
         localInferenceWorker_->cancel(requestId);
     }
+    // Cloud and OpenAI-compatible requests run on the selected-endpoint worker; without this
+    // the HTTP request kept running after the UI reported it cancelled (SEN-RT-001).
+    if (lmStudioInferenceWorker_) {
+        lmStudioInferenceWorker_->cancel(requestId);
+    }
     activeLocalInferenceRequestId_.clear();
     activeLocalInferenceConversationId_.clear();
     activeLocalInferenceIsChatRequest_ = false;
@@ -9895,8 +9900,11 @@ void ApplicationController::resetConversationRuntimeState() {
     // to its transcript. Active runs cannot switch/create conversations above.
     if (!agentLoopActive())
         activeAgentSessionId_.clear();
-    if (localInferenceBusy_ && localInferenceWorker_ && !activeLocalInferenceRequestId_.isEmpty()) {
-        localInferenceWorker_->cancel(activeLocalInferenceRequestId_);
+    if (localInferenceBusy_ && !activeLocalInferenceRequestId_.isEmpty()) {
+        if (localInferenceWorker_)
+            localInferenceWorker_->cancel(activeLocalInferenceRequestId_);
+        if (lmStudioInferenceWorker_)
+            lmStudioInferenceWorker_->cancel(activeLocalInferenceRequestId_);
     }
 
     localInferenceBusy_ = false;
@@ -10595,6 +10603,11 @@ ApplicationController::currentCloudOrLMStudioConfig(const ModelBinding& binding)
 
 ILocalInferenceWorker* ApplicationController::activeLocalInferenceWorker() const {
     if (isLMStudioProvider()) {
+        // Status getters call this often. Never replace a worker that still owns a request:
+        // its destructor would block this (UI) thread until the request ends, and the request
+        // could no longer be cancelled (SEN-RT-001).
+        if (lmStudioInferenceWorker_ && lmStudioInferenceWorker_->busy())
+            return lmStudioInferenceWorker_.get();
         const auto config = currentCloudOrLMStudioConfig();
         lmStudioInferenceWorker_ = std::make_unique<LocalInferenceWorker>(
             std::make_unique<LMStudioLocalInferenceClient>(config),

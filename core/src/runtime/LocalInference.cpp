@@ -1444,8 +1444,8 @@ LocalInferenceResponse LMStudioLocalInferenceClient::infer(const LocalInferenceR
     }
     response.endpoint = config_.toString();
     response.model = request.options.model.trimmed();
-    response.timeoutMs =
-        request.options.timeoutMs > 0 ? request.options.timeoutMs : config_.timeoutMs;
+    response.timeoutMs = effectiveInferenceTimeoutMs(request.options.timeoutMs, config_.timeoutMs,
+                                                     config_.isCloud(), false);
     response.traces.append(
         trace(1, QStringLiteral("Request"), QStringLiteral("Received"),
               QStringLiteral("Local inference request reached LM Studio boundary with %1 ms "
@@ -1813,8 +1813,8 @@ LocalInferenceStreamResult LMStudioLocalInferenceStreamClient::startStream(
     result.requestId = ProviderRequestRuntime::requestId();
     result.model = request.options.model.trimmed();
     result.endpoint = config_.toString();
-    result.timeoutMs =
-        request.options.timeoutMs > 0 ? request.options.timeoutMs : config_.timeoutMs;
+    result.timeoutMs = effectiveInferenceTimeoutMs(request.options.timeoutMs, config_.timeoutMs,
+                                                   config_.isCloud(), true);
     result.traces.append(
         trace(1, QStringLiteral("Request"), QStringLiteral("Received"),
               QStringLiteral("%1 streaming request reached boundary with %2 ms timeout metadata.")

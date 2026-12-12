@@ -47,6 +47,7 @@ private slots:
     void workerRejectsConcurrentInference();
     void workerPropagatesCancellationToInferenceClient();
     void cloudEndpointWithoutKeyIsBlocked();
+    void cloudRequestsGetADefaultBound();
     void cloudOpenAiCompatibleRequestCarriesBearerKey();
     void completedReasoningOnlyIsInvalid();
     void cloudEmptyAndTruncatedAnswers_data();
@@ -337,6 +338,36 @@ void LocalInferenceTest::cloudEndpointWithoutKeyIsBlocked() {
     QCOMPARE(response.status, LocalInferenceStatus::Blocked);
     QCOMPARE(response.error, LocalInferenceError::EndpointBlocked);
     QVERIFY(response.summary.contains(QStringLiteral("API key")));
+}
+
+// SEN-RT-001: with no configured timeout a cloud request is bounded; a local runtime keeps
+// "0 = unbounded" (cold loads), and an explicit value always wins.
+void LocalInferenceTest::cloudRequestsGetADefaultBound() {
+    QCOMPARE(sentinel::core::effectiveInferenceTimeoutMs(0, 0, true, false),
+             sentinel::core::kDefaultCloudRequestTimeoutMs);
+    QCOMPARE(sentinel::core::effectiveInferenceTimeoutMs(0, 0, true, true),
+             sentinel::core::kDefaultCloudStreamTimeoutMs);
+    QCOMPARE(sentinel::core::effectiveInferenceTimeoutMs(0, 0, false, false), 0);
+    QCOMPARE(sentinel::core::effectiveInferenceTimeoutMs(0, 0, false, true), 0);
+    QCOMPARE(sentinel::core::effectiveInferenceTimeoutMs(5000, 0, true, false), 5000);
+    QCOMPARE(sentinel::core::effectiveInferenceTimeoutMs(0, 7000, true, true), 7000);
+    QCOMPARE(sentinel::core::effectiveInferenceTimeoutMs(5000, 7000, false, false), 5000);
+
+    LMStudioConfig cloud;
+    cloud.endpoint = QUrl(QStringLiteral("https://api.openai.com"));
+    LocalInferenceRequest request;
+    request.prompt = QStringLiteral("hello");
+    request.options.model = QStringLiteral("gpt-4o-mini");
+    // No key: blocked before dispatch, but the request already carries its bound.
+    QCOMPARE(LMStudioLocalInferenceClient(cloud, 0).infer(request).timeoutMs,
+             sentinel::core::kDefaultCloudRequestTimeoutMs);
+    QCOMPARE(sentinel::core::LMStudioLocalInferenceStreamClient(cloud, 0)
+                 .startStream(request, [](const sentinel::core::LocalInferenceStreamChunk&) {})
+                 .timeoutMs,
+             sentinel::core::kDefaultCloudStreamTimeoutMs);
+    LMStudioConfig local;
+    local.endpoint = QUrl(QStringLiteral("http://127.0.0.1:1"));
+    QCOMPARE(LMStudioLocalInferenceClient(local, 0).infer(request).timeoutMs, 0);
 }
 
 void LocalInferenceTest::cloudOpenAiCompatibleRequestCarriesBearerKey() {

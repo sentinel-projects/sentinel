@@ -27,6 +27,25 @@
 
 namespace sentinel::core {
 
+// Bounds for a cloud request when neither the request nor the client configures a timeout
+// (SEN-RT-001). Local runtimes keep "0 = unbounded" because a cold model load can take long;
+// a remote request must never wait forever. Streaming gets the longest user-selectable value.
+inline constexpr int kDefaultCloudRequestTimeoutMs = 120000;
+inline constexpr int kDefaultCloudStreamTimeoutMs = 300000;
+
+// The timeout a manual inference request runs with: the request's own value, else the
+// client's configured value, else the cloud default for a remote endpoint, else unbounded (0).
+inline int effectiveInferenceTimeoutMs(int requestedMs, int configuredMs, bool cloud,
+                                       bool streaming) {
+    if (requestedMs > 0)
+        return requestedMs;
+    if (configuredMs > 0)
+        return configuredMs;
+    if (cloud)
+        return streaming ? kDefaultCloudStreamTimeoutMs : kDefaultCloudRequestTimeoutMs;
+    return 0;
+}
+
 enum class LocalInferenceStatus : std::uint8_t {
     NotRequested,
     Busy,
@@ -222,6 +241,11 @@ public:
     virtual QString statusSummary() const = 0;
     virtual QString streamStatusSummary() const = 0;
     virtual bool streamingAvailable() const = 0;
+    // True while a request (or its terminal callback) is still owned by this worker. A busy
+    // worker must not be destroyed: its destructor waits for the request to end.
+    virtual bool busy() const {
+        return false;
+    }
 };
 
 class NullLocalInferenceStreamClient final : public ILocalInferenceStreamClient {
@@ -255,6 +279,9 @@ public:
     QString statusSummary() const override;
     QString streamStatusSummary() const override;
     bool streamingAvailable() const override;
+    bool busy() const override {
+        return hasActiveThread();
+    }
 
 private:
     bool hasActiveThread() const;

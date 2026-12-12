@@ -21,7 +21,9 @@
 #include "sentinel/core/runtime/RuntimePermissions.h"
 #include "sentinel/core/security/CredentialStore.h"
 
+#include <QElapsedTimer>
 #include <QNetworkProxy>
+#include <QScopeGuard>
 #include <QStandardPaths>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -40,15 +42,23 @@ public:
                 connect(socket, &QTcpSocket::readyRead, socket, [this, socket] {
                     if (socket->canReadLine()) {
                         requests.append(QString::fromLatin1(socket->readLine()).trimmed());
-                        socket->abort();
+                        // hold: answer nothing and keep the connection, like a stalled server.
+                        if (!hold)
+                            socket->abort();
+                        else
+                            ++held;
                     }
                 });
+                connect(socket, &QTcpSocket::disconnected, this, [this] { ++disconnects; });
                 connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
             }
         });
     }
     QTcpServer server;
     QStringList requests;
+    bool hold = false;
+    int held = 0;
+    int disconnects = 0;
 };
 
 struct Fixture {
@@ -203,6 +213,32 @@ private slots:
         QVERIFY(!reachedHost(proxy_.requests, QLatin1String("api.openai.com")));
         fixture.controller->setLocalChatInferenceEnabled(true);
         QCOMPARE(fixture.controller->localChatInferenceStatus(), QStringLiteral("Blocked"));
+    }
+
+    // SEN-RT-001: a stalled cloud request with no configured timeout stays cancellable, the
+    // cancellation reaches the HTTP request that runs it, and reading status meanwhile never
+    // blocks on the in-flight worker.
+    void stalledCloudRequestIsCancellable() {
+        Fixture fixture(QString{});
+        fixture.controller->setLocalInferenceTimeoutMs(0); // product default: no user timeout
+        settleBackgroundTraffic();
+        proxy_.hold = true;
+        const auto restore = qScopeGuard([this] { proxy_.hold = false; });
+        const int disconnectsBefore = proxy_.disconnects;
+        QVERIFY2(fixture.controller->runLocalInference(QStringLiteral("stalled prompt"),
+                                                       QStringLiteral("claude-test-model")),
+                 qPrintable(fixture.controller->localInferenceSummary()));
+        QTRY_VERIFY_WITH_TIMEOUT(proxy_.held > 0, 10000);
+        QVERIFY(fixture.controller->localInferenceBusy());
+        QElapsedTimer statusRead;
+        statusRead.start();
+        fixture.controller->localInferenceStreamingAvailable();
+        fixture.controller->localChatInferenceStatus();
+        QVERIFY2(statusRead.elapsed() < 1000, "status read blocked on the in-flight request");
+        QVERIFY(fixture.controller->cancelLocalInference());
+        QVERIFY(!fixture.controller->localInferenceBusy());
+        // The worker aborts the stalled connection itself; the server never closes it.
+        QTRY_VERIFY_WITH_TIMEOUT(proxy_.disconnects > disconnectsBefore, 5000);
     }
 };
 
