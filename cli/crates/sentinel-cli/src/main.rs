@@ -398,8 +398,43 @@ fn run(cli: Cli) -> Result<(), Error> {
     if interrupted.load(Ordering::SeqCst) {
         client.request("run.cancel", json!({"run_id":start["run_id"]}))?;
     }
+    // One long-lived stdin reader for approval prompts; stale lines are discarded whenever a
+    // new prompt is shown, so input typed for an expired approval never answers a later one.
+    let mut input: Option<std::sync::mpsc::Receiver<io::Result<String>>> = None;
+    let mut pending: Option<Value> = None;
     loop {
-        let event = client.next_event()?;
+        let event = if let Some(approval) = pending.clone() {
+            if interrupted.load(Ordering::SeqCst) {
+                // Ctrl+C already requested run.cancel; wait for the terminal event.
+                pending = None;
+                continue;
+            }
+            let answer = match input.as_ref().map(|rx| rx.try_recv()) {
+                Some(Ok(line)) => Some(line.map_err(|e| Error::Protocol(e.to_string()))?),
+                Some(Err(std::sync::mpsc::TryRecvError::Disconnected)) => Some(String::new()),
+                Some(Err(std::sync::mpsc::TryRecvError::Empty)) | None => None,
+            };
+            if let Some(line) = answer {
+                pending = None;
+                let allow = line.trim().eq_ignore_ascii_case("y");
+                match client.request("approval.respond",json!({"run_id":approval["run_id"],"approval_id":approval["approval_id"],"allow":allow})) {
+                    Ok(_) => {}
+                    // Resolved elsewhere (expiry, another client, cancellation) meanwhile.
+                    Err(Error::Remote(code)) if code == "invalid-approval" => {
+                        eprintln!("Approval is no longer pending; the answer was not sent.");
+                    }
+                    Err(error) => return Err(error),
+                }
+                continue;
+            }
+            // Keep consuming daemon events while the prompt is open.
+            match client.next_event_within(std::time::Duration::from_millis(100))? {
+                Some(event) => event,
+                None => continue,
+            }
+        } else {
+            client.next_event()?
+        };
         // Attach/start may queue events from a previous run or another client.
         // Only this acknowledged run can approve, stream or finish this command.
         if event.payload["session_id"].as_str() != Some(sid)
@@ -411,41 +446,42 @@ fn run(cli: Cli) -> Result<(), Error> {
             println!("{}", serde_json::to_string(&event).unwrap());
         }
         if event.name == "approval.requested" {
+            if pending.take().is_some() {
+                eprintln!();
+            }
             eprintln!(
                 "Approval required: {} — {}",
                 event.payload["tool"], event.payload["resources"]
             );
-            let mut response = String::new();
             if io::stdin().is_terminal() {
+                let rx = input.get_or_insert_with(|| {
+                    let (sender, receiver) = std::sync::mpsc::sync_channel(4);
+                    std::thread::spawn(move || {
+                        loop {
+                            let mut line = String::new();
+                            let result = io::stdin().read_line(&mut line);
+                            let eof = matches!(result, Ok(0) | Err(_));
+                            if sender.send(result.map(|_| line)).is_err() || eof {
+                                break;
+                            }
+                        }
+                    });
+                    receiver
+                });
+                while rx.try_recv().is_ok() {}
                 eprint!("Allow? [y/N] ");
                 let _ = io::stderr().flush();
-                let (sender, receiver) = std::sync::mpsc::sync_channel(1);
-                std::thread::spawn(move || {
-                    let mut line = String::new();
-                    let result = io::stdin().read_line(&mut line).map(|_| line);
-                    let _ = sender.send(result);
-                });
-                loop {
-                    if interrupted.load(Ordering::SeqCst) {
-                        break;
-                    }
-                    match receiver.recv_timeout(std::time::Duration::from_millis(100)) {
-                        Ok(line) => {
-                            response = line.map_err(|e| Error::Protocol(e.to_string()))?;
-                            break;
-                        }
-                        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
-                        Err(_) => return Err(Error::Protocol("approval input unavailable".into())),
-                    }
-                }
+                pending = Some(event.payload.clone());
+            } else {
+                // Non-interactive input denies by default, as before.
+                client.request("approval.respond",json!({"run_id":event.payload["run_id"],"approval_id":event.payload["approval_id"],"allow":false}))?;
             }
-            if interrupted.load(Ordering::SeqCst) {
-                continue;
-            }
-            let allow = response.trim().eq_ignore_ascii_case("y");
-            client.request("approval.respond",json!({"run_id":event.payload["run_id"],"approval_id":event.payload["approval_id"],"allow":allow}))?;
+            continue;
         }
         if ["run.completed", "run.failed", "run.cancelled"].contains(&event.name.as_str()) {
+            if pending.take().is_some() {
+                eprintln!("\nApproval is no longer pending: {}", event.name);
+            }
             *active.lock().unwrap() = None;
             if output == Output::Json && event.name == "run.completed" {
                 println!("{}", event.payload);

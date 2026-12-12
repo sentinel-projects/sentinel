@@ -429,6 +429,31 @@ impl Client {
             return Ok(event);
         }
         let event = self.read()?;
+        Self::accept_event(event)
+    }
+    /// Waits at most `timeout` for the next event and returns `Ok(None)` when none arrived.
+    /// A partially received frame stays buffered, so a timeout never loses data, and the
+    /// socket returns to blocking reads for later `next_event` calls.
+    pub fn next_event_within(
+        &mut self,
+        timeout: std::time::Duration,
+    ) -> Result<Option<Envelope>, Error> {
+        if let Some(event) = self.events.pop_front() {
+            return Ok(Some(event));
+        }
+        let result = self.read_until(Some(std::time::Instant::now() + timeout));
+        let restored = self.reader.get_ref().set_read_timeout(None);
+        let event = match result {
+            Err(Error::Timeout) => {
+                restored.map_err(|_| Error::Disconnected)?;
+                return Ok(None);
+            }
+            other => other?,
+        };
+        restored.map_err(|_| Error::Disconnected)?;
+        Self::accept_event(event).map(Some)
+    }
+    fn accept_event(event: Envelope) -> Result<Envelope, Error> {
         if event.kind == MessageType::Error {
             return Err(Error::Remote(
                 event.payload["code"]
@@ -625,6 +650,9 @@ impl Client {
         Err(Error::Disconnected)
     }
     pub fn next_event(&mut self) -> Result<Envelope, Error> {
+        Err(Error::Disconnected)
+    }
+    pub fn next_event_within(&mut self, _: std::time::Duration) -> Result<Option<Envelope>, Error> {
         Err(Error::Disconnected)
     }
 }
