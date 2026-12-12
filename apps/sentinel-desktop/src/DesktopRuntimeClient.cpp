@@ -138,13 +138,23 @@ DesktopRuntimeClient::DesktopRuntimeClient(DaemonClient& transport, QObject* par
                     m_outboundVoicePcm.clear();
                     m_localVoiceFailure = code;
                 }
-                m_submissionPending = false;
+                // Reset only the state owned by the failed request: an unrelated query
+                // (voice.state, projection, settings) must not clear a pending submission or
+                // attach, nor overwrite the Chat error with its own code (#74).
+                const bool attachRequest = failed.name == "session.attach";
+                if (generationRequest) {
+                    m_submissionPending = false;
+                }
                 if (failed.name == "approval.respond") {
                     m_approvalResponsePending = false;
                 }
-                m_attaching = false;
-                m_values["chatErrorCategory"] = code;
-                m_values["chatSendLifecycleSummary"] = code;
+                if (attachRequest) {
+                    m_attaching = false;
+                }
+                if (generationRequest || attachRequest) {
+                    m_values["chatErrorCategory"] = code;
+                    m_values["chatSendLifecycleSummary"] = code;
+                }
                 emit operationFailed(code);
                 projectRun();
                 emit changed();

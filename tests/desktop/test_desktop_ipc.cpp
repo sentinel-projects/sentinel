@@ -1658,6 +1658,37 @@ private slots:
         QTRY_COMPARE(bridge.chatSendLifecycleState(), QString("completed"));
         QTRY_COMPARE(adapter.messages().last().status, sentinel::core::ChatMessageStatus::Completed);
     }
+    void unrelatedFailureDoesNotTouchPendingChatSubmission() {
+        // #74: a failed unrelated request must not clear the Chat submission guard or overwrite
+        // the Chat error with its own code. Both requests are written in the same event-loop
+        // turn, so the daemon answers the unrelated failure while the send is still pending.
+        QTemporaryDir directory{shortSocketDirTemplate("un")};
+        QVERIFY(QFile::setPermissions(directory.path(), QFileDevice::ReadOwner |
+                                         QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+        sentinel::test::DeterministicModelServiceFixture models;
+        sentinel::core::ApplicationControllerBuilder builder;
+        auto controller = builder.withModelService(models.takeModelService())
+                              .withOllamaRuntimeClient(std::make_unique<MetadataClient>())
+                              .withMemoryStore(std::make_unique<sentinel::core::InMemoryStore>())
+                              .build();
+        sentinel::daemon::DaemonIpcServer server(controller.get());
+        QVERIFY(server.startServer(directory.filePath("un.sock")));
+        DaemonClient transport(directory.filePath("un.sock"), 3000, 10);
+        sentinel::desktop::DesktopRuntimeClient adapter(transport);
+        sentinel::desktop::DesktopControllerBridge bridge({nullptr, &adapter});
+        QTRY_VERIFY(adapter.ready());
+        QTRY_VERIFY(adapter.value("localChatSendAvailable").toBool());
+        QSignalSpy failures(&adapter, &sentinel::desktop::DesktopRuntimeClient::operationFailed);
+        adapter.dispatch(QStringLiteral("setSelectedLocalModel"),
+                         {QStringLiteral("no-such-model-for-74")});
+        QVERIFY(bridge.sendMessage(QStringLiteral("Pending send survives unrelated failure")));
+        QTRY_VERIFY(!failures.isEmpty());
+        QCOMPARE(failures.first().first().toString(), QStringLiteral("model-unavailable"));
+        QVERIFY2(bridge.chatErrorCategory() != QStringLiteral("model-unavailable"),
+                 "unrelated failure overwrote the Chat error");
+        QTRY_COMPARE(bridge.chatSendLifecycleState(), QString("completed"));
+        QVERIFY2(bridge.chatErrorCategory().isEmpty(), qPrintable(bridge.chatErrorCategory()));
+    }
     void rejectedSendRemainsVisibleAcrossPollingAndRecovers() {
         QTemporaryDir directory{shortSocketDirTemplate("se")};
         QVERIFY(QFile::setPermissions(directory.path(), QFileDevice::ReadOwner |
