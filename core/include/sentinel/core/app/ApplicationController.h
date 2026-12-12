@@ -2064,6 +2064,7 @@ private:
     bool discoveredModelNamesContain(const QString& model,
                                      const QList<OllamaModelSummary>& models) const;
     bool localInferenceEndpointAllowed() const;
+    bool localInferenceBlockedByLocalOnlyWorkspace() const;
     bool runLocalInferenceStream(const QString& prompt, const QString& model);
     ConversationWindowResult conversationWindowForPrompt(const QString& prompt) const;
     ConversationSummaryResult conversationSummaryForPrompt(const QString& prompt) const;

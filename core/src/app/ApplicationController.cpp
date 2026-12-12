@@ -3877,6 +3877,10 @@ QString ApplicationController::localChatInferenceSummary() const {
     if (localInferenceBusy_) {
         return QStringLiteral("Sentinel is waiting for the current response to finish.");
     }
+    if (localInferenceBlockedByLocalOnlyWorkspace()) {
+        return QString::fromUtf8("Local Only requires a local provider; %1 is cloud-based.")
+            .arg(providerLabel);
+    }
     if (!localInferenceEndpointAllowed()) {
         return QString::fromUtf8("%1 API key is missing or endpoint is not allowed.")
             .arg(providerLabel);
@@ -8505,7 +8509,10 @@ bool ApplicationController::runLocalInference(const QString& prompt, const QStri
     if (!localInferenceEndpointAllowed()) {
         latestLocalInferenceResponse_ = blockedLocalInferenceResponse(
             request, LocalInferenceError::EndpointBlocked,
-            QStringLiteral("Local inference blocked: endpoint must be local loopback HTTP."));
+            localInferenceBlockedByLocalOnlyWorkspace()
+                ? QStringLiteral("Local inference blocked: Local Only requires a local provider; "
+                                 "the selected provider is cloud-based.")
+                : QStringLiteral("Local inference blocked: endpoint must be local loopback HTTP."));
         emit localInferenceChanged();
         return false;
     }
@@ -8765,8 +8772,12 @@ bool ApplicationController::runLocalInferenceStream(const QString& prompt, const
 
     if (!localInferenceEndpointAllowed()) {
         return blockStream(LocalInferenceError::EndpointBlocked,
-                           QStringLiteral("Local streaming blocked: endpoint must be local "
-                                          "loopback HTTP."));
+                           localInferenceBlockedByLocalOnlyWorkspace()
+                               ? QStringLiteral("Local streaming blocked: Local Only requires a "
+                                                "local provider; the selected provider is "
+                                                "cloud-based.")
+                               : QStringLiteral("Local streaming blocked: endpoint must be local "
+                                                "loopback HTTP."));
     }
 
     const auto discoveredModels = currentOllamaModels();
@@ -10602,9 +10613,19 @@ bool ApplicationController::hasActiveLocalInferenceRuntime() const {
            dynamic_cast<const NullOllamaRuntimeClient*>(ollamaRuntimeClient_.get()) == nullptr;
 }
 
+bool ApplicationController::localInferenceBlockedByLocalOnlyWorkspace() const {
+    if (!isLMStudioProvider() || !currentWorkspaceRequiresLocal()) {
+        return false;
+    }
+    // The LM Studio client also carries cloud providers (Claude, Gemini, OpenAI, ...); the
+    // manual path must apply the same Local Only rule as Agent runs. Unknown ids fail closed.
+    const auto* descriptor = ProviderRegistry::builtins().find(selectedRuntimeProvider());
+    return !descriptor || descriptor->kind == ProviderKind::Cloud;
+}
+
 bool ApplicationController::localInferenceEndpointAllowed() const {
     if (isLMStudioProvider()) {
-        return true;
+        return !localInferenceBlockedByLocalOnlyWorkspace();
     }
     const auto config = ollamaRuntimeClient_ ? ollamaRuntimeClient_->config() : OllamaConfig{};
     return config.endpoint.isLoopbackHttp();
