@@ -10,6 +10,7 @@
 #include "sentinel/core/runtime/RealToolExecutor.h"
 #include "sentinel/core/security/StaticSandboxPolicy.h"
 #include "service/DaemonIpcServer.h"
+#include "service/IpcContract.generated.h"
 #include "service/ShutdownMarker.h"
 #include <QElapsedTimer>
 #include <QDir>
@@ -261,6 +262,54 @@ private slots:
         QCOMPARE(drained.size(), 0);
         QTest::qWait(100);
         QCOMPARE(exceeded.size(), 1);
+    }
+
+    void capacityExceededClientGetsTypedError() {
+        // #55: the client beyond the limit is told why instead of seeing a bare disconnect.
+#ifndef Q_OS_UNIX
+        QSKIP("Daemon IPC peer authentication requires SO_PEERCRED (Unix-only); "
+              "Windows named-pipe transport is not implemented (see PD-DWIN-01).");
+#endif
+        Harness h;
+        QVERIFY(h.server->startServer(h.path));
+        std::vector<std::unique_ptr<QLocalSocket>> clients;
+        for (int i = 0; i < daemon::protocol::max_clients; ++i) {
+            clients.push_back(std::make_unique<QLocalSocket>());
+            hello(*clients.back(), h.path);
+        }
+        const auto status = request(*clients.front(), "daemon.status");
+        QCOMPARE(status["payload"].toObject()["max_clients"].toInt(), daemon::protocol::max_clients);
+        QLocalSocket extra;
+        extra.connectToServer(h.path);
+        QVERIFY(extra.waitForConnected(1000));
+        const auto rejected = receive(extra);
+        QCOMPARE(rejected["type"].toString(), QStringLiteral("error"));
+        QCOMPARE(rejected["payload"].toObject()["code"].toString(),
+                 QStringLiteral("capacity-exceeded"));
+        QCOMPARE(rejected["payload"].toObject()["limit"].toInt(), daemon::protocol::max_clients);
+        QTRY_COMPARE_WITH_TIMEOUT(extra.state(), QLocalSocket::UnconnectedState, 3000);
+        // Existing clients are unaffected.
+        QCOMPARE(request(*clients.back(), "daemon.status")["type"].toString(),
+                 QStringLiteral("response"));
+    }
+
+    void oversizedResponseBecomesTypedError() {
+        // #55: server output above the frame limit is reported as response-too-large with the
+        // request id, distinct from a client's oversized request (message-too-large).
+        const QJsonObject large{{"id", "req-7"},
+                                {"type", "response"},
+                                {"payload", QJsonObject{{"text", QString(300000, QLatin1Char('x'))}}}};
+        const auto failed = daemon::DaemonIpcServer::frameFor(large);
+        QCOMPARE(failed.failure, QStringLiteral("response-too-large"));
+        const auto frame = QJsonDocument::fromJson(failed.bytes.trimmed()).object();
+        QCOMPARE(frame["type"].toString(), QStringLiteral("error"));
+        QCOMPARE(frame["id"].toString(), QStringLiteral("req-7"));
+        QCOMPARE(frame["payload"].toObject()["code"].toString(),
+                 QStringLiteral("response-too-large"));
+        QVERIFY(failed.bytes.size() < daemon::protocol::max_frame_bytes);
+        const auto ok = daemon::DaemonIpcServer::frameFor(QJsonObject{{"id", "req-8"}});
+        QVERIFY(ok.failure.isEmpty());
+        QVERIFY(ok.bytes.endsWith('\n'));
     }
 
     void shutdownMarkerReportsUncleanStopOnce() {

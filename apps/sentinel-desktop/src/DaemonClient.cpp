@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "sentinel/desktop/DaemonClient.h"
 
+#include <QDebug>
 #include <QDir>
 #include <QJsonDocument>
 #include <QLoggingCategory>
@@ -283,6 +284,16 @@ void DaemonClient::consume(const QJsonObject& message) {
         protocolFailure();
         return;
     }
+    if (type == "error" && id.isEmpty()) {
+        // Connection-level error sent outside any request (capacity, oversized or malformed
+        // frame). The daemon closes the socket next; record why so it is not a bare drop.
+        const auto code = payload.value("code").toString();
+        qWarning().noquote() << "Daemon connection error:" << code;
+        if (code == QLatin1String("capacity-exceeded"))
+            setState(ConnectionState::Unavailable,
+                     tr("Sentinel daemon is serving its maximum number of clients."));
+        return;
+    }
     if (!m_pending.contains(id)) {
         return; // Duplicate or expired correlation ID.
     }
@@ -386,8 +397,12 @@ DaemonClient::Error DaemonClient::mapError(const QString& code) {
     if (code == "runtime-busy") {
         return Error::RuntimeBusy;
     }
-    if (code == "runtime-unavailable" || code == "daemon-shutting-down") {
+    if (code == "runtime-unavailable" || code == "daemon-shutting-down" ||
+        code == "capacity-exceeded") {
         return Error::DaemonUnavailable;
+    }
+    if (code == "message-too-large") {
+        return Error::InvalidRequest;
     }
     return Error::InternalDaemonError;
 }

@@ -3,6 +3,7 @@
   "minor": 1,
   "max_frame_bytes": 262144,
   "max_pending_bytes": 1048576,
+  "max_clients": 32,
   "commands": {
     "hello": {
       "client_id": "string",
@@ -423,7 +424,8 @@
       "protocol_major": "integer",
       "protocol_minor": "integer",
       "endpoint": "string",
-      "server_generation": "string"
+      "server_generation": "string",
+      "max_clients": "integer"
     },
     "workspace.changes": {
       "root": "string",

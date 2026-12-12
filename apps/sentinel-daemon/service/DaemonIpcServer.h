@@ -42,6 +42,13 @@ public:
     }
     void stopServer();
     void requestShutdown();
+    // Encodes one outgoing message. When it cannot be sent as-is, `failure` names the typed
+    // error code and `bytes` holds that error frame instead (the caller then closes).
+    struct OutgoingFrame {
+        QByteArray bytes;
+        QString failure;
+    };
+    static OutgoingFrame frameFor(const QJsonObject& message);
     // Upper bound for draining a shutdown. When a runtime or worker never settles, the
     // server stops waiting and emits shutdownDeadlineExceeded instead of shutdownDrained.
     void setShutdownDeadline(std::chrono::milliseconds deadline) { m_shutdownDeadline = deadline; }

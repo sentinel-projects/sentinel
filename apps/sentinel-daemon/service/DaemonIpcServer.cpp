@@ -553,24 +553,37 @@ void DaemonIpcServer::send(QLocalSocket* socket, const QJsonObject& message) {
         socket->state() == QLocalSocket::ClosingState) {
         return;
     }
+    const auto frame = frameFor(message);
+    if (!frame.failure.isEmpty()) {
+        qWarning().noquote() << "IPC response not sent:" << frame.failure;
+        socket->write(frame.bytes);
+        socket->disconnectFromServer();
+        return;
+    }
+    if (socket->bytesToWrite() + frame.bytes.size() > protocol::max_pending_bytes) {
+        // The client is not draining its socket, so an error frame would never be read and
+        // a graceful close would wait on the backlog; drop the connection immediately.
+        qWarning("IPC slow client disconnected: pending output limit exceeded");
+        socket->abort();
+        return;
+    }
+    socket->write(frame.bytes);
+}
+DaemonIpcServer::OutgoingFrame DaemonIpcServer::frameFor(const QJsonObject& message) {
     qsizetype budget = protocol::max_frame_bytes;
     QByteArray bytes;
     if (withinBudget(message, budget)) {
         bytes = QJsonDocument(message).toJson(QJsonDocument::Compact) + '\n';
     }
-    if (bytes.isEmpty() || bytes.size() > protocol::max_frame_bytes) {
-        const auto failure = envelope("error", message.value("id").toString(), "ProtocolError",
-                                      {{"code", "message-too-large"}});
-        socket->write(QJsonDocument(failure).toJson(QJsonDocument::Compact) + '\n');
-        socket->disconnectFromServer();
-        return;
+    if (!bytes.isEmpty() && bytes.size() <= protocol::max_frame_bytes) {
+        return {bytes, {}};
     }
-    if (socket->bytesToWrite() + bytes.size() > protocol::max_pending_bytes) {
-        qWarning("IPC slow client disconnected");
-        socket->abort();
-        return;
-    }
-    socket->write(bytes);
+    // Server-produced output exceeded the frame limit; distinct from a client's oversized
+    // request, which is reported as message-too-large.
+    const QString code = QStringLiteral("response-too-large");
+    const auto failure = envelope("error", message.value("id").toString(), "ProtocolError",
+                                  {{"code", code}, {"limit", protocol::max_frame_bytes}});
+    return {QJsonDocument(failure).toJson(QJsonDocument::Compact) + '\n', code};
 }
 void DaemonIpcServer::error(QLocalSocket* socket, const QString& id, const QString& code) {
     qWarning().noquote() << "IPC protocol error:" << code;
@@ -604,12 +617,8 @@ std::optional<uid_t> DaemonIpcServer::querySocketPeerUid(qintptr descriptor) {
 #endif
 void DaemonIpcServer::handleNewConnection() {
     while (auto* socket = m_server.nextPendingConnection()) {
-        if (m_clients.size() >= 32) {
-            socket->abort();
-            socket->deleteLater();
-            continue;
-        }
 #if defined(Q_OS_UNIX)
+        // Authenticate first: other users get no protocol information at all.
         const auto peerUid = m_peerUidResolver ? m_peerUidResolver(socket->socketDescriptor())
                                                : querySocketPeerUid(socket->socketDescriptor());
         if (!peerUid.has_value() || peerUid.value() != ::getuid()) {
@@ -618,6 +627,18 @@ void DaemonIpcServer::handleNewConnection() {
             continue;
         }
 #endif
+        if (m_clients.size() >= protocol::max_clients) {
+            qWarning("IPC client rejected: capacity of %d clients reached", protocol::max_clients);
+            const auto rejected =
+                envelope("error", {}, "ProtocolError",
+                         {{"code", "capacity-exceeded"}, {"limit", protocol::max_clients}});
+            connect(socket, &QLocalSocket::disconnected, socket, &QObject::deleteLater);
+            socket->write(QJsonDocument(rejected).toJson(QJsonDocument::Compact) + '\n');
+            socket->disconnectFromServer();
+            // Bound the graceful close for a peer that never reads.
+            QTimer::singleShot(1000, socket, [socket] { socket->abort(); });
+            continue;
+        }
         socket->setReadBufferSize(protocol::max_frame_bytes + 1);
         m_clients.insert(socket, {});
         qInfo("IPC client connected");
@@ -800,6 +821,7 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
                {"protocol_minor", protocol::minor},
                {"endpoint", m_path},
                {"server_generation", m_generation},
+               {"max_clients", protocol::max_clients},
                {"daemon_version", core::AppMetadata::version()},
                {"uptime_ms", m_uptime.elapsed()},
                {"active_runs", m_state == "running" || m_state == "approval" ? 1 : 0},

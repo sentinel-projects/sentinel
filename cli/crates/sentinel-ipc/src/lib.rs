@@ -86,6 +86,12 @@ impl std::fmt::Display for Error {
                         "Approval is stale or has already been answered. Reattach the session",
                     "unknown-session" =>
                         "Session does not exist. Run sentinel sessions to find its identifier",
+                    "capacity-exceeded" =>
+                        "The daemon is serving its maximum number of clients. Close another Sentinel client and retry",
+                    "response-too-large" =>
+                        "The daemon's response exceeded the IPC frame limit. Request a smaller range or fewer items",
+                    "message-too-large" =>
+                        "The request exceeded the IPC frame limit. Shorten the input",
                     _ => "The daemon rejected the operation",
                 }
             ),
@@ -147,7 +153,9 @@ impl Error {
             Self::Usage(_) => 2,
             Self::Cancelled => 130,
             Self::Incompatible | Self::Protocol(_) => 4,
-            Self::Remote(code) if code == "daemon-shutting-down" => 3,
+            Self::Remote(code) if code == "daemon-shutting-down" || code == "capacity-exceeded" => {
+                3
+            }
             Self::Remote(code)
                 if [
                     "provider-unavailable",
@@ -335,6 +343,16 @@ impl Client {
                 }
                 self.events.push_back(message);
                 continue;
+            }
+            if message.kind == MessageType::Error && message.id.is_empty() {
+                // Connection-level error sent outside any request (capacity, oversized or
+                // malformed frame); report its code rather than a correlation mismatch.
+                let code = message.payload["code"].as_str().unwrap_or("unknown");
+                return Err(if code == "incompatible-major" {
+                    Error::Incompatible
+                } else {
+                    Error::Remote(code.into())
+                });
             }
             if message.id != id {
                 return Err(Error::Protocol("response correlation mismatch".into()));
@@ -570,6 +588,7 @@ mod tests {
             (Error::Remote("permission-denied".into()), 6),
             (Error::Remote("runtime-rejected".into()), 7),
             (Error::Remote("daemon-shutting-down".into()), 3),
+            (Error::Remote("capacity-exceeded".into()), 3),
             (Error::Cancelled, 130),
             (Error::Failed("arbitrary detail".into()), 1),
         ] {
@@ -641,6 +660,30 @@ mod transport_tests {
         );
         assert_eq!(client.next_event().unwrap().payload["text"], "test");
         assert!(matches!(client.next_event(), Err(Error::Disconnected)));
+        handle.join().unwrap();
+        std::fs::remove_dir_all(directory).unwrap();
+    }
+    #[test]
+    fn connection_level_error_reports_its_code() {
+        // The daemon rejects a client over capacity with an id-less error frame before reading
+        // hello; it must surface as that code, not as a correlation mismatch.
+        let directory =
+            std::env::temp_dir().join(format!("sentinel-rust-cap-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let path = directory.join("cap.sock");
+        let listener = UnixListener::bind(&path).unwrap();
+        let handle = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            writeln!(stream,"{}",json!({"version":{"major":1,"minor":1},"type":"error","id":"","name":"ProtocolError","payload":{"code":"capacity-exceeded","limit":32}})).unwrap();
+        });
+        let Err(error) = Client::connect(&path, "rust-test") else {
+            panic!("connect should fail with capacity-exceeded");
+        };
+        assert!(
+            matches!(&error, Error::Remote(code) if code == "capacity-exceeded"),
+            "{error:?}"
+        );
+        assert_eq!(error.exit_code(), 3);
         handle.join().unwrap();
         std::fs::remove_dir_all(directory).unwrap();
     }

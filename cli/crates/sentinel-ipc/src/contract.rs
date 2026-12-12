@@ -3,6 +3,7 @@ pub const MAJOR: usize = 1;
 pub const MINOR: usize = 1;
 pub const MAX_FRAME_BYTES: usize = 262144;
 pub const MAX_PENDING_BYTES: usize = 1048576;
+pub const MAX_CLIENTS: usize = 32;
 pub const COMMANDS: &[(&str, &[(&str, &str)])] = &[
 ("hello", &[("client_id", "string"), ("major", "integer"), ("minor", "integer"), ("capabilities", "array")]),
 ("daemon.status", &[]),
@@ -126,7 +127,7 @@ pub enum ResponsePayload {
 #[serde(rename = "hello")]
 Hello {major: u64, minor: u64, daemon_version: String, capabilities: Vec<serde_json::Value>, #[serde(default)] server_generation: Option<String>},
 #[serde(rename = "daemon.status")]
-DaemonStatus {running: bool, daemon_version: String, uptime_ms: u64, active_runs: u64, sessions: u64, #[serde(default)] protocol_major: Option<u64>, #[serde(default)] protocol_minor: Option<u64>, #[serde(default)] endpoint: Option<String>, #[serde(default)] server_generation: Option<String>},
+DaemonStatus {running: bool, daemon_version: String, uptime_ms: u64, active_runs: u64, sessions: u64, #[serde(default)] protocol_major: Option<u64>, #[serde(default)] protocol_minor: Option<u64>, #[serde(default)] endpoint: Option<String>, #[serde(default)] server_generation: Option<String>, #[serde(default)] max_clients: Option<u64>},
 #[serde(rename = "daemon.shutdown")]
 DaemonShutdown {shutting_down: bool},
 #[serde(rename = "model.list")]
