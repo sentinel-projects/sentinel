@@ -2536,19 +2536,16 @@ QVariantList ApplicationController::modelCapabilitySettings() const {
         return {};
     const auto resolved = modelService_->capabilities(selected.providerId, selected.modelId);
     const auto overrides = modelService_->capabilityOverrides(selected.providerId, selected.modelId);
-    auto supportName = [](CapabilitySupport value) {
-        switch (value) {
-        case CapabilitySupport::Supported: return QStringLiteral("Supported");
-        case CapabilitySupport::Unsupported: return QStringLiteral("Unsupported");
-        case CapabilitySupport::Unknown: return QStringLiteral("Unknown");
-        }
-        return QStringLiteral("Unknown");
-    };
     QVariantList rows;
-    auto addFlag = [&](const QString& id, CapabilitySupport value, CapabilitySupport overrideValue) {
+    // `resolved` is display text; `source` says whether the value was discovered or is only
+    // a provider default (#41). Runtime policy still uses the resolved value unchanged.
+    auto addFlag = [&](const QString& id, CapabilitySupport value, ModelMetadataSource source,
+                       CapabilitySupport overrideValue) {
         rows.append(QVariantMap{{QStringLiteral("id"), id},
                                 {QStringLiteral("numeric"), false},
-                                {QStringLiteral("resolved"), supportName(value)},
+                                {QStringLiteral("resolved"), capabilitySupportLabel(value, source)},
+                                {QStringLiteral("source"), metadataSourceId(source)},
+                                {QStringLiteral("verified"), !capabilityIsUnverified(source)},
                                 {QStringLiteral("override"),
                                  overrideValue == CapabilitySupport::Unknown
                                      ? QStringLiteral("automatic")
@@ -2556,14 +2553,19 @@ QVariantList ApplicationController::modelCapabilitySettings() const {
                                            ? QStringLiteral("supported")
                                            : QStringLiteral("unsupported")}});
     };
-    addFlag(QStringLiteral("streaming"), resolved.streaming, overrides.streaming);
+    const auto& source = resolved.provenance;
+    addFlag(QStringLiteral("streaming"), resolved.streaming, source.streaming,
+            overrides.streaming);
     addFlag(QStringLiteral("structuredOutput"), resolved.structuredOutput,
-            overrides.structuredOutput);
+            source.structuredOutput, overrides.structuredOutput);
     addFlag(QStringLiteral("nativeToolCalling"), resolved.nativeToolCalling,
-            overrides.nativeToolCalling);
-    addFlag(QStringLiteral("visionInput"), resolved.visionInput, overrides.visionInput);
-    addFlag(QStringLiteral("audioInput"), resolved.audioInput, overrides.audioInput);
-    addFlag(QStringLiteral("audioOutput"), resolved.audioOutput, overrides.audioOutput);
+            source.nativeToolCalling, overrides.nativeToolCalling);
+    addFlag(QStringLiteral("visionInput"), resolved.visionInput, source.visionInput,
+            overrides.visionInput);
+    addFlag(QStringLiteral("audioInput"), resolved.audioInput, source.audioInput,
+            overrides.audioInput);
+    addFlag(QStringLiteral("audioOutput"), resolved.audioOutput, source.audioOutput,
+            overrides.audioOutput);
     auto addNumber = [&](const QString& id, std::optional<int> value,
                          std::optional<int> overrideValue) {
         rows.append(QVariantMap{{QStringLiteral("id"), id},
