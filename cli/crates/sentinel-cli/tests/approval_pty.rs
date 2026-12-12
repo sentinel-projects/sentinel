@@ -331,3 +331,50 @@ fn input_typed_before_a_prompt_never_answers_it() {
         "stale input answered the second approval"
     );
 }
+
+/// `model pull` on a terminal asks first. The socket does not exist, so an accepted pull
+/// fails to connect (exit 3) while a declined one never tries (exit 130, cancelled).
+fn pull_with_answer(typed: &str) -> (Option<i32>, String) {
+    let (master, slave) = pty();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_sentinel"))
+        .args(["--socket", "/nonexistent/sentinel-pull-pty.sock"])
+        .args(["model", "pull", "llama3"])
+        .stdin(Stdio::from(slave))
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut keyboard = File::from(master);
+    std::thread::sleep(Duration::from_millis(300));
+    keyboard.write_all(typed.as_bytes()).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(8);
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break Some(status);
+        }
+        if Instant::now() > deadline {
+            child.kill().unwrap();
+            let _ = child.wait();
+            break None;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    let mut stderr = String::new();
+    std::io::Read::read_to_string(child.stderr.as_mut().unwrap(), &mut stderr).unwrap();
+    drop(keyboard);
+    (status.and_then(|s| s.code()), stderr)
+}
+
+#[test]
+fn model_pull_prompt_declined_never_connects() {
+    let (code, stderr) = pull_with_answer("n\n");
+    assert!(stderr.contains("[y/N]"), "{stderr}");
+    assert_eq!(code, Some(130), "{stderr}");
+}
+
+#[test]
+fn model_pull_prompt_accepted_proceeds_to_daemon() {
+    let (code, stderr) = pull_with_answer("y\n");
+    assert!(stderr.contains("[y/N]"), "{stderr}");
+    assert_eq!(code, Some(3), "{stderr}");
+}

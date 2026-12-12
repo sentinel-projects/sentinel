@@ -182,12 +182,44 @@ fn conversation_action(action: &str, session_id: &str, arguments: Value) -> (&'s
         json!({"action":action,"arguments":arguments,"session_id":session_id}),
     )
 }
+/// A model pull may transfer many gigabytes, so it needs explicit consent: `--yes`, or an
+/// answer on an interactive terminal. Non-interactive use without `--yes` is a usage error.
+fn confirm_pull(model: &str, yes: bool) -> Result<(), Error> {
+    if yes {
+        return Ok(());
+    }
+    if !io::stdin().is_terminal() {
+        return Err(Error::Usage(
+            "model pull downloads without a terminal prompt only with --yes.".into(),
+        ));
+    }
+    eprint!("Download Ollama model '{model}'? This may transfer several GB. [y/N] ");
+    let _ = io::stderr().flush();
+    let mut answer = String::new();
+    io::stdin()
+        .read_line(&mut answer)
+        .map_err(|e| Error::Usage(e.to_string()))?;
+    if pull_answer_accepts(&answer) {
+        Ok(())
+    } else {
+        Err(Error::Cancelled)
+    }
+}
+fn pull_answer_accepts(answer: &str) -> bool {
+    matches!(answer.trim().to_ascii_lowercase().as_str(), "y" | "yes")
+}
 #[derive(Subcommand)]
 enum ModelCommand {
     /// List discovered models; same as `sentinel models`
     List,
-    /// Download an Ollama model through the daemon
-    Pull { model: String },
+    /// Download an Ollama model through the daemon (may be several GB); asks first on a
+    /// terminal, otherwise requires --yes
+    Pull {
+        model: String,
+        /// Download without asking for confirmation
+        #[arg(long)]
+        yes: bool,
+    },
     /// Show the Ollama download state
     PullStatus,
     /// Inspect current selection
@@ -383,7 +415,7 @@ fn run(cli: Cli) -> Result<(), Error> {
             ));
         }
         Commands::Model {
-            command: ModelCommand::Pull { model },
+            command: ModelCommand::Pull { model, .. },
         } if model.trim().is_empty()
             || model.len() > 256
             || model.chars().any(char::is_control) =>
@@ -393,6 +425,13 @@ fn run(cli: Cli) -> Result<(), Error> {
             ));
         }
         _ => {}
+    }
+    if let Commands::Model {
+        command: ModelCommand::Pull { model, yes },
+    } = &command
+    {
+        // Confirm before connecting: a declined or unconfirmed pull never reaches the daemon.
+        confirm_pull(model, *yes)?;
     }
     let mut client = Client::connect(&socket, "sentinel-cli")?;
     client.set_read_timeout(Some(std::time::Duration::from_secs(10)))?;
@@ -448,10 +487,12 @@ fn run(cli: Cli) -> Result<(), Error> {
             command: ModelCommand::List,
         } => Some(("model.list", json!({}))),
         Commands::Model {
-            command: ModelCommand::Pull { model },
+            command: ModelCommand::Pull { model, .. },
         } => Some((
             "model.helper_action",
-            json!({"component":"ollamaPuller","action":"pull","value":model}),
+            // Reached only after confirm_pull(); `confirmation` carries the confirmed model ID
+            // (IPC 1.1 optional field).
+            json!({"component":"ollamaPuller","action":"pull","value":model,"confirmation":model}),
         )),
         Commands::Model {
             command: ModelCommand::PullStatus,

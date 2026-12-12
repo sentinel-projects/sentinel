@@ -334,6 +334,15 @@ fn queued_old_and_cross_client_terminals_cannot_finish_new_command() {
 }
 
 fn acknowledgement(args: &[&str], name: &str, payload: Value) -> std::process::Output {
+    acknowledged_request(args, name, payload).0
+}
+
+/// Like `acknowledgement`, also returning the payload the CLI sent for `name`.
+fn acknowledged_request(
+    args: &[&str],
+    name: &str,
+    payload: Value,
+) -> (std::process::Output, Value) {
     let root = std::path::Path::new("/tmp").join(format!(
         "s-ack-{}-{}",
         std::process::id(),
@@ -344,16 +353,33 @@ fn acknowledgement(args: &[&str], name: &str, payload: Value) -> std::process::O
     let listener = UnixListener::bind(&path).unwrap();
     let name = name.to_owned();
     let server = std::thread::spawn(move || {
-        let (mut stream, _) = listener.accept().unwrap();
+        // Bounded accept: a CLI that exits without connecting fails the test instead of hanging.
+        listener.set_nonblocking(true).unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        let mut stream = loop {
+            match listener.accept() {
+                Ok((stream, _)) => break stream,
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    assert!(std::time::Instant::now() < deadline, "CLI never connected");
+                    std::thread::sleep(std::time::Duration::from_millis(20));
+                }
+                Err(e) => panic!("{e}"),
+            }
+        };
+        stream.set_nonblocking(false).unwrap();
         stream
             .set_read_timeout(Some(std::time::Duration::from_secs(5)))
             .unwrap();
         let mut reader = BufReader::new(stream.try_clone().unwrap());
+        let mut sent = Value::Null;
         for operation in ["hello", name.as_str()] {
             let mut line = String::new();
             assert!(reader.read_line(&mut line).unwrap() > 0);
             let request: Value = serde_json::from_str(&line).unwrap();
             assert_eq!(request["name"], operation);
+            if operation != "hello" {
+                sent = request["payload"].clone();
+            }
             let response = if operation == "hello" {
                 json!({"major":1,"minor":0,"daemon_version":"fixture","capabilities":[]})
             } else {
@@ -369,16 +395,45 @@ fn acknowledgement(args: &[&str], name: &str, payload: Value) -> std::process::O
         }
         let mut extra = String::new();
         assert_eq!(reader.read_line(&mut extra).unwrap(), 0);
+        sent
     });
     let result = Command::new(env!("CARGO_BIN_EXE_sentinel"))
         .arg("--socket")
         .arg(&path)
         .args(args)
+        .stdin(Stdio::null())
         .output()
         .unwrap();
-    server.join().unwrap();
+    let sent = server.join().unwrap();
     std::fs::remove_dir_all(root).unwrap();
-    result
+    (result, sent)
+}
+
+#[test]
+fn model_pull_without_terminal_requires_yes() {
+    // stdin is not a terminal: no prompt, no daemon connection (exit 2, not 3).
+    let result = Command::new(env!("CARGO_BIN_EXE_sentinel"))
+        .args(["--socket", "/nonexistent/sentinel-pull.sock"])
+        .args(["model", "pull", "llama3"])
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&result.stderr).contains("--yes"));
+}
+
+#[test]
+fn model_pull_with_yes_sends_the_confirmed_model() {
+    let (result, sent) = acknowledged_request(
+        &["--output", "json", "model", "pull", "llama3", "--yes"],
+        "model.helper_action",
+        json!({"accepted":true}),
+    );
+    assert!(result.status.success(), "{result:?}");
+    assert_eq!(sent["component"], "ollamaPuller");
+    assert_eq!(sent["action"], "pull");
+    assert_eq!(sent["value"], "llama3");
+    assert_eq!(sent["confirmation"], "llama3");
 }
 
 #[test]
