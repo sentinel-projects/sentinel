@@ -127,6 +127,19 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
         }
         return true;
     };
+    // Submit the typed prompt with Return once sending is actually available. After a new
+    // conversation or a finished run the composer re-enables asynchronously; a Return pressed
+    // before that is ignored, which made the ASan e2e flaky (SEN-MDL-001).
+    auto submit = [&] {
+        if (!wait([&] {
+                auto* send = item("chatSendButton");
+                return send && send->isEnabled();
+            })) {
+            return false;
+        }
+        QTest::keyClick(window, Qt::Key_Return);
+        return true;
+    };
     QSignalSpy wireEvents(&transport, &desktop::DaemonClient::eventReceived);
     auto approvalRun = [&](const QJsonValue& approvalId) {
         for (const auto& event : wireEvents) {
@@ -224,7 +237,7 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
     record("connected", {{"ready", runtime.ready()}, {"send_enabled", true}});
     window->setWidth(1320);
     P606_CHECK(type("p606 streaming message"));
-    QTest::keyClick(window, Qt::Key_Return);
+    P606_CHECK(submit());
     const auto firstSession = runtime.sessionId();
     P606_CHECK(wait([&] {
         return script->entered.available() == 1 &&
@@ -248,7 +261,7 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
     P606_CHECK(wait([&] { return runtime.sessionId() != firstSession && runtime.ready(); }));
     const auto cancelSession = runtime.sessionId();
     P606_CHECK(type("p606 cancelled message"));
-    QTest::keyClick(window, Qt::Key_Return);
+    P606_CHECK(submit());
     P606_CHECK(wait([&] {
         return script->entered.available() == 1 &&
                desktopContains(window->contentItem(), "p606_delta");
@@ -267,7 +280,7 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
     P606_CHECK(vm.currentModeName() == "Agent");
     script->decisions = 0;
     P606_CHECK(type("update allowed.txt and read back its content"));
-    QTest::keyClick(window, Qt::Key_Return);
+    P606_CHECK(submit());
     P606_CHECK(
         wait([&] { return !runtime.pendingApproval().isEmpty() && item("daemonApprovalDeny"); }));
     QTest::qWait(100);
@@ -317,7 +330,7 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
     record("approval-deny", {{"mutation", false}, {"focus_restored", true}});
     script->decisions = 0;
     P606_CHECK(type("update allowed.txt and read back its content again"));
-    QTest::keyClick(window, Qt::Key_Return);
+    P606_CHECK(submit());
     P606_CHECK(
         wait([&] { return !runtime.pendingApproval().isEmpty() && item("daemonApprovalDeny"); }));
     QTest::qWait(100);
