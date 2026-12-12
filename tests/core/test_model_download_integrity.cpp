@@ -16,6 +16,7 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QtEndian>
 #include <QtTest>
@@ -80,6 +81,17 @@ class ModelDownloadIntegrityTest final : public QObject {
     Q_OBJECT
 
 private slots:
+    // HOME/XDG_* do not isolate QStandardPaths on Windows or macOS; test mode gives every
+    // platform a private location that init() empties, so no case sees a previous one's models.
+    void initTestCase() {
+        QStandardPaths::setTestModeEnabled(true);
+        QCoreApplication::setOrganizationName(QStringLiteral("SentinelModelIntegrityTests"));
+    }
+
+    void cleanupTestCase() {
+        QStandardPaths::setTestModeEnabled(false);
+    }
+
     void init() {
         home_ = std::make_unique<QTemporaryDir>();
         QVERIFY(home_->isValid());
@@ -87,6 +99,10 @@ private slots:
         qputenv("XDG_DATA_HOME", home_->filePath(QStringLiteral("data")).toUtf8());
         qputenv("XDG_CONFIG_HOME", home_->filePath(QStringLiteral("config")).toUtf8());
         qputenv("XDG_CACHE_HOME", home_->filePath(QStringLiteral("cache")).toUtf8());
+        for (const auto location :
+             {QStandardPaths::AppDataLocation, QStandardPaths::AppConfigLocation,
+              QStandardPaths::CacheLocation})
+            QDir(QStandardPaths::writableLocation(location)).removeRecursively();
     }
 
     void missingHashIsRejectedAndNothingIsRegistered() {
