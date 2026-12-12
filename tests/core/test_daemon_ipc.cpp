@@ -10,6 +10,8 @@
 #include "sentinel/core/runtime/RealToolExecutor.h"
 #include "sentinel/core/security/StaticSandboxPolicy.h"
 #include "service/DaemonIpcServer.h"
+#include "service/ShutdownMarker.h"
+#include <QElapsedTimer>
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
@@ -229,6 +231,53 @@ private slots:
         const auto rejected = request(client, "daemon.status");
         QCOMPARE(rejected.value("payload").toObject().value("code").toString(),
                  QStringLiteral("daemon-shutting-down"));
+    }
+
+    void shutdownDeadlineEscalatesForNonCooperativeRuntime() {
+        // #54: a runtime that never acknowledges shutdown must not block it indefinitely.
+#ifndef Q_OS_UNIX
+        QSKIP("Daemon IPC peer authentication requires SO_PEERCRED (Unix-only); "
+              "Windows named-pipe transport is not implemented (see PD-DWIN-01).");
+#endif
+        QSemaphore entered, release;
+        Harness h(test::DeterministicChatReply::Final, true, nullptr, false,
+                  std::make_unique<ShutdownGatePlanner>(entered, release));
+        auto cleanup = qScopeGuard([&] { release.release(); });
+        QVERIFY(h.server->startServer(h.path));
+        auto* runtime = h.controller->agentRuntime();
+        const auto session = runtime->createSession();
+        QVERIFY(runtime->start(session, QStringLiteral("task")));
+        QVERIFY(entered.tryAcquire(1, 1000));
+        h.server->setShutdownDeadline(std::chrono::milliseconds(300));
+        QSignalSpy drained(h.server.get(), &daemon::DaemonIpcServer::shutdownDrained);
+        QSignalSpy exceeded(h.server.get(),
+                            &daemon::DaemonIpcServer::shutdownDeadlineExceeded);
+        QElapsedTimer clock;
+        clock.start();
+        h.server->requestShutdown();
+        QTRY_COMPARE_WITH_TIMEOUT(exceeded.size(), 1, 5000);
+        QVERIFY2(clock.elapsed() >= 300, "deadline fired early");
+        QVERIFY(exceeded.first().first().toString().contains(QStringLiteral("runtime")));
+        QCOMPARE(drained.size(), 0);
+        QTest::qWait(100);
+        QCOMPARE(exceeded.size(), 1);
+    }
+
+    void shutdownMarkerReportsUncleanStopOnce() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto path = dir.filePath(QStringLiteral("daemon-shutdown.pending"));
+        daemon::ShutdownMarker first(path);
+        QVERIFY(first.takePreviousUncleanStop().isEmpty());
+        QVERIFY(first.arm());
+        // Next start without a clean drain: reported once, then cleared.
+        daemon::ShutdownMarker next(path);
+        QVERIFY(next.takePreviousUncleanStop().contains(QStringLiteral("shutdown-started")));
+        QVERIFY(next.takePreviousUncleanStop().isEmpty());
+        // Clean drain removes the marker.
+        QVERIFY(next.arm());
+        next.clear();
+        QVERIFY(daemon::ShutdownMarker(path).takePreviousUncleanStop().isEmpty());
     }
 
     void initTestCase() {

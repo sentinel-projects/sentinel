@@ -11,6 +11,8 @@
 #include "sentinel/core/platform/DpapiEncryptedSettingsStore.h"
 
 #include <QCoreApplication>
+#include <cstdio>
+#include <cstdlib>
 #include <QDebug>
 #include <QFileInfo>
 #include <QStandardPaths>
@@ -19,13 +21,28 @@ namespace sentinel::daemon {
 
 DaemonService::DaemonService(QObject* parent) : QObject(parent) {
     connect(&m_ipcServer, &DaemonIpcServer::shutdownStarted, this, [this] {
+        // Written before waiting; only a clean drain removes it (see ShutdownMarker).
+        if (!m_shutdownMarker.arm())
+            qWarning().noquote() << "Could not write shutdown marker" << m_shutdownMarker.path();
         m_healthTimer.stop();
         if (m_localModelRuntime) {
             m_localModelRuntime->beginShutdown();
         }
     });
-    connect(&m_ipcServer, &DaemonIpcServer::shutdownDrained, this,
-            [] { QCoreApplication::quit(); });
+    connect(&m_ipcServer, &DaemonIpcServer::shutdownDrained, this, [this] {
+        m_shutdownMarker.clear();
+        QCoreApplication::quit();
+    });
+    connect(&m_ipcServer, &DaemonIpcServer::shutdownDeadlineExceeded, this,
+            [](const QString& pendingWork) {
+                // Escalation: a non-cooperative worker would also block destructors, so leave
+                // the marker in place and terminate without unwinding. Persistent stores are
+                // SQLite/atomic files; the next start reports the unclean stop.
+                qCritical().noquote() << "Forcing daemon exit after shutdown deadline:"
+                                      << pendingWork;
+                std::fflush(nullptr);
+                std::_Exit(EXIT_FAILURE);
+            });
     connect(&m_healthTimer, &QTimer::timeout, this, &DaemonService::performHealthCheck);
 }
 
@@ -59,6 +76,12 @@ bool DaemonService::initialize(const QString& socketPath) {
     if (!m_pathProvider.isPortable()) {
         m_pathProvider.setProfileDirectory(
             QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+    }
+    m_shutdownMarker.setPath(QFileInfo(m_pathProvider.settingsFilePath()).absolutePath() +
+                             QStringLiteral("/daemon-shutdown.pending"));
+    if (const auto previous = m_shutdownMarker.takePreviousUncleanStop(); !previous.isEmpty()) {
+        qWarning().noquote() << "Previous daemon stop was not clean (" << previous
+                             << "); stores will be validated by their own recovery paths.";
     }
 
     m_settings = std::make_unique<sentinel::core::AppSettings>(

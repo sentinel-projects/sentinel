@@ -502,9 +502,24 @@ void DaemonIpcServer::requestShutdown() {
         (void)m_controller->tryShutdownRuntime();
     }
     m_shutdownDrain.setInterval(25);
+    m_shutdownClock.start();
     connect(&m_shutdownDrain, &QTimer::timeout, this, [this] {
         const bool runtimeStopped = !m_controller || m_controller->tryShutdownRuntime();
-        if (!runtimeStopped || (m_titleWorker && !m_titleWorker->wait(0))) {
+        const bool titleRunning = m_titleWorker && !m_titleWorker->wait(0);
+        if (!runtimeStopped || titleRunning) {
+            if (m_shutdownClock.elapsed() < m_shutdownDeadline.count()) {
+                return;
+            }
+            QStringList pending;
+            if (!runtimeStopped)
+                pending << QStringLiteral("runtime did not stop");
+            if (titleRunning)
+                pending << QStringLiteral("title worker still running");
+            const auto summary = pending.join(QStringLiteral(", "));
+            qCritical().noquote() << "Daemon shutdown deadline of" << m_shutdownDeadline.count()
+                                  << "ms exceeded:" << summary;
+            m_shutdownDrain.stop();
+            emit shutdownDeadlineExceeded(summary);
             return;
         }
         if (m_titleWorker) {

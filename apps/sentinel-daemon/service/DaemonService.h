@@ -6,6 +6,7 @@
 #define SENTINEL_DAEMON_DAEMONSERVICE_H
 
 #include "DaemonIpcServer.h"
+#include "ShutdownMarker.h"
 #include "LocalModelRuntime.h"
 
 #include "sentinel/core/app/AppSettings.h"
@@ -48,6 +49,7 @@ private:
     // the daemon has no unintended startup dependency on monitoring.
     std::unique_ptr<sentinel::core::ResourceMonitor> m_resourceMonitor;
     QTimer m_healthTimer;
+    ShutdownMarker m_shutdownMarker;
 };
 
 } // namespace sentinel::daemon
