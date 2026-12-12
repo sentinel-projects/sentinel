@@ -221,6 +221,7 @@ target_compile_definitions(test_skill_extension_runtime PRIVATE
     TEST_SKILL_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/skills")
 add_sentinel_core_test(test_model_registry core/test_model_registry.cpp)
 add_sentinel_core_test(test_ollama_runtime core/test_ollama_runtime.cpp)
+add_sentinel_core_test(test_model_download_integrity core/test_model_download_integrity.cpp)
 add_sentinel_core_test(test_local_inference core/test_local_inference.cpp)
 add_sentinel_core_test(test_voice core/test_voice.cpp)
 add_sentinel_core_test(test_null_tool_executor core/test_null_tool_executor.cpp)

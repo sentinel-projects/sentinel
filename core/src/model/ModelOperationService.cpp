@@ -649,6 +649,16 @@ void ModelOperationService::beginDownload(const ModelOperationRecord& record) {
                safeErrorText(ModelOperationError::UnsupportedAction));
         return;
     }
+    // Fail closed: an artifact whose source published no SHA-256 or size cannot be
+    // verified, so it is never downloaded or registered as if it were (#22).
+    static const QRegularExpression sha256Pattern(QStringLiteral("^[a-fA-F0-9]{64}$"));
+    if (!sha256Pattern.match(record.artifactHash).hasMatch() || !record.expectedBytes ||
+        *record.expectedBytes <= 0) {
+        finish(ModelOperationState::Failed, ModelOperationError::IntegrityFailure,
+               QStringLiteral("The source did not publish a SHA-256 checksum and size for this "
+                              "artifact, so it cannot be verified and was not downloaded."));
+        return;
+    }
     if (record.kind == ModelOperationKind::DownloadAndRegister &&
         huggingFaceSource_.isDownloaded(artifact)) {
         bool storageFailure = false;
@@ -782,8 +792,8 @@ void ModelOperationService::issueDownloadRequest(const QUrl& url, const QString&
             return;
         }
         const bool validHeader = artifact.artifactFilename.endsWith(".gguf", Qt::CaseInsensitive) ? validGgufHeader(downloadPrefix_) : downloadedBytes_ > 0;
-        const bool sizeMatches = !artifact.sizeBytes || downloadedBytes_ == *artifact.sizeBytes;
-        const bool hashMatches = artifact.artifactHash.isEmpty() ||
+        const bool sizeMatches = artifact.sizeBytes && downloadedBytes_ == *artifact.sizeBytes;
+        const bool hashMatches = !artifact.artifactHash.isEmpty() &&
             QString::fromLatin1(downloadHash_->result().toHex())
                 .compare(artifact.artifactHash, Qt::CaseInsensitive) == 0;
         if (!validHeader || !sizeMatches || !hashMatches || !downloadFile_->commit()) {
