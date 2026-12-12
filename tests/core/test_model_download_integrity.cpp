@@ -45,7 +45,7 @@ ModelLibraryEntry artifactEntry() {
 
 // Places an artifact and its provenance sidecar where a previous download would have.
 QString placeArtifact(ModelOperationService& operations, const ModelLibraryEntry& entry,
-                      const QString& sidecarHash) {
+                      const QString& sidecarHash, std::optional<bool> verified = std::nullopt) {
     const auto destination = operations.huggingFaceSource()->destinationPath(entry);
     if (destination.isEmpty() || !QDir().mkpath(QFileInfo(destination).absolutePath()))
         return {};
@@ -54,11 +54,12 @@ QString placeArtifact(ModelOperationService& operations, const ModelLibraryEntry
     file.close();
     QFile sidecar(destination + QStringLiteral(".source.json"));
     if (!sidecar.open(QIODevice::WriteOnly)) return {};
-    sidecar.write(QJsonDocument(QJsonObject{
-        {QStringLiteral("repositoryId"), entry.repositoryId},
-        {QStringLiteral("filename"), entry.artifactFilename},
-        {QStringLiteral("revision"), entry.revision},
-        {QStringLiteral("sha256"), sidecarHash}}).toJson(QJsonDocument::Compact));
+    QJsonObject provenance{{QStringLiteral("repositoryId"), entry.repositoryId},
+                           {QStringLiteral("filename"), entry.artifactFilename},
+                           {QStringLiteral("revision"), entry.revision},
+                           {QStringLiteral("sha256"), sidecarHash}};
+    if (verified) provenance.insert(QStringLiteral("verified"), *verified);
+    sidecar.write(QJsonDocument(provenance).toJson(QJsonDocument::Compact));
     return destination;
 }
 
@@ -141,6 +142,40 @@ private slots:
             operations.start(ModelLibraryAction::DownloadAndRegister, entry));
         QCOMPARE(record.state, ModelOperationState::Succeeded);
         QCOMPARE(registeredLocalFiles(library), 1);
+    }
+
+    // The user may explicitly accept an unverified download (#22 decision). A file kept from
+    // such a confirmed download is recognised and registered only with that consent.
+    void confirmedUnverifiedDownloadIsAccepted() {
+        ModelService models;
+        ModelLibraryService library(models);
+        ModelOperationService operations(models, library);
+        auto entry = artifactEntry(); // no published SHA-256 or size
+        QVERIFY(!placeArtifact(operations, entry, QString{}, false).isEmpty());
+        QVERIFY(operations.huggingFaceSource()->isDownloaded(entry));
+
+        const auto refused = operations.operation(
+            operations.start(ModelLibraryAction::DownloadAndRegister, entry));
+        QCOMPARE(refused.error, ModelOperationError::IntegrityFailure);
+        QCOMPARE(registeredLocalFiles(library), 0);
+
+        const auto confirmed = operations.operation(
+            operations.start(ModelLibraryAction::DownloadAndRegister, entry, true));
+        QCOMPARE(confirmed.state, ModelOperationState::Succeeded);
+        QCOMPARE(registeredLocalFiles(library), 1);
+    }
+
+    // Consent is scoped to downloads and never makes a verified sidecar match a different
+    // checksum.
+    void consentDoesNotBypassChecksumMismatch() {
+        ModelService models;
+        ModelLibraryService library(models);
+        ModelOperationService operations(models, library);
+        auto entry = artifactEntry();
+        entry.artifactHash = QString(64, QLatin1Char('b'));
+        entry.sizeBytes = 32;
+        QVERIFY(!placeArtifact(operations, entry, QString(64, QLatin1Char('c')), true).isEmpty());
+        QVERIFY(!operations.huggingFaceSource()->isDownloaded(entry));
     }
 
 private:

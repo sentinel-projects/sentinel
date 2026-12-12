@@ -358,7 +358,7 @@ QUrl ModelOperationService::endpointFor(const QString& providerId) const {
 }
 
 QString ModelOperationService::start(ModelLibraryAction action,
-                                     const ModelLibraryEntry& entry) {
+                                     const ModelLibraryEntry& entry, bool allowUnverified) {
     ModelOperationRecord record;
     record.libraryId = entry.id;
     record.providerId = entry.provider.id;
@@ -372,6 +372,9 @@ QString ModelOperationService::start(ModelLibraryAction action,
     record.artifactHash = entry.artifactHash;
     record.artifactEtag = entry.artifactEtag;
     record.expectedBytes = entry.sizeBytes;
+    record.allowUnverified = allowUnverified &&
+        (action == ModelLibraryAction::Download ||
+         action == ModelLibraryAction::DownloadAndRegister);
     if (action == ModelLibraryAction::Pull) record.kind = ModelOperationKind::Pull;
     else if (action == ModelLibraryAction::Remove)
         record.kind = entry.source.id == QLatin1String("hugging-face")
@@ -649,16 +652,19 @@ void ModelOperationService::beginDownload(const ModelOperationRecord& record) {
                safeErrorText(ModelOperationError::UnsupportedAction));
         return;
     }
-    // Fail closed: an artifact whose source published no SHA-256 or size cannot be
-    // verified, so it is never downloaded or registered as if it were (#22).
-    static const QRegularExpression sha256Pattern(QStringLiteral("^[a-fA-F0-9]{64}$"));
-    if (!sha256Pattern.match(record.artifactHash).hasMatch() || !record.expectedBytes ||
-        *record.expectedBytes <= 0) {
+    // An artifact whose source published no SHA-256 or size cannot be verified. It is never
+    // downloaded or registered as if it were (#22): it fails closed unless the user explicitly
+    // accepted an unverified download, and then it is recorded as unverified.
+    const bool verifiable =
+        HuggingFaceModelSource::verifiableArtifact(record.artifactHash, record.expectedBytes);
+    if (!verifiable && !record.allowUnverified) {
         finish(ModelOperationState::Failed, ModelOperationError::IntegrityFailure,
                QStringLiteral("The source did not publish a SHA-256 checksum and size for this "
-                              "artifact, so it cannot be verified and was not downloaded."));
+                              "artifact, so it cannot be verified and was not downloaded. "
+                              "Confirm an unverified download to continue."));
         return;
     }
+    if (!verifiable) artifact.artifactHash.clear();
     if (record.kind == ModelOperationKind::DownloadAndRegister &&
         huggingFaceSource_.isDownloaded(artifact)) {
         bool storageFailure = false;
@@ -709,12 +715,13 @@ void ModelOperationService::beginDownload(const ModelOperationRecord& record) {
     downloadStorageFailed_ = false;
     downloadRedirects_ = 0;
     cancelRequested_ = pullSucceeded_ = false;
-    issueDownloadRequest(url, record.id, destination, artifact);
+    issueDownloadRequest(url, record.id, destination, artifact, verifiable);
 }
 
 void ModelOperationService::issueDownloadRequest(const QUrl& url, const QString& id,
                                                  const QString& destination,
-                                                 const ModelLibraryEntry& artifact) {
+                                                 const ModelLibraryEntry& artifact,
+                                                 bool verifiable) {
     if (NetworkPolicyService::instance().check(url) != NetworkDecision::Allowed) {
         finish(ModelOperationState::Failed, ModelOperationError::Offline,
                safeErrorText(ModelOperationError::Offline));
@@ -745,7 +752,8 @@ void ModelOperationService::issueDownloadRequest(const QUrl& url, const QString&
         current.progress = qBound(0.0, double(received) / total, 1.0);
         update(current);
     });
-    connect(activeReply_, &QNetworkReply::finished, this, [this, id, destination, artifact]() {
+    connect(activeReply_, &QNetworkReply::finished, this,
+            [this, id, destination, artifact, verifiable]() {
         if (activeId_ != id || !activeReply_) return;
         auto* reply = activeReply_;
         activeReply_ = nullptr;
@@ -757,7 +765,7 @@ void ModelOperationService::issueDownloadRequest(const QUrl& url, const QString&
             if (!cancelRequested_ && ++downloadRedirects_ <= 5 && target.isValid() &&
                 target.scheme() == QLatin1String("https") && !target.host().isEmpty() &&
                 target.userInfo().isEmpty()) {
-                issueDownloadRequest(target, id, destination, artifact);
+                issueDownloadRequest(target, id, destination, artifact, verifiable);
                 return;
             }
             downloadFile_->cancelWriting();
@@ -792,10 +800,13 @@ void ModelOperationService::issueDownloadRequest(const QUrl& url, const QString&
             return;
         }
         const bool validHeader = artifact.artifactFilename.endsWith(".gguf", Qt::CaseInsensitive) ? validGgufHeader(downloadPrefix_) : downloadedBytes_ > 0;
-        const bool sizeMatches = artifact.sizeBytes && downloadedBytes_ == *artifact.sizeBytes;
-        const bool hashMatches = !artifact.artifactHash.isEmpty() &&
+        // A verifiable artifact must match both published values. A user-confirmed unverified
+        // one is still held to a published size when there is one; it has no checksum.
+        const bool sizeMatches = artifact.sizeBytes
+            ? downloadedBytes_ == *artifact.sizeBytes : !verifiable;
+        const bool hashMatches = !verifiable ||
             QString::fromLatin1(downloadHash_->result().toHex())
-                .compare(artifact.artifactHash, Qt::CaseInsensitive) == 0;
+                    .compare(artifact.artifactHash, Qt::CaseInsensitive) == 0;
         if (!validHeader || !sizeMatches || !hashMatches || !downloadFile_->commit()) {
             downloadFile_.reset();
             downloadHash_.reset();
@@ -813,6 +824,7 @@ void ModelOperationService::issueDownloadRequest(const QUrl& url, const QString&
             {QStringLiteral("filename"), artifact.artifactFilename},
             {QStringLiteral("revision"), artifact.revision},
             {QStringLiteral("sha256"), artifact.artifactHash},
+            {QStringLiteral("verified"), verifiable},
             {QStringLiteral("etag"), artifact.artifactEtag}}).toJson(QJsonDocument::Compact);
         if (!sidecar.open(QIODevice::WriteOnly) ||
             sidecar.write(sidecarPayload) != sidecarPayload.size() || !sidecar.commit()) {

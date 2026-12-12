@@ -57,6 +57,9 @@ struct ModelOperationRecord {
     QString artifactHash;
     QString artifactEtag;
     std::optional<qint64> expectedBytes;
+    // The user explicitly accepted downloading an artifact whose source published no
+    // SHA-256 or size (#22). Never set implicitly.
+    bool allowUnverified = false;
     std::optional<double> progress;
     std::optional<qint64> bytesTransferred;
     std::optional<qint64> bytesTotal;
@@ -79,7 +82,9 @@ public:
     ModelStorageSnapshot storageSnapshot() const;
     bool setHuggingFaceStorageRoot(const QString& path);
     void setHuggingFaceTokenProvider(std::function<QString()> provider);
-    QString start(ModelLibraryAction action, const ModelLibraryEntry& entry);
+    // allowUnverified: the user confirmed downloading an artifact that cannot be verified.
+    QString start(ModelLibraryAction action, const ModelLibraryEntry& entry,
+                  bool allowUnverified = false);
     QString pullOllama(const QString& modelId);
     QString importGguf(const QString& filePath, const QString& runtimeModelId = {});
     QString refresh(const QString& providerId);
@@ -103,7 +108,8 @@ private:
     void beginNetwork(const ModelOperationRecord& record);
     void beginDownload(const ModelOperationRecord& record);
     void issueDownloadRequest(const QUrl& url, const QString& id,
-                              const QString& destination, const ModelLibraryEntry& artifact);
+                              const QString& destination, const ModelLibraryEntry& artifact,
+                              bool verifiable);
     void consumeDownloadData(const QByteArray& data);
     void processPullLines(bool finalChunk);
     void finish(ModelOperationState state, ModelOperationError error, const QString& status);
