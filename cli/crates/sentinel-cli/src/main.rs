@@ -413,13 +413,10 @@ fn run(cli: Cli) -> Result<(), Error> {
         }
     }
     if let Commands::AgentHistory { session_id, run } = &command {
-        let attached = client.request("terminal.attach", json!({"session_id":session_id}))?;
-        if attached["session_id"].as_str() != Some(session_id.as_str()) {
-            return Err(Error::Protocol("attached session identity mismatch".into()));
-        }
+        // session_id scopes the runs (and any --run detail) to this conversation.
         let history = client.request(
             "agent.history",
-            json!({"run_id":run.as_deref().unwrap_or_default(),"before_time":"","before_id":""}),
+            json!({"run_id":run.as_deref().unwrap_or_default(),"before_time":"","before_id":"","session_id":session_id}),
         )?;
         emit(history, output, "agent.history");
         return Ok(());
@@ -635,17 +632,28 @@ fn run(cli: Cli) -> Result<(), Error> {
     }
     // One long-lived stdin reader for approval prompts; stale lines are discarded whenever a
     // new prompt is shown, so input typed for an expired approval never answers a later one.
-    let mut input: Option<std::sync::mpsc::Receiver<io::Result<String>>> = None;
-    let mut pending: Option<Value> = None;
+    // Each line is stamped with the prompt generation current when read_line returned, and
+    // only lines stamped with the open prompt's generation can answer it. This also rejects a
+    // line already read (or blocked on the full channel) before the prompt appeared.
+    let prompt_generation = Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let mut input: Option<std::sync::mpsc::Receiver<(u64, io::Result<String>)>> = None;
+    let mut pending: Option<(Value, u64)> = None;
+    let mut cancel_sent = false;
     loop {
-        let event = if let Some(approval) = pending.clone() {
+        let event = if let Some((approval, generation)) = pending.clone() {
             if interrupted.load(Ordering::SeqCst) {
-                // Ctrl+C already requested run.cancel; wait for the terminal event.
+                // The Ctrl+C handler cancels over a second connection, which can be refused at
+                // daemon capacity; also cancel on this connection, then await the terminal event.
+                if !cancel_sent {
+                    cancel_sent = true;
+                    let _ = client.request("run.cancel", json!({"run_id":run_id}));
+                }
                 pending = None;
                 continue;
             }
             let answer = match input.as_ref().map(|rx| rx.try_recv()) {
-                Some(Ok(line)) => Some(line.map_err(|e| Error::Protocol(e.to_string()))?),
+                Some(Ok((stamp, _))) if stamp != generation => continue,
+                Some(Ok((_, line))) => Some(line.map_err(|e| Error::Protocol(e.to_string()))?),
                 Some(Err(std::sync::mpsc::TryRecvError::Disconnected)) => Some(String::new()),
                 Some(Err(std::sync::mpsc::TryRecvError::Empty)) | None => None,
             };
@@ -689,24 +697,29 @@ fn run(cli: Cli) -> Result<(), Error> {
                 event.payload["tool"], event.payload["resources"]
             );
             if io::stdin().is_terminal() {
+                let stamps = prompt_generation.clone();
                 let rx = input.get_or_insert_with(|| {
-                    let (sender, receiver) = std::sync::mpsc::sync_channel(4);
+                    // Unbounded, so the reader never blocks in send(): lines are read and stamped
+                    // as soon as they are typed, not when a later prompt drains the channel.
+                    let (sender, receiver) = std::sync::mpsc::channel();
                     std::thread::spawn(move || {
                         loop {
                             let mut line = String::new();
                             let result = io::stdin().read_line(&mut line);
+                            let stamp = stamps.load(Ordering::SeqCst);
                             let eof = matches!(result, Ok(0) | Err(_));
-                            if sender.send(result.map(|_| line)).is_err() || eof {
+                            if sender.send((stamp, result.map(|_| line))).is_err() || eof {
                                 break;
                             }
                         }
                     });
                     receiver
                 });
+                let generation = prompt_generation.fetch_add(1, Ordering::SeqCst) + 1;
                 while rx.try_recv().is_ok() {}
                 eprint!("Allow? [y/N] ");
                 let _ = io::stderr().flush();
-                pending = Some(event.payload.clone());
+                pending = Some((event.payload.clone(), generation));
             } else {
                 // Non-interactive input denies by default, as before.
                 client.request("approval.respond",json!({"run_id":event.payload["run_id"],"approval_id":event.payload["approval_id"],"allow":false}))?;

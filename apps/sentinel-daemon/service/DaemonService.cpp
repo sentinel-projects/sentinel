@@ -30,7 +30,9 @@ DaemonService::DaemonService(QObject* parent) : QObject(parent) {
         }
     });
     connect(&m_ipcServer, &DaemonIpcServer::shutdownDrained, this, [this] {
-        m_shutdownMarker.clear();
+        // The marker is removed at the end of ~DaemonService, so a hang or crash while
+        // tearing down stores after the drain is still reported at the next start.
+        m_drainedCleanly = true;
         QCoreApplication::quit();
     });
     connect(&m_ipcServer, &DaemonIpcServer::shutdownDeadlineExceeded, this,
@@ -62,6 +64,9 @@ DaemonService::~DaemonService() {
     m_controller.reset();
     m_settings.reset();
     m_ipcServer.stopServer();
+    if (m_drainedCleanly) {
+        m_shutdownMarker.clear();
+    }
 }
 
 bool DaemonService::initialize(const QString& socketPath) {

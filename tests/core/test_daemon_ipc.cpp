@@ -312,6 +312,71 @@ private slots:
         QVERIFY(ok.bytes.endsWith('\n'));
     }
 
+    void conversationActionsDoNotSwitchActiveConversation() {
+        // Review fix: rename/pin/archive apply to arguments[0] without switching the shared
+        // controller (a connected Desktop would otherwise see another conversation).
+#ifndef Q_OS_UNIX
+        QSKIP("Daemon IPC peer authentication requires SO_PEERCRED (Unix-only); "
+              "Windows named-pipe transport is not implemented (see PD-DWIN-01).");
+#endif
+        Harness h;
+        QVERIFY(h.server->startServer(h.path));
+        QLocalSocket client;
+        hello(client, h.path);
+        const auto other = request(client, "session.create", {{"title", "Other"}})["payload"]
+                               .toObject()["session_id"]
+                               .toString();
+        QVERIFY(!other.isEmpty());
+        // session.create switches the controller; create a second one to be the active one.
+        request(client, "session.create", {{"title", "Active"}});
+        const auto active = h.controller->activeConversationId();
+        QVERIFY(!active.isEmpty() && active != other);
+        for (const auto& action : {"pinConversation", "archiveConversation",
+                                   "unarchiveConversation", "unpinConversation"}) {
+            const auto reply = request(client, "desktop.action",
+                                       {{"action", action},
+                                        {"arguments", QJsonArray{other}},
+                                        {"session_id", other}});
+            QCOMPARE(reply["type"].toString(), QStringLiteral("response"));
+            QCOMPARE(h.controller->activeConversationId(), active);
+        }
+        const auto renamed = request(client, "desktop.action",
+                                     {{"action", "renameConversation"},
+                                      {"arguments", QJsonArray{other, "Renamed"}},
+                                      {"session_id", ""}});
+        QCOMPARE(renamed["type"].toString(), QStringLiteral("response"));
+        QCOMPARE(h.controller->activeConversationId(), active);
+        const auto missing = request(client, "desktop.action",
+                                     {{"action", "pinConversation"},
+                                      {"arguments", QJsonArray{"no-such-conversation"}},
+                                      {"session_id", ""}});
+        QCOMPARE(missing["payload"].toObject()["code"].toString(),
+                 QStringLiteral("unknown-session"));
+    }
+
+    void agentHistoryCanBeScopedToOneSession() {
+        // Review fix: with session_id, runs and run detail from other sessions are excluded.
+#ifndef Q_OS_UNIX
+        QSKIP("Daemon IPC peer authentication requires SO_PEERCRED (Unix-only); "
+              "Windows named-pipe transport is not implemented (see PD-DWIN-01).");
+#endif
+        Harness h;
+        QVERIFY(h.server->startServer(h.path));
+        QLocalSocket client;
+        hello(client, h.path);
+        const QJsonObject base{{"run_id", ""}, {"before_time", ""}, {"before_id", ""}};
+        auto scoped = base;
+        scoped.insert("session_id", "session-without-runs");
+        const auto empty = request(client, "agent.history", scoped);
+        QCOMPARE(empty["type"].toString(), QStringLiteral("response"));
+        QVERIFY(empty["payload"].toObject()["history"].toObject()["runs"].toArray().isEmpty());
+        scoped.insert("run_id", "run-from-elsewhere");
+        QCOMPARE(request(client, "agent.history", scoped)["payload"].toObject()["code"].toString(),
+                 QStringLiteral("unknown-run"));
+        QCOMPARE(request(client, "agent.history", base)["type"].toString(),
+                 QStringLiteral("response"));
+    }
+
     void shutdownMarkerReportsUncleanStopOnce() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());

@@ -5664,6 +5664,9 @@
     },
     "model.helper_action": {
       "confirmation": "string"
+    },
+    "agent.history": {
+      "session_id": "string"
     }
   }
 }

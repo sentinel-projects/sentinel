@@ -633,6 +633,7 @@ void DaemonIpcServer::handleNewConnection() {
                 envelope("error", {}, "ProtocolError",
                          {{"code", "capacity-exceeded"}, {"limit", protocol::max_clients}});
             connect(socket, &QLocalSocket::disconnected, socket, &QObject::deleteLater);
+            socket->setReadBufferSize(1); // nothing from a rejected peer is read
             socket->write(QJsonDocument(rejected).toJson(QJsonDocument::Compact) + '\n');
             socket->disconnectFromServer();
             // Bound the graceful close for a peer that never reads.
@@ -844,10 +845,27 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
         core::AgentInspectorService history(m_controller->agentRunStore());
         const auto before =
             QDateTime::fromString(payload.value("before_time").toString(), Qt::ISODateWithMs);
-        const auto runs =
-            before.isValid() ? history.runsBefore(before, payload.value("before_id").toString(), 26)
-                             : history.recentRuns(26);
+        // Optional session scope (IPC 1.1 additive): only that conversation's runs, and no
+        // run detail from another conversation.
+        const auto scope = payload.value("session_id").toString();
+        const int fetch = scope.isEmpty() ? 26 : 256;
+        auto runs = before.isValid()
+                        ? history.runsBefore(before, payload.value("before_id").toString(), fetch)
+                        : history.recentRuns(fetch);
+        if (!scope.isEmpty()) {
+            QList<core::StoredAgentRun> scoped;
+            for (const auto& run : runs) {
+                if (run.sessionId == scope && scoped.size() < 26)
+                    scoped.append(run);
+            }
+            runs = scoped;
+        }
         const auto detail = history.detail(payload.value("run_id").toString());
+        if (!scope.isEmpty() && !payload.value("run_id").toString().isEmpty() &&
+            detail.run.sessionId != scope) {
+            error(socket, id, "unknown-run");
+            return;
+        }
         using namespace core::agent_wire;
         QJsonObject result{{"runs", encodeList(runs)},
                            {"run", encode(detail.run)},
@@ -1324,8 +1342,16 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
             return;
         }
         const bool global = desktop_contract::globalAction(action);
-        const bool deleting = action == "requestPermanentDeleteConversation";
-        const auto deleteTarget = deleting ? arguments.at(0).toString() : QString{};
+        // Conversation actions carry their target in arguments[0] and the controller applies
+        // them by id; they must not switch the shared controller's active conversation, which
+        // would change what a concurrently connected Desktop sees.
+        static const QSet<QString> targeted{"requestPermanentDeleteConversation",
+                                            "renameConversation", "archiveConversation",
+                                            "unarchiveConversation", "pinConversation",
+                                            "unpinConversation"};
+        const bool deleting = targeted.contains(action);
+        const auto deleteTarget = deleting && !arguments.isEmpty() ? arguments.at(0).toString()
+                                                                   : QString{};
         if (deleting && session(deleteTarget).isEmpty()) {
             error(socket, id, "unknown-session");
             return;

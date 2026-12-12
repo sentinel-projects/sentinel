@@ -119,5 +119,6 @@ private:
     quint64 m_epoch = 0;
     bool m_manualDisconnect = false;
     bool m_everConnected = false;
+    bool m_capacityRejected = false;
 };
 } // namespace sentinel::desktop

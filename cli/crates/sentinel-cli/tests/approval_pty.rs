@@ -188,3 +188,146 @@ fn typed_answer_is_sent_and_run_completes() {
     assert_eq!(allow, Some(true), "{stderr}");
     assert_eq!(code, Some(0), "{stderr}");
 }
+
+/// Two approvals; input typed after the first answer but before the second prompt must not
+/// answer the second one (review finding: stale line already read by the reader thread).
+#[test]
+fn input_typed_before_a_prompt_never_answers_it() {
+    let root = std::env::temp_dir().join(format!("sentinel-approval-stale-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    let path = root.join("daemon.sock");
+    let listener = UnixListener::bind(&path).unwrap();
+    let (answers_tx, answers_rx) = mpsc::channel::<Vec<(String, bool)>>();
+    let server = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut reader = BufReader::new(stream.try_clone().unwrap());
+        let next = |reader: &mut BufReader<_>| -> Option<Value> {
+            let mut line = String::new();
+            match reader.read_line(&mut line) {
+                Ok(0) | Err(_) => None,
+                Ok(_) => serde_json::from_str(&line).ok(),
+            }
+        };
+        for _ in 0..3 {
+            let request = next(&mut reader).unwrap();
+            let payload = match request["name"].as_str().unwrap() {
+                "hello" => json!({"major":1,"minor":1,"daemon_version":"test","capabilities":[]}),
+                "session.create" => {
+                    json!({"session_id":"session","type":"conversation","created_at":"test"})
+                }
+                "agent.start" => json!({"run_id":"run","session_id":"session"}),
+                other => panic!("unexpected command {other}"),
+            };
+            writeln!(
+                stream,
+                "{}",
+                envelope(
+                    "response",
+                    &request["id"],
+                    request["name"].as_str().unwrap(),
+                    payload
+                )
+            )
+            .unwrap();
+        }
+        let approval = |id: &str| {
+            envelope(
+                "event",
+                &json!(""),
+                "approval.requested",
+                json!({"run_id":"run","session_id":"session","approval_id":id,"tool":"file.write","detail":"","risk":2,"resources":["x"]}),
+            )
+        };
+        let mut answers = Vec::new();
+        writeln!(stream, "{}", approval("first")).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        if let Some(request) = next(&mut reader) {
+            answers.push((
+                request["payload"]["approval_id"]
+                    .as_str()
+                    .unwrap()
+                    .to_owned(),
+                request["payload"]["allow"].as_bool().unwrap(),
+            ));
+            writeln!(
+                stream,
+                "{}",
+                envelope(
+                    "response",
+                    &request["id"],
+                    "approval.respond",
+                    json!({"accepted":true})
+                )
+            )
+            .unwrap();
+        }
+        // The test types a stale "y" during this gap, before the second prompt exists.
+        std::thread::sleep(Duration::from_millis(900));
+        writeln!(stream, "{}", approval("second")).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_millis(1500)))
+            .unwrap();
+        if let Some(request) = next(&mut reader) {
+            answers.push((
+                request["payload"]["approval_id"]
+                    .as_str()
+                    .unwrap()
+                    .to_owned(),
+                request["payload"]["allow"].as_bool().unwrap(),
+            ));
+            writeln!(
+                stream,
+                "{}",
+                envelope(
+                    "response",
+                    &request["id"],
+                    "approval.respond",
+                    json!({"accepted":true})
+                )
+            )
+            .unwrap();
+        }
+        writeln!(stream, "{}", envelope("event", &json!(""), "run.failed",
+            json!({"run_id":"run","session_id":"session","text":"","detail":"approval expired","state":"failed"}))).unwrap();
+        answers_tx.send(answers).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(10)))
+            .unwrap();
+        let _ = next(&mut reader);
+    });
+    let (master, slave) = pty();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_sentinel"))
+        .arg("--socket")
+        .arg(&path)
+        .args(["agent", "write a file"])
+        .stdin(Stdio::from(slave))
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut keyboard = File::from(master);
+    std::thread::sleep(Duration::from_millis(400));
+    keyboard.write_all(b"n\n").unwrap(); // answers "first"
+    std::thread::sleep(Duration::from_millis(300));
+    // A burst of stale lines typed before "second" is shown; with a bounded reader channel
+    // the last ones were read only after the prompt appeared and answered it.
+    keyboard.write_all(b"y\ny\ny\ny\ny\ny\n").unwrap();
+    let answers = answers_rx.recv_timeout(Duration::from_secs(10)).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(8);
+    while child.try_wait().unwrap().is_none() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    drop(keyboard);
+    let _ = server.join();
+    let _ = std::fs::remove_dir_all(root);
+    assert_eq!(
+        answers,
+        vec![("first".to_owned(), false)],
+        "stale input answered the second approval"
+    );
+}

@@ -117,7 +117,7 @@ VoiceAction {action: String},
 #[serde(rename = "voice.audio")]
 VoiceAudio {pcm: String, r#final: bool, speech: bool},
 #[serde(rename = "agent.history")]
-AgentHistory {run_id: String, before_time: String, before_id: String},
+AgentHistory {run_id: String, before_time: String, before_id: String, #[serde(default)] session_id: Option<String>},
 #[serde(rename = "backup.transfer")]
 BackupTransfer {action: String, value: serde_json::Value},
 }

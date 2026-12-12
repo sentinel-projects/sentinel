@@ -50,6 +50,7 @@ private:
     std::unique_ptr<sentinel::core::ResourceMonitor> m_resourceMonitor;
     QTimer m_healthTimer;
     ShutdownMarker m_shutdownMarker;
+    bool m_drainedCleanly = false;
 };
 
 } // namespace sentinel::daemon

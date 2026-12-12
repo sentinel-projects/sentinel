@@ -89,10 +89,10 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
     // Sanitizer builds with software rendering run several times slower; scale waits so the
     // fixed budget measures readiness, not build speed. Normal builds keep 5 s.
 #if defined(__SANITIZE_ADDRESS__)
-    constexpr int waitMs = 20000;
+    constexpr int waitMs = 30000;
 #elif defined(__has_feature)
 #if __has_feature(address_sanitizer)
-    constexpr int waitMs = 20000;
+    constexpr int waitMs = 30000;
 #else
     constexpr int waitMs = 5000;
 #endif
