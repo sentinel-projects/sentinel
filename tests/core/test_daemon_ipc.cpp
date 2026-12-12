@@ -7,14 +7,17 @@
 #include "sentinel/core/app/ApplicationControllerBuilder.h"
 #include "sentinel/core/memory/InMemorySettingsStore.h"
 #include "sentinel/core/memory/InMemoryStore.h"
+#include "sentinel/core/model/ModelOperationService.h"
 #include "sentinel/core/runtime/RealToolExecutor.h"
 #include "sentinel/core/security/StaticSandboxPolicy.h"
 #include "service/DaemonIpcServer.h"
 #include "service/IpcContract.generated.h"
 #include "service/ShutdownMarker.h"
 #include <QElapsedTimer>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -406,6 +409,109 @@ private slots:
             if (QDir(path).exists())
                 QVERIFY(QDir(path).removeRecursively());
         }
+    }
+    // #22 decision: a Hugging Face artifact without a published SHA-256/size is shown as
+    // unverified and downloaded only with the exact per-entry confirmation.
+    void unverifiedDownloadNeedsExactConfirmation() {
+#ifndef Q_OS_UNIX
+        QSKIP("Daemon IPC peer authentication requires SO_PEERCRED (Unix-only).");
+#endif
+        // Seed the real Hugging Face source through its metadata cache: one GGUF whose
+        // sibling entry carries no LFS checksum or size.
+        const auto cache = QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation))
+                               .filePath("model-library-huggingface.json");
+        QVERIFY(QDir().mkpath(QFileInfo(cache).absolutePath()));
+        const auto cleanup = qScopeGuard([&] { QFile::remove(cache); });
+        {
+            QFile seed(cache);
+            QVERIFY(seed.open(QIODevice::WriteOnly));
+            seed.write(QJsonDocument(QJsonObject{
+                {"query", ""},
+                {"fetchedAt", QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)},
+                {"models", QJsonArray{QJsonObject{
+                    {"id", "test/unverified"},
+                    {"sha", QString(40, QLatin1Char('1'))},
+                    {"pipeline_tag", "text-generation"},
+                    {"siblings", QJsonArray{QJsonObject{{"rfilename", "model-Q4_K_M.gguf"}}}}}}}})
+                           .toJson(QJsonDocument::Compact));
+        }
+        Harness h;
+        core::ModelLibraryEntry entry;
+        entry.source.id = "hugging-face";
+        entry.repositoryId = "test/unverified";
+        entry.artifactFilename = "model-Q4_K_M.gguf";
+        entry.revision = QString(40, QLatin1Char('1'));
+        // A file kept from an earlier confirmed unverified download; registering it needs
+        // consent again and never touches the network.
+        auto* operations = h.controller->modelOperations();
+        const auto destination = operations->huggingFaceSource()->destinationPath(entry);
+        QVERIFY(!destination.isEmpty());
+        QVERIFY(QDir().mkpath(QFileInfo(destination).absolutePath()));
+        const auto removeArtifact =
+            qScopeGuard([&] { QDir(QFileInfo(destination).absolutePath()).removeRecursively(); });
+        QByteArray gguf("GGUF");
+        gguf.resize(32, '\0');
+        gguf[4] = 3;
+        gguf[8] = 1;
+        QFile file(destination);
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write(gguf) == gguf.size());
+        file.close();
+        QFile sidecar(destination + ".source.json");
+        QVERIFY(sidecar.open(QIODevice::WriteOnly));
+        sidecar.write(QJsonDocument(QJsonObject{{"repositoryId", entry.repositoryId},
+                                                {"filename", entry.artifactFilename},
+                                                {"revision", entry.revision},
+                                                {"sha256", ""},
+                                                {"verified", false}})
+                          .toJson(QJsonDocument::Compact));
+        sidecar.close();
+
+        QVERIFY(h.server->startServer(h.path));
+        QLocalSocket socket;
+        hello(socket, h.path);
+        QJsonObject row;
+        QTRY_VERIFY_WITH_TIMEOUT(
+            ([&] {
+                const auto models = request(socket, "model.helper_state",
+                                            {{"component", "ggufLibraryFetcher"}, {"offset", 0}})
+                                        .value("payload").toObject()
+                                        .value("properties").toObject()
+                                        .value("models").toArray();
+                for (const auto& value : models)
+                    if (value.toObject().value("repositoryId") == entry.repositoryId)
+                        row = value.toObject();
+                return !row.isEmpty();
+            })(),
+            5000);
+        QCOMPARE(row.value("verified"), QJsonValue(false));
+        const auto rowId = row.value("id").toString();
+        QVERIFY(!rowId.isEmpty());
+
+        auto lastOperation = [&] {
+            const auto all = operations->operations();
+            return all.isEmpty() ? core::ModelOperationRecord{} : all.last();
+        };
+        auto download = [&](const QJsonValue& confirmation) {
+            QJsonObject payload{{"component", "ggufLibraryFetcher"},
+                                {"action", "download"},
+                                {"value", rowId}};
+            if (!confirmation.isUndefined()) payload.insert("confirmation", confirmation);
+            return request(socket, "model.helper_action", payload);
+        };
+        QCOMPARE(download(QJsonValue::Undefined).value("type").toString(), QString("response"));
+        QCOMPARE(lastOperation().error, core::ModelOperationError::IntegrityFailure);
+        QCOMPARE(download("UNVERIFIED:another-entry").value("type").toString(),
+                 QString("response"));
+        QCOMPARE(lastOperation().error, core::ModelOperationError::IntegrityFailure);
+        QCOMPARE(download(42).value("payload").toObject().value("code").toString(),
+                 QString("invalid-payload"));
+        QCOMPARE(download("UNVERIFIED:" + rowId).value("type").toString(),
+                 QString("response"));
+        QCOMPARE(lastOperation().state, core::ModelOperationState::Succeeded);
+        // The registration is persisted; drop it so later cases see an unchanged library.
+        for (const auto& registered : h.controller->modelLibrary()->entries())
+            if (registered.source.id == QLatin1String("local-file"))
+                QVERIFY(h.controller->modelLibrary()->removeLocalGgufRegistration(registered.id));
     }
     void modelPagesFreezeSnapshotAndDoNotRebuildCatalog() {
         // WIN-02: Requires Unix peer-credential authentication. See PD-DWIN-01.

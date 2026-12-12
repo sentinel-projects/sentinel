@@ -203,6 +203,9 @@ void DaemonModelHelpers::rebuildModelRows() {
                                      gguf && chatCompatible},
                 {"gguf", gguf},
                 {"artifactDownloadable", artifact && core::ModelLibraryService::availableActions(entry).contains(core::ModelLibraryAction::Download)},
+                // false: the source published no SHA-256/size; downloading needs explicit consent.
+                {"verified", entry.artifactFilename.isEmpty() ||
+                                 core::HuggingFaceModelSource::verifiableArtifact(entry)},
                 {"context", repository.metadata.value("config").toObject().value("max_position_embeddings").isDouble()
                     ? QString::number(repository.metadata.value("config").toObject().value("max_position_embeddings").toInteger())
                     : repository.metadata.value("gguf").toObject().value("context_length").isDouble()
@@ -241,7 +244,8 @@ void DaemonModelHelpers::rebuildModelRows() {
 }
 
 bool DaemonModelHelpers::action(const QString& component, const QString& action,
-                                const QString& value, const QString& endpoint) {
+                                const QString& value, const QString& endpoint,
+                                const QString& confirmation) {
     if (component == "ggufLibraryFetcher" && controller_) {
         modelRowsAge_.invalidate();
         ++modelRowsGeneration_;
@@ -307,7 +311,8 @@ bool DaemonModelHelpers::action(const QString& component, const QString& action,
                     continue;
                 if (action == "download" || action == "downloadFile")
                     activeOperation_ =
-                        operations->start(action == "download" && entry.format == "GGUF" && entry.shardGroup.isEmpty() ? core::ModelLibraryAction::DownloadAndRegister : core::ModelLibraryAction::Download, entry);
+                        operations->start(action == "download" && entry.format == "GGUF" && entry.shardGroup.isEmpty() ? core::ModelLibraryAction::DownloadAndRegister : core::ModelLibraryAction::Download, entry,
+                                          confirmation == QStringLiteral("UNVERIFIED:") + entry.id);
                 else if (!entry.localFile.isEmpty()) {
                     controller_->setSelectedRuntimeProvider("llama-cpp-server");
                     controller_->setSelectedLocalModel(

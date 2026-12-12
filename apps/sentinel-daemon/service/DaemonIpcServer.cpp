@@ -972,9 +972,16 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
         if (settingsSelection && m_settings) {
             m_settings->clearStorageWriteError();
         }
+        const auto confirmation = payload.value("confirmation");
+        if (!confirmation.isUndefined() &&
+            (!confirmation.isString() || confirmation.toString().size() > 1024)) {
+            error(socket, id, "invalid-payload");
+            return;
+        }
         const auto accepted = m_modelHelpers->action(
             component, payload.value("action").toString(), payload.value("value").toString(),
-            m_settings ? m_settings->ollamaEndpoint() : m_controller->ollamaEndpoint());
+            m_settings ? m_settings->ollamaEndpoint() : m_controller->ollamaEndpoint(),
+            confirmation.toString());
         if (accepted && component == "ggufLibraryFetcher" && payload.value("action") == "select" &&
             m_settings) {
             if (!m_settings->storageErrorCode().isEmpty()) {

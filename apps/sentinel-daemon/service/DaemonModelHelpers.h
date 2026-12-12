@@ -15,8 +15,10 @@ public:
     explicit DaemonModelHelpers(core::ApplicationController* controller, QObject* parent = nullptr);
     ~DaemonModelHelpers() override;
     QJsonObject state(const QString& component) const;
+    // confirmation: optional client consent (model.helper_action, IPC 1.1). A Hugging Face
+    // download of an unverifiable artifact needs exactly "UNVERIFIED:<entry id>" (#22).
     bool action(const QString& component, const QString& action, const QString& value,
-                const QString& endpoint);
+                const QString& endpoint, const QString& confirmation = {});
     OllamaModelPuller puller;
 
 private:

@@ -76,7 +76,7 @@ the daemon credential boundary; secrets are excluded from Desktop settings proje
 Settings mutation submission returns Pending and a request UUID until daemon reply;
 submission is not represented as completed success. `model.helper_state/action`
 projects daemon-owned model acquisition helpers without Desktop network clients.
-`model.helper_action` accepts an optional `confirmation` string (IPC 1.1, additive). Clients such as the Rust `sentinel model pull` and ro-Control send the confirmed model identifier there after an explicit user approval; the daemon does **not** enforce it: confirmation remains the client's responsibility, and the daemon ignores the field when absent.
+`model.helper_action` accepts an optional `confirmation` string (IPC 1.1, additive). Clients such as the Rust `sentinel model pull` and ro-Control send the confirmed model identifier there after an explicit user approval; the daemon does **not** enforce it: confirmation remains the client's responsibility, and the daemon ignores the field when absent. One exception is enforced: a `ggufLibraryFetcher` `download`/`downloadFile` of a Hugging Face artifact whose source published no SHA-256 or size (catalog row `verified: false`) is refused with an integrity failure unless `confirmation` is exactly `UNVERIFIED:<row id>`, the user's explicit consent to an unverified download. A non-string `confirmation` is `invalid-payload`.
 
 The current v1 bounded-history response can reject oversized transcripts rather than
 truncate them silently. Historical event replay and transcript pagination are outside
