@@ -158,10 +158,56 @@ private slots:
         entry.sizeBytes = 32;
         const auto path = placeArtifact(operations, entry, entry.artifactHash);
         QVERIFY(!path.isEmpty());
-        const auto record =
-            operations.operation(operations.start(ModelLibraryAction::DownloadAndRegister, entry));
-        QCOMPARE(record.state, ModelOperationState::Succeeded);
+        // The file is re-hashed in the background before it is registered.
+        const auto id = operations.start(ModelLibraryAction::DownloadAndRegister, entry);
+        QTRY_COMPARE(operations.operation(id).state, ModelOperationState::Succeeded);
         QCOMPARE(registeredLocalFiles(library), 1);
+    }
+
+    // The sidecar only records that the file once matched. Bytes changed afterwards (same
+    // size, so the size check passes) must not be registered.
+    void tamperedDownloadedFileIsNotRegistered() {
+        ModelService models;
+        ModelLibraryService library(models);
+        ModelOperationService operations(models, library);
+        auto entry = artifactEntry();
+        entry.artifactHash = QString::fromLatin1(
+            QCryptographicHash::hash(ggufBytes(), QCryptographicHash::Sha256).toHex());
+        entry.sizeBytes = 32;
+        const auto path = placeArtifact(operations, entry, entry.artifactHash);
+        QVERIFY(!path.isEmpty());
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadWrite));
+        QVERIFY(file.seek(31));
+        QCOMPARE(file.write("X"), 1);
+        file.close();
+        QVERIFY(operations.huggingFaceSource()->isDownloaded(entry));
+        const auto id = operations.start(ModelLibraryAction::DownloadAndRegister, entry);
+        QTRY_VERIFY(operations.operation(id).state != ModelOperationState::Running &&
+                    operations.operation(id).state != ModelOperationState::Queued);
+        QCOMPARE(operations.operation(id).state, ModelOperationState::Failed);
+        QCOMPARE(operations.operation(id).error, ModelOperationError::IntegrityFailure);
+        QCOMPARE(registeredLocalFiles(library), 0);
+    }
+
+    void verificationCanBeCancelled() {
+        ModelService models;
+        ModelLibraryService library(models);
+        ModelOperationService operations(models, library);
+        auto entry = artifactEntry();
+        entry.artifactHash = QString::fromLatin1(
+            QCryptographicHash::hash(ggufBytes(), QCryptographicHash::Sha256).toHex());
+        entry.sizeBytes = 32;
+        QVERIFY(!placeArtifact(operations, entry, entry.artifactHash).isEmpty());
+        const auto id = operations.start(ModelLibraryAction::DownloadAndRegister, entry);
+        QCOMPARE(operations.operation(id).state, ModelOperationState::Running);
+        QVERIFY(operations.cancel(id));
+        QTRY_COMPARE(operations.operation(id).state, ModelOperationState::Cancelled);
+        QCOMPARE(registeredLocalFiles(library), 0);
+        std::atomic_bool cancelled{true};
+        QVERIFY(ModelOperationService::sha256OfFile(
+                    operations.huggingFaceSource()->existingPath(entry), cancelled)
+                    .isEmpty());
     }
 
     // The user may explicitly accept an unverified download (#22 decision). A file kept from
