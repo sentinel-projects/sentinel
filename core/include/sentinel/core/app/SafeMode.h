@@ -12,8 +12,12 @@ namespace sentinel::core {
 // agent tools run under the read-only sandbox profile.
 class SafeMode final {
 public:
-    static bool enabled() { return flag().load(std::memory_order_acquire); }
-    static void setEnabled(bool enabled) { flag().store(enabled, std::memory_order_release); }
+    static bool enabled() {
+        return flag().load(std::memory_order_acquire);
+    }
+    static void setEnabled(bool enabled) {
+        flag().store(enabled, std::memory_order_release);
+    }
 
 private:
     static std::atomic_bool& flag() {
