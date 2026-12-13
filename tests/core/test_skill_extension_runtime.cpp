@@ -1,19 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "sentinel/core/skill/SkillService.h"
+#include "sentinel/core/agent/AgentRuntime.h"
+#include "sentinel/core/agent/ContextEngine.h"
+#include "sentinel/core/agent/NullAgentRuntime.h"
+#include "sentinel/core/app/SafeMode.h"
 #include "sentinel/core/extension/ExtensionService.h"
+#include "sentinel/core/network/NetworkPolicyService.h"
 #include "sentinel/core/plugin/PluginManager.h"
 #include "sentinel/core/runtime/InMemoryToolRegistry.h"
-#include "sentinel/core/agent/ContextEngine.h"
-#include "sentinel/core/network/NetworkPolicyService.h"
+#include "sentinel/core/runtime/RealToolExecutor.h"
+#include "sentinel/core/security/PathGuard.h"
 #include "sentinel/core/security/PermissionService.h"
 #include "sentinel/core/security/SQLitePermissionGrantStore.h"
-#include "sentinel/core/security/PathGuard.h"
+#include "sentinel/core/security/StaticApprovalPolicy.h"
+#include "sentinel/core/security/StaticSandboxPolicy.h"
+#include "sentinel/core/skill/SkillService.h"
+#include <QDir>
 #include <QFile>
+#include <QSqlDatabase>
+#include <QSqlQuery>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QUuid>
-#include <QSqlDatabase>
-#include <QSqlQuery>
 #include <QtTest>
 using namespace sentinel::core;
 class SkillExtensionRuntimeTest final: public QObject {
@@ -162,6 +169,37 @@ private slots:
         QStandardPaths::setTestModeEnabled(true);
         QCoreApplication::setApplicationName("sentinel-skill-certification-"+QUuid::createUuid().toString(QUuid::WithoutBraces));
         preferencePath=QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)+"/skill_preferences.json";
+    }
+    // #73: safe mode starts without extensions, even when the profile has skills installed.
+    void safeModeDiscoversNoExtensions() {
+        const auto skillsDir =
+            QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/skills";
+        QVERIFY(QDir().mkpath(skillsDir));
+        for (const auto& name : QDir(QString::fromUtf8(TEST_SKILL_FIXTURE_DIR)).entryList({"*.md"}))
+            QVERIFY(QFile::copy(QString::fromUtf8(TEST_SKILL_FIXTURE_DIR) + "/" + name,
+                                skillsDir + "/" + name) ||
+                    QFile::exists(skillsDir + "/" + name));
+        class NoPlanner final : public IAgentStepPlanner {
+        public:
+            AgentStepDecision nextStep(const QString&,
+                                       const QList<AgentStepRecord>&) const override {
+                return {};
+            }
+        } planner;
+        RealToolExecutor executor;
+        StaticApprovalPolicy approval;
+        StaticSandboxPolicy sandbox;
+        auto skillCount = [&] {
+            AgentRuntime runtime(std::make_unique<NullAgentRuntime>(), planner, executor, approval,
+                                 sandbox);
+            return runtime.skillService().skills().size();
+        };
+        QVERIFY(skillCount() >= 2);
+        SafeMode::setEnabled(true);
+        const auto safeCount = skillCount();
+        SafeMode::setEnabled(false);
+        QCOMPARE(safeCount, 0);
+        QDir(skillsDir).removeRecursively();
     }
     void discoveryScopeAndPersistence() {
         const QString root=QString::fromUtf8(TEST_SKILL_FIXTURE_DIR);

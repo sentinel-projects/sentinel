@@ -7,6 +7,7 @@
 #include "sentinel/core/agent/IAgentRunStore.h"
 #include "sentinel/core/agent/LlmAgentRuntime.h"
 #include "sentinel/core/agent/ObservationPolicy.h"
+#include "sentinel/core/app/SafeMode.h"
 #include "sentinel/core/chat/IChatHistoryStore.h"
 #include "sentinel/core/interfaces/IMemoryStore.h"
 #include "sentinel/core/mcp/McpToolProvider.h"
@@ -155,7 +156,8 @@ AgentRuntime::AgentRuntime(std::unique_ptr<IAgentRuntime> metadata, IAgentStepPl
         setMcpService(nativeExecutor->mcpService());
     pluginManager_.setToolRegistry(&toolRegistry_);
     pluginManager_.setExternalDirectoryGate(&externalDirectoryGate_);
-    if (dynamic_cast<RealToolExecutor*>(&executor_)) {
+    // Safe mode (#73) starts without any extension: no plugin or skill is discovered.
+    if (dynamic_cast<RealToolExecutor*>(&executor_) && !SafeMode::enabled()) {
         pluginManager_.discoverPlugins({});
         pluginManager_.startAll();
         skillService_.discoverSkills(

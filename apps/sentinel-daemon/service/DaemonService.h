@@ -15,6 +15,7 @@
 #include "sentinel/core/resource/ResourceMonitor.h"
 
 #include <QObject>
+#include <QTemporaryDir>
 #include <QTimer>
 #include <memory>
 
@@ -40,6 +41,7 @@ private slots:
 
 private:
     void startResourceTelemetryIfEnabled();
+    std::unique_ptr<QTemporaryDir> m_safeModeProfile;
     sentinel::core::StandardPathProvider m_pathProvider;
     std::unique_ptr<sentinel::core::AppSettings> m_settings;
     std::unique_ptr<sentinel::core::ApplicationController> m_controller;

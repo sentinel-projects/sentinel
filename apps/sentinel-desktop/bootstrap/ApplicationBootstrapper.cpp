@@ -89,8 +89,16 @@ QString discoverDaemonBinary() {
 
 } // namespace
 
+QString ApplicationBootstrapper::daemonEndpoint() const {
+    const auto requested = m_parser.value(QStringLiteral("daemon-socket"));
+    if (!requested.isEmpty())
+        return requested;
+    // Safe mode talks only to its own daemon, never to an already running normal one.
+    return m_safeMode ? DaemonClient::safeModeSocketPath() : DaemonClient::defaultSocketPath();
+}
+
 void ApplicationBootstrapper::ensureBackgroundDaemon() {
-    if (m_safeMode || m_daemonProcess) {
+    if (m_daemonProcess) {
         qInfo().noquote() << "Background daemon launch already attempted or disabled.";
         return;
     }
@@ -104,9 +112,11 @@ void ApplicationBootstrapper::ensureBackgroundDaemon() {
     m_daemonProcess = std::make_unique<QProcess>(this);
     QStringList arguments;
     const auto endpoint = m_parser.value(QStringLiteral("daemon-socket"));
-    if (!endpoint.isEmpty()) {
-        arguments << QStringLiteral("--socket") << endpoint;
+    if (!endpoint.isEmpty() || m_safeMode) {
+        arguments << QStringLiteral("--socket") << daemonEndpoint();
     }
+    if (m_safeMode)
+        arguments << QStringLiteral("--safe-mode");
 #ifdef Q_OS_MACOS
     // The helper lives in Contents/Helpers, so Qt's bundle-relative plugin
     // search does not find Contents/PlugIns on its own.
@@ -158,8 +168,10 @@ ApplicationBootstrapper::ApplicationBootstrapper(int argc, char* argv[], QObject
 
     QCommandLineOption safeModeOption(
         {QStringLiteral("safe-mode")},
-        QCoreApplication::translate("main",
-                                    "Start with all extensions disabled and factory defaults."));
+        QCoreApplication::translate(
+            "main", "Start a separate recovery session: factory defaults in a temporary "
+                    "profile, no plugins, MCP servers or skills, and read-only agent tools. "
+                    "Your normal profile is not changed."));
     m_parser.addOption(safeModeOption);
 
     m_parser.addOption(QCommandLineOption(
@@ -179,6 +191,10 @@ ApplicationBootstrapper::ApplicationBootstrapper(int argc, char* argv[], QObject
         if (m_parser.isSet(QStringLiteral("preferences-directory"))) {
             m_pathProvider.setProfileDirectory(
                 m_parser.value(QStringLiteral("preferences-directory")));
+        } else if (m_safeMode) {
+            m_safeModePreferences = std::make_unique<QTemporaryDir>();
+            if (m_safeModePreferences->isValid())
+                m_pathProvider.setProfileDirectory(m_safeModePreferences->path());
         }
     }
 }
@@ -201,7 +217,7 @@ void ApplicationBootstrapper::initializePlatformIntegrations() {
     sentinel::desktop::initializePlatformIntegrations(m_pathProvider.crashDumpDirectoryPath());
 
     if (m_safeMode) {
-        qInfo().noquote() << "Safe mode enabled: using factory defaults.";
+        qInfo().noquote() << "Safe mode enabled: separate safe-mode daemon, temporary profile.";
     }
 
     configureDefaultUiFont();
@@ -209,11 +225,7 @@ void ApplicationBootstrapper::initializePlatformIntegrations() {
 
 bool ApplicationBootstrapper::setupQmlEngine(QApplication& app) {
     app.setQuitOnLastWindowClosed(false);
-    m_daemonClient =
-        std::make_unique<DaemonClient>(m_parser.value(QStringLiteral("daemon-socket")).isEmpty()
-                                           ? DaemonClient::defaultSocketPath()
-                                           : m_parser.value(QStringLiteral("daemon-socket")),
-                                       10000, 1000, this);
+    m_daemonClient = std::make_unique<DaemonClient>(daemonEndpoint(), 10000, 1000, this);
     m_runtimeClient = std::make_unique<DesktopRuntimeClient>(*m_daemonClient, this);
     auto desktopStore = std::make_unique<DesktopSettingsStore>(*m_runtimeClient,
         m_pathProvider.settingsFilePath() + QStringLiteral(".desktop"));

@@ -11,11 +11,14 @@
 #include "sentinel/core/agent/NullAgentRuntime.h"
 #include "sentinel/core/app/ApplicationControllerBuilder.h"
 #include "sentinel/core/app/OnboardingService.h"
+#include "sentinel/core/app/SafeMode.h"
 #include "sentinel/core/mcp/McpToolProvider.h"
 #include "sentinel/core/memory/InMemorySettingsStore.h"
 #include "sentinel/core/memory/InMemoryStore.h"
+#include "sentinel/core/memory/JsonSettingsStore.h"
 #include "sentinel/core/memory/SQLiteMemoryStore.h"
 #include "sentinel/core/model/ModelLibrary.h"
+#include "sentinel/core/platform/StandardPathProvider.h"
 #include "sentinel/core/security/StaticSandboxPolicy.h"
 #include "sentinel/desktop/DaemonClient.h"
 #include "sentinel/desktop/DesktopBackupHelper.h"
@@ -25,6 +28,7 @@
 #include "sentinel/desktop/DesktopSettingsStore.h"
 #include "sentinel/desktop/QuickPanelController.h"
 #include "service/DaemonIpcServer.h"
+#include "service/DaemonService.h"
 #ifndef Q_MOC_RUN
 #include "../support/ScriptedProviderTransport.h"
 #endif
@@ -2348,6 +2352,55 @@ private slots:
         QTRY_VERIFY(!adapter.pendingApproval().value("approval_id").toString().isEmpty());
         QVERIFY(panel.cancel());
         QTRY_VERIFY(!bridge.agentLoopActive());
+    }
+    // #73: a safe-mode daemon starts from factory defaults in a temporary profile, on its own
+    // endpoint, and never reads or writes the normal profile.
+    void safeModeDaemonIgnoresAndPreservesNormalProfile() {
+        QStandardPaths::setTestModeEnabled(true);
+        const auto previousName = QCoreApplication::applicationName();
+        QCoreApplication::setApplicationName(
+            QStringLiteral("sentinel-safe-mode-") +
+            QUuid::createUuid().toString(QUuid::WithoutBraces).left(8));
+        auto restore = qScopeGuard([&] {
+            sentinel::core::SafeMode::setEnabled(false);
+            QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+                .removeRecursively();
+            QCoreApplication::setApplicationName(previousName);
+            QStandardPaths::setTestModeEnabled(false);
+        });
+        sentinel::core::StandardPathProvider normal;
+        normal.setProfileDirectory(
+            QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+        {
+            sentinel::core::AppSettings settings(
+                std::make_unique<sentinel::core::JsonSettingsStore>(normal.settingsFilePath()));
+            settings.setResponseProfileInstructions(QStringLiteral("normal profile value"));
+        }
+        QFile normalFile(normal.settingsFilePath());
+        QVERIFY(normalFile.open(QIODevice::ReadOnly));
+        const auto normalBytes = normalFile.readAll();
+        normalFile.close();
+        QVERIFY(normalBytes.contains("normal profile value"));
+        QVERIFY(DaemonClient::safeModeSocketPath() != DaemonClient::defaultSocketPath());
+
+        sentinel::core::SafeMode::setEnabled(true);
+        QTemporaryDir directory{shortSocketDirTemplate("sm")};
+        const auto path = directory.filePath("safe.sock");
+        {
+            sentinel::daemon::DaemonService service;
+            QVERIFY(service.initialize(path));
+            DaemonClient client(path, 5000, 10);
+            QTRY_VERIFY(client.daemonReachable());
+            sentinel::desktop::DesktopRuntimeClient runtime(client);
+            QTRY_VERIFY(runtime.ready());
+            QCOMPARE(runtime.settingsValue("responseProfileInstructions", {}), QString());
+            runtime.setSetting("responseProfileInstructions", "safe mode value");
+            QTRY_COMPARE(runtime.settingsValue("responseProfileInstructions", {}),
+                         QString("safe mode value"));
+            service.requestShutdown();
+        }
+        QVERIFY(normalFile.open(QIODevice::ReadOnly));
+        QCOMPARE(normalFile.readAll(), normalBytes);
     }
     void backupTransferIntegrityAndIsolation() {
         QTemporaryDir directory{shortSocketDirTemplate("sd")};

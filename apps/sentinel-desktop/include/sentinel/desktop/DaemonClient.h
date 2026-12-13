@@ -58,6 +58,8 @@ public:
                  QObject* parent = nullptr);
     ~DaemonClient() override;
     static QString defaultSocketPath();
+    // Endpoint of the safe-mode daemon (#73): never the normal daemon's endpoint.
+    static QString safeModeSocketPath();
     bool daemonReachable() const;
     QString statusSummary() const {
         return m_statusSummary;

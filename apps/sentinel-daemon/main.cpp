@@ -5,6 +5,7 @@
 #include "service/DaemonService.h"
 
 #include "sentinel/core/app/AppMetadata.h"
+#include "sentinel/core/app/SafeMode.h"
 #include "sentinel/core/app/StorageMigration.h"
 
 #include <QCommandLineParser>
@@ -47,10 +48,21 @@ int main(int argc, char* argv[]) {
         {"portable", "Store state beside the daemon executable (disposable profiles)."});
     parser.addOption({"socket", "Owner-only local socket path.", "path"});
     parser.addOption({"profile-name", "Isolated QStandardPaths identity for testing.", "name"});
+    parser.addOption(
+        {"safe-mode",
+         "Recovery mode: factory defaults in a temporary profile, no plugins, MCP "
+         "servers or skills, read-only agent tools. The normal profile is untouched."});
     parser.process(app);
+    if (parser.isSet("safe-mode")) {
+        sentinel::core::SafeMode::setEnabled(true);
+        // A separate identity keeps every QStandardPaths location away from the normal profile.
+        if (!parser.isSet("profile-name"))
+            QCoreApplication::setApplicationName(QCoreApplication::applicationName() +
+                                                 QStringLiteral(" Safe Mode"));
+    }
     if (parser.isSet("profile-name")) {
         QCoreApplication::setApplicationName(parser.value("profile-name"));
-    } else {
+    } else if (!parser.isSet("safe-mode")) {
         // The daemon inherits its storage roots from the renamed display name;
         // move data written under the pre-rename daemon identity first.
         sentinel::core::StorageMigration::migrateLegacyApplicationStorage(
