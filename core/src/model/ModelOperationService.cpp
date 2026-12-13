@@ -19,11 +19,12 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QRegularExpression>
+#include <QStandardPaths>
 #include <QStorageInfo>
 #include <QTimer>
-#include <QStandardPaths>
-#include <QRegularExpression>
 #include <QUuid>
+#include <QtConcurrent/QtConcurrentRun>
 
 #include <algorithm>
 
@@ -329,6 +330,7 @@ void ModelOperationService::setOllamaEndpoint(const QString& endpoint) {
         ollamaEndpoint_ = parsed.toString();
         ollamaRuntimeStatus_ = {};
         ollamaRuntimeStatus_.runtimeId = QStringLiteral("ollama");
+        ollamaRuntimeStatus_.ownership = RuntimeOwnership::External; // Sentinel never starts Ollama
         library_.setRuntimeStatus(ollamaRuntimeStatus_);
         emit catalogChanged(QStringLiteral("ollama"));
         if (!activeId_.isEmpty() && records_.value(activeId_).providerId == QLatin1String("ollama") &&
@@ -548,6 +550,10 @@ bool ModelOperationService::cancel(const QString& operationId) {
         update(record);
         return true;
     }
+    if (record.cancellable && operationId == activeId_ && hashCancel_) {
+        *hashCancel_ = true;
+        return true;
+    }
     if (!record.cancellable || operationId != activeId_ || !activeReply_ || pullSucceeded_)
         return false;
     cancelRequested_ = true;
@@ -615,6 +621,84 @@ void ModelOperationService::startNext() {
     else beginNetwork(record);
 }
 
+ModelOperationService::~ModelOperationService() {
+    if (hashCancel_)
+        *hashCancel_ = true;
+    if (hashWatcher_) {
+        hashWatcher_->disconnect(this);
+        hashWatcher_->waitForFinished();
+    }
+}
+
+QString ModelOperationService::sha256OfFile(const QString& path, const std::atomic_bool& cancel) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    QByteArray buffer(1 << 20, Qt::Uninitialized);
+    while (!file.atEnd()) {
+        if (cancel.load())
+            return {};
+        const auto read = file.read(buffer.data(), buffer.size());
+        if (read < 0)
+            return {};
+        hash.addData(QByteArrayView(buffer.constData(), read));
+    }
+    return QString::fromLatin1(hash.result().toHex());
+}
+
+void ModelOperationService::registerExistingAfterVerification(const ModelOperationRecord& record,
+                                                              const ModelLibraryEntry& artifact,
+                                                              const QString& path) {
+    auto running = records_.value(record.id);
+    running.statusText = QStringLiteral("Verifying the downloaded file.");
+    update(running);
+    hashCancel_ = std::make_shared<std::atomic_bool>(false);
+    hashWatcher_ = new QFutureWatcher<QString>(this);
+    const auto cancel = hashCancel_;
+    connect(hashWatcher_, &QFutureWatcher<QString>::finished, this,
+            [this, id = record.id, artifact, path, cancel] {
+                const auto digest = hashWatcher_->result();
+                hashWatcher_->deleteLater();
+                hashWatcher_ = nullptr;
+                hashCancel_.reset();
+                if (id != activeId_)
+                    return;
+                if (cancel->load()) {
+                    finish(ModelOperationState::Cancelled, ModelOperationError::Cancelled,
+                           safeErrorText(ModelOperationError::Cancelled));
+                    return;
+                }
+                if (digest.isEmpty()) {
+                    finish(ModelOperationState::Failed, ModelOperationError::DiskOrStorageFailure,
+                           safeErrorText(ModelOperationError::DiskOrStorageFailure));
+                    return;
+                }
+                if (digest.compare(artifact.artifactHash, Qt::CaseInsensitive) != 0) {
+                    finish(ModelOperationState::Failed, ModelOperationError::IntegrityFailure,
+                           QStringLiteral("The downloaded file no longer matches its published "
+                                          "SHA-256 checksum, so it was not registered."));
+                    return;
+                }
+                bool storageFailure = false;
+                if (!library_.registerLocalGguf(path, {}, &storageFailure, &artifact)) {
+                    const auto error = storageFailure ? ModelOperationError::DiskOrStorageFailure
+                                                      : ModelOperationError::OperationRejected;
+                    finish(ModelOperationState::Failed, error, safeErrorText(error));
+                    return;
+                }
+                auto completed = records_.value(id);
+                completed.localFile = path;
+                update(completed);
+                finish(ModelOperationState::Succeeded, ModelOperationError::None,
+                       QStringLiteral("Downloaded GGUF verified and registered."));
+                emit catalogChanged(QStringLiteral("llama-cpp-server"));
+                emit catalogChanged(QStringLiteral("hugging-face"));
+            });
+    hashWatcher_->setFuture(
+        QtConcurrent::run([path, cancel] { return sha256OfFile(path, *cancel); }));
+}
+
 void ModelOperationService::consumeDownloadData(const QByteArray& data) {
     if (data.isEmpty() || !downloadFile_ || downloadStorageFailed_) return;
     if (downloadPrefix_.size() < 24)
@@ -667,8 +751,14 @@ void ModelOperationService::beginDownload(const ModelOperationRecord& record) {
         artifact.artifactHash.clear();
     if (record.kind == ModelOperationKind::DownloadAndRegister &&
         huggingFaceSource_.isDownloaded(artifact)) {
-        bool storageFailure = false;
         const auto existing = huggingFaceSource_.existingPath(artifact);
+        // The sidecar only says the file once matched; the bytes on disk may have changed
+        // since. Re-hash them off the event loop before registering.
+        if (verifiable) {
+            registerExistingAfterVerification(record, artifact, existing);
+            return;
+        }
+        bool storageFailure = false;
         if (!library_.registerLocalGguf(existing, {}, &storageFailure, &artifact)) {
             const auto error = storageFailure ? ModelOperationError::DiskOrStorageFailure
                                               : ModelOperationError::OperationRejected;
@@ -1069,6 +1159,8 @@ void ModelOperationService::refreshOllamaTelemetry() {
             if (!document.isObject()) return;
             const auto object = document.object();
             ollamaRuntimeStatus_.runtimeId = QStringLiteral("ollama");
+            ollamaRuntimeStatus_.ownership =
+                RuntimeOwnership::External; // Sentinel never starts Ollama
             if (path == QLatin1String("/api/version")) {
                 ollamaRuntimeStatus_.version = object.value(QStringLiteral("version")).toString();
             } else {

@@ -117,8 +117,11 @@ ResourceAuthorizationResult ResourceAuthorizationResolver::authorize(
     result.snapshot = snapshot;
     QtFileSystemService service(gate);
     for (auto& resource : result.snapshot.files) {
-        if (gate && !PathGuard::contains(snapshot.workingDirectory,
-                                         resource.path.canonicalPath)) {
+        // A run may read its own truncated-output artifacts outside the workspace (#95).
+        const bool ownArtifact = gate && resource.access == AccessMode::Read &&
+                                 gate->isOwnArtifact(resource.path.canonicalPath);
+        if (gate && !ownArtifact &&
+            !PathGuard::contains(snapshot.workingDirectory, resource.path.canonicalPath)) {
             const bool granted = permissions && std::any_of(
                 snapshot.requests.cbegin(), snapshot.requests.cend(),
                 [&](const AuthorizationRequest& request) {

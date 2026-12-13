@@ -7,6 +7,7 @@
 #include "sentinel/core/agent/IAgentRunStore.h"
 #include "sentinel/core/agent/LlmAgentRuntime.h"
 #include "sentinel/core/agent/ObservationPolicy.h"
+#include "sentinel/core/app/SafeMode.h"
 #include "sentinel/core/chat/IChatHistoryStore.h"
 #include "sentinel/core/interfaces/IMemoryStore.h"
 #include "sentinel/core/mcp/McpToolProvider.h"
@@ -155,7 +156,8 @@ AgentRuntime::AgentRuntime(std::unique_ptr<IAgentRuntime> metadata, IAgentStepPl
         setMcpService(nativeExecutor->mcpService());
     pluginManager_.setToolRegistry(&toolRegistry_);
     pluginManager_.setExternalDirectoryGate(&externalDirectoryGate_);
-    if (dynamic_cast<RealToolExecutor*>(&executor_)) {
+    // Safe mode (#73) starts without any extension: no plugin or skill is discovered.
+    if (dynamic_cast<RealToolExecutor*>(&executor_) && !SafeMode::enabled()) {
         pluginManager_.discoverPlugins({});
         pluginManager_.startAll();
         skillService_.discoverSkills(
@@ -955,11 +957,14 @@ void AgentRuntime::prepareExecution(const QStringList& availableToolIds) {
             }
         }
         AgentLoop::Config config;
-        config.autonomousMode = true;
         config.maxIterations = 12;
         config.maxParallelTools = 1;
+        // Approval is transitive: a subagent runs under the parent's approval mode and the
+        // parent session's grants and denials, never with an approval bypass of its own.
+        config.authorizationSessionId = parentSessionId;
         {
             std::lock_guard lock(mutex_);
+            config.autonomousMode = options_.value(parentSessionId).autonomousMode;
             config.executionBudget = executionBudget_;
         }
         static const QSet<QString> kSubagentTools{
@@ -1090,7 +1095,10 @@ void AgentRuntime::prepareExecution(const QStringList& availableToolIds) {
         loop.setToolCallback([this, subagentSessionId](AgentLoop::ToolTransition transition,
                                                        int index, const ToolInvocationPlan& plan,
                                                        const AgentStepRecord* record) {
-            if (plan.invocations.isEmpty())
+            // A subagent cannot raise an approval prompt (it stops and reports back), so it
+            // must not publish an approval request nobody can answer.
+            if (plan.invocations.isEmpty() ||
+                transition == AgentLoop::ToolTransition::ApprovalRequired)
                 return;
             const auto& tool = plan.invocations.first();
             AgentToolEvent payload{tool.toolId, tool.riskLevel, {}, {}, tool.toolName};
@@ -1144,6 +1152,15 @@ void AgentRuntime::prepareExecution(const QStringList& availableToolIds) {
         }
         if (state.phase == AgentLoopPhase::Cancelled) {
             return {ToolExecutionStatus::Cancelled, QStringLiteral("Subagent run was cancelled.")};
+        }
+        if (state.phase == AgentLoopPhase::AwaitingApproval) {
+            const auto tool = state.pendingApprovalPlan.invocations.isEmpty()
+                                  ? QStringLiteral("a tool")
+                                  : state.pendingApprovalPlan.invocations.first().toolName;
+            return {ToolExecutionStatus::Blocked,
+                    QStringLiteral("Subagent stopped: %1 requires user approval, which a "
+                                   "subagent cannot request. Run that step in the parent.")
+                        .arg(tool)};
         }
         return {ToolExecutionStatus::Failed,
                 QStringLiteral("Subagent could not finish: %1")

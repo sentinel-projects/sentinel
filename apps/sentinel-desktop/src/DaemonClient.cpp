@@ -39,6 +39,13 @@ QString DaemonClient::defaultSocketPath() {
     return QDir::homePath() + QStringLiteral("/.sentinel/run/daemon.sock");
 #endif
 }
+QString DaemonClient::safeModeSocketPath() {
+#ifdef Q_OS_WIN
+    return defaultSocketPath() + QStringLiteral("-safe-mode");
+#else
+    return QDir::homePath() + QStringLiteral("/.sentinel/run/daemon-safe-mode.sock");
+#endif
+}
 DaemonClient::DaemonClient(QObject* parent)
     : DaemonClient(defaultSocketPath(), 10000, 1000, parent) {}
 DaemonClient::DaemonClient(const QString& endpoint, int requestTimeoutMs, int reconnectMs,

@@ -18,6 +18,7 @@
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QQmlApplicationEngine>
+#include <QTemporaryDir>
 #include <QTranslator>
 #include <memory>
 
@@ -47,6 +48,9 @@ private:
     bool m_verbose{false};
     bool m_quiet{false};
     bool m_safeMode{false};
+    // Safe mode keeps desktop preferences in a temporary directory (#73).
+    std::unique_ptr<QTemporaryDir> m_safeModePreferences;
+    QString daemonEndpoint() const;
 
     sentinel::core::StandardPathProvider m_pathProvider;
     SingleInstanceGuard m_singleInstanceGuard;

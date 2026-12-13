@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <QRegularExpression>
 #include <QtTest>
 
 #include "sentinel/core/agent/AgentRuntime.h"
@@ -170,6 +171,93 @@ public:
             decision.kind = AgentStepDecision::Kind::FinalAnswer;
             decision.answer = history.first().observation;
         }
+        return decision;
+    }
+};
+
+// Parent and child steps for the approval-inheritance tests (#21): the parent delegates and
+// the child calls web-fetch, a high-risk read-only tool that needs approval when not
+// autonomous. Inherited session grants and denials are covered in test_agent_loop.
+class DelegatedApprovalPlanner final : public IAgentStepPlanner {
+public:
+    static AgentStepDecision fetch() {
+        AgentStepDecision decision;
+        decision.kind = AgentStepDecision::Kind::ToolCall;
+        decision.toolId = QStringLiteral("web-fetch");
+        decision.toolName = QStringLiteral("web-fetch");
+        decision.arguments.append({QStringLiteral("url"), QStringLiteral("http://127.0.0.1:9/")});
+        return decision;
+    }
+    static AgentStepDecision spawn() {
+        AgentStepDecision decision;
+        decision.kind = AgentStepDecision::Kind::ToolCall;
+        decision.toolId = QStringLiteral("spawn-agent");
+        decision.toolName = QStringLiteral("spawn-agent");
+        decision.arguments.append({QStringLiteral("task"), QStringLiteral("child fetch")});
+        decision.arguments.append({QStringLiteral("purpose"), QStringLiteral("specialist_review")});
+        ToolInvocationArgument scope{QStringLiteral("allowedTools"),
+                                     QStringLiteral("[\"web-fetch\",\"read-file\"]")};
+        scope.jsonValue = QJsonArray{QStringLiteral("web-fetch"), QStringLiteral("read-file")};
+        decision.arguments.append(scope);
+        return decision;
+    }
+    static AgentStepDecision final(const QString& answer) {
+        AgentStepDecision decision;
+        decision.kind = AgentStepDecision::Kind::FinalAnswer;
+        decision.answer = answer;
+        return decision;
+    }
+    AgentStepDecision nextStep(const QString& goal,
+                               const QList<AgentStepRecord>& history) const override {
+        if (goal == QStringLiteral("child fetch"))
+            return history.isEmpty()
+                       ? fetch()
+                       : final(QStringLiteral("child ran web-fetch: ") + history.last().statusText);
+        if (history.isEmpty())
+            return spawn();
+        return final(QStringLiteral("parent saw: ") + history.last().observation);
+    }
+};
+
+// #95: step one reads a large file whose observation is truncated; step two reads a narrow
+// range of the saved complete output; a "foreign:<path>" goal tries another run's artifact.
+class TruncatedArtifactPlanner final : public IAgentStepPlanner {
+public:
+    QString bigFile;
+    static AgentStepDecision read(const QString& path, const QString& offset = {}) {
+        AgentStepDecision decision;
+        decision.kind = AgentStepDecision::Kind::ToolCall;
+        decision.toolId = decision.toolName = QStringLiteral("read-file");
+        decision.arguments.append({QStringLiteral("path"), path});
+        if (!offset.isEmpty()) {
+            ToolInvocationArgument first{QStringLiteral("offset"), offset};
+            first.jsonValue = offset.toInt();
+            ToolInvocationArgument count{QStringLiteral("limit"), QStringLiteral("2")};
+            count.jsonValue = 2;
+            decision.arguments.append(first);
+            decision.arguments.append(count);
+        }
+        return decision;
+    }
+    static QString artifactPath(const QString& observation) {
+        static const QRegularExpression pattern(QStringLiteral("saved read-only at (\\S+);"));
+        return pattern.match(observation).captured(1);
+    }
+    AgentStepDecision nextStep(const QString& goal,
+                               const QList<AgentStepRecord>& history) const override {
+        if (goal.startsWith(QStringLiteral("foreign:")) && history.isEmpty())
+            return read(goal.mid(8), QStringLiteral("1"));
+        if (history.isEmpty())
+            return read(bigFile);
+        if (history.size() == 1 && !goal.startsWith(QStringLiteral("foreign:"))) {
+            const auto path = artifactPath(history.first().observation);
+            if (!path.isEmpty())
+                return read(path, QStringLiteral("700"));
+        }
+        AgentStepDecision decision;
+        decision.kind = AgentStepDecision::Kind::FinalAnswer;
+        decision.answer =
+            history.last().statusText + QLatin1Char('|') + history.last().observation.left(400);
         return decision;
     }
 };
@@ -669,6 +757,18 @@ private slots:
             QTRY_COMPARE_WITH_TIMEOUT(
                 runtime.sessionState(session).phase,
                 cancel ? AgentLoopPhase::Cancelled : AgentLoopPhase::Completed, 5000);
+            // sessionState() can report the terminal phase just before finishTurn() publishes
+            // the terminal event (the contract is the event order: terminal, then state).
+            // Wait for the event rather than reading the history at the phase flip.
+            const auto terminalCount = [&] {
+                int count = 0;
+                for (const auto& event : runtime.eventHistory(session))
+                    count += event.type == AgentEventType::AgentCancelled ||
+                             event.type == AgentEventType::AgentCompleted;
+                return count;
+            };
+            QTRY_VERIFY_WITH_TIMEOUT(terminalCount() >= 1, 5000);
+            QTest::qWait(50); // a duplicate terminal event would arrive in this window
             const auto events = runtime.eventHistory(session);
             int terminal = 0;
             bool sawNormalToolCompletion = false;
@@ -703,8 +803,7 @@ private slots:
             {QStringLiteral("command"), QStringLiteral("printf approved")});
         RealToolExecutor executor;
         StaticApprovalPolicy approval;
-        StaticSandboxPolicy sandbox(
-            {QStringLiteral("tool.metadata.read"), QStringLiteral("tool.risk.high")});
+        StaticSandboxPolicy sandbox(SandboxProfile::Standard);
         AgentRuntime runtime(std::make_unique<NullAgentRuntime>(NullAgentRuntime::standardTools()),
                              planner, executor, approval, sandbox);
         const auto session = runtime.createSession();
@@ -1282,13 +1381,53 @@ private slots:
                  QStringLiteral("Succeeded"));
     }
 
+    // #94/#95: a truncated observation points at a complete, uniquely named artifact that the
+    // same run can read back; another run's session cannot.
+    void truncatedOutputIsReadableOnlyByItsRun() {
+        QTemporaryDir workspace;
+        QVERIFY(workspace.isValid());
+        QFile big(workspace.filePath(QStringLiteral("big.txt")));
+        QVERIFY(big.open(QIODevice::WriteOnly));
+        for (int line = 1; line <= 1200; ++line)
+            big.write(QStringLiteral("line-%1 %2\n")
+                          .arg(line)
+                          .arg(QString(60, QLatin1Char('x')))
+                          .toUtf8());
+        big.close();
+        TruncatedArtifactPlanner planner;
+        planner.bigFile = big.fileName();
+        RealToolExecutor executor;
+        StaticApprovalPolicy approval;
+        StaticSandboxPolicy sandbox(SandboxProfile::Standard);
+        AgentRuntime runtime(std::make_unique<NullAgentRuntime>(NullAgentRuntime::standardTools()),
+                             planner, executor, approval, sandbox);
+        auto run = [&](const QString& goal) {
+            const QString session = runtime.createSession();
+            AgentSessionOptions options;
+            options.availableToolIds = {QStringLiteral("read-file")};
+            options.workspaceContext.rootPath = workspace.path();
+            runtime.configureSession(session, std::move(options));
+            return runtime.submit(session, goal);
+        };
+        const auto own = run(QStringLiteral("inspect the big file"));
+        QCOMPARE(own.phase, AgentLoopPhase::Completed);
+        QCOMPARE(own.steps.size(), 2);
+        const auto artifact = TruncatedArtifactPlanner::artifactPath(own.steps.first().observation);
+        QVERIFY2(!artifact.isEmpty(), qPrintable(own.steps.first().observation.right(400)));
+        QVERIFY(!artifact.startsWith(workspace.path()));
+        QVERIFY2(own.steps.last().succeeded, qPrintable(own.steps.last().observation));
+        QVERIFY(own.steps.last().observation.contains(QStringLiteral("line-700 ")));
+        const auto foreign = run(QStringLiteral("foreign:") + artifact);
+        QCOMPARE(foreign.steps.size(), 1);
+        QVERIFY2(!foreign.steps.first().succeeded, qPrintable(foreign.steps.first().observation));
+        QVERIFY(!foreign.steps.first().observation.contains(QStringLiteral("line-1 ")));
+    }
+
     void runtimeWiresSubagentExecution() {
         SubagentPlanner planner;
         RealToolExecutor executor;
         StaticApprovalPolicy approval;
-        StaticSandboxPolicy sandbox(QSet<QString>{QStringLiteral("tool.metadata.read"),
-                                                  QStringLiteral("tool.risk.medium"),
-                                                  QStringLiteral("tool.risk.high")});
+        StaticSandboxPolicy sandbox(SandboxProfile::Standard);
         AgentRuntime runtime(std::make_unique<NullAgentRuntime>(NullAgentRuntime::standardTools()),
                              planner, executor, approval, sandbox);
         const QString session = runtime.createSession();
@@ -1301,6 +1440,49 @@ private slots:
         QCOMPARE(result.phase, AgentLoopPhase::Completed);
         QCOMPARE(result.steps.size(), 1);
         QVERIFY(result.finalAnswer.contains(QStringLiteral("child answer")));
+    }
+
+    // #21: a subagent must not approve its own steps. It inherits the parent's approval mode;
+    // with no decision it stops and reports back instead of running the step.
+    void subagentInheritsParentApproval_data() {
+        QTest::addColumn<bool>("autonomous");
+        QTest::addColumn<QString>("expected");
+        QTest::newRow("no-decision") << false << QStringLiteral("requires user approval");
+        QTest::newRow("parent-autonomous") << true << QStringLiteral("child ran web-fetch");
+    }
+    void subagentInheritsParentApproval() {
+        QFETCH(bool, autonomous);
+        QFETCH(QString, expected);
+        DelegatedApprovalPlanner planner;
+        RealToolExecutor executor;
+        StaticApprovalPolicy approval;
+        StaticSandboxPolicy sandbox(SandboxProfile::Standard);
+        AgentRuntime runtime(std::make_unique<NullAgentRuntime>(NullAgentRuntime::standardTools()),
+                             planner, executor, approval, sandbox);
+        const QString session = runtime.createSession();
+        AgentSessionOptions options;
+        options.autonomousMode = autonomous;
+        options.availableToolIds = {QStringLiteral("spawn-agent"), QStringLiteral("read-file"),
+                                    QStringLiteral("web-fetch")};
+        runtime.configureSession(session, std::move(options));
+        auto state = runtime.submit(session, QStringLiteral("parent spawn"));
+        // The user approves the delegation itself (spawn-agent is medium risk), never a fetch.
+        for (int round = 0; round < 4 && state.phase == AgentLoopPhase::AwaitingApproval; ++round) {
+            const bool isFetch =
+                !state.pendingApprovalPlan.invocations.isEmpty() &&
+                state.pendingApprovalPlan.invocations.first().toolId == QStringLiteral("web-fetch");
+            QVERIFY(runtime.continueSession(session, !isFetch));
+            const auto settled = [&] {
+                const auto now = runtime.sessionState(session);
+                return now.phase != AgentLoopPhase::Running &&
+                       now.steps.size() > state.steps.size();
+            };
+            QTRY_VERIFY_WITH_TIMEOUT(settled(), 10000);
+            state = runtime.sessionState(session);
+        }
+        QCOMPARE(state.phase, AgentLoopPhase::Completed);
+        QVERIFY2(state.finalAnswer.contains(expected, Qt::CaseInsensitive),
+                 qPrintable(state.finalAnswer));
     }
 };
 

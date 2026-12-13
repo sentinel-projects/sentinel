@@ -425,7 +425,9 @@
       "protocol_minor": "integer",
       "endpoint": "string",
       "server_generation": "string",
-      "max_clients": "integer"
+      "max_clients": "integer",
+      "hardware": "object",
+      "runtimes": "array"
     },
     "workspace.changes": {
       "root": "string",

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "sentinel/core/model/ModelLibrary.h"
+#include "sentinel/core/model/ModelFitAssessment.h"
 #include "sentinel/core/model/ModelStorageManager.h"
 
 #include <QDir>
@@ -544,17 +545,13 @@ QList<ModelLibraryEntry> ModelLibraryService::entries(const IModelLibrarySourceA
     }
     for (auto& entry : result) {
         entry.managedStorage = managedPaths.contains(entry.localFile);
-        if (entry.diskBytes) {
-            entry.fit.requiredDiskBytes = entry.diskBytes;
-            entry.fit.diskEvidence = ModelResourceEvidence::Reported;
-        } else if (entry.sizeBytes) {
-            entry.fit.requiredDiskBytes = entry.sizeBytes;
-            entry.fit.diskEvidence = ModelResourceEvidence::Reported;
-        }
-        const auto runtimeId = entry.runtime.id.isEmpty() &&
-                               entry.format.compare(QStringLiteral("GGUF"), Qt::CaseInsensitive) == 0
-            ? QStringLiteral("llama-cpp-server") : entry.runtime.id;
-        if (!runtimeId.isEmpty() && models_.isKnownProvider(runtimeId)) {
+        const bool gguf = entry.format.compare(QStringLiteral("GGUF"), Qt::CaseInsensitive) == 0;
+        const auto runtimeId = entry.runtime.id.isEmpty() && gguf
+                                   ? QStringLiteral("llama-cpp-server")
+                                   : entry.runtime.id;
+        std::optional<bool> runtimeReachable;
+        const bool knownRuntime = !runtimeId.isEmpty() && models_.isKnownProvider(runtimeId);
+        if (knownRuntime) {
             const auto status = models_.providerStatusSnapshot(runtimeId);
             ModelRuntimeStatus runtime;
             runtime.runtimeId = runtimeId;
@@ -568,30 +565,18 @@ QList<ModelLibraryEntry> ModelLibraryService::entries(const IModelLibrarySourceA
             runtime.activeModelId = reported.activeModelId;
             runtime.accelerationBackend = reported.accelerationBackend;
             runtime.reportedActiveVramBytes = reported.reportedActiveVramBytes;
+            runtime.ownership = reported.ownership;
+            runtime.loadedModelId = reported.loadedModelId;
             entry.runtimeStatuses.append(runtime);
-            if (entry.format.compare(QStringLiteral("GGUF"), Qt::CaseInsensitive) == 0) {
-                if (!entry.shardGroup.isEmpty()) {
-                    entry.fit.reasons << QStringLiteral("Sharded GGUF loading is not verified.");
-                } else if (entry.localFile.isEmpty() &&
-                           entry.source.id == QLatin1String("hugging-face")) {
-                    entry.fit.reasons << QStringLiteral("Artifact is not stored locally.");
-                } else if (!runtime.reachable.value_or(false)) {
-                    entry.fit.reasons << QStringLiteral("llama.cpp runtime is not reachable.");
-                } else {
-                    entry.fit.state = ModelCompatibility::LikelyCompatible;
-                    entry.fit.reasons << QStringLiteral("GGUF format and reachable llama.cpp runtime.");
-                    entry.fit.executionSuitability = QStringLiteral("CPU path may be available; GPU offload unknown.");
-                }
-                if (!entry.localFile.isEmpty() && entry.sizeBytes &&
-                    hardware_.facts().systemRamBytes &&
-                    *entry.sizeBytes > *hardware_.facts().systemRamBytes) {
-                    entry.fit.state = ModelCompatibility::ResourceConstrained;
-                    entry.fit.reasons << QStringLiteral("Artifact exceeds reported system RAM; execution may require paging.");
-                }
-            }
-        } else if (entry.format.compare(QStringLiteral("GGUF"), Qt::CaseInsensitive) == 0) {
-            entry.fit.reasons << QStringLiteral("No configured llama.cpp runtime was found.");
+            runtimeReachable = runtime.reachable.value_or(false);
         }
+        // Hardware verdict from reported facts (SEN-RT-001); runtime state only adds reasons.
+        entry.fit = assessModelFit(entry, hardware_.facts(),
+                                   gguf && knownRuntime ? runtimeReachable : std::nullopt);
+        if (gguf && !knownRuntime)
+            entry.fit.reasons << QStringLiteral("No configured llama.cpp runtime was found.");
+        if (gguf && entry.localFile.isEmpty() && entry.source.id == QLatin1String("hugging-face"))
+            entry.fit.reasons << QStringLiteral("Artifact is not stored locally.");
         if (entry.fit.state == ModelCompatibility::Unknown && entry.fit.reasons.isEmpty())
             entry.fit.reasons << QStringLiteral("Resource requirements or runtime support are not reported.");
         entry.actions = availableActions(entry);

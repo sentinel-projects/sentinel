@@ -117,8 +117,8 @@ ToolExecutionResult runTool(RealToolExecutor& executor, const QString& toolId,
     ToolExecutionResult result;
     bool completed = false;
     const ApprovalDecision approval{ApprovalStatus::Approved, QStringLiteral("test"), {}};
-    // Built-in descriptors currently use the default metadata capability.
-    const StaticSandboxPolicy sandboxPolicy{QSet<QString>{QStringLiteral("tool.metadata.read")}};
+    // Built-in descriptors derive their capabilities; Standard leaves them to approval.
+    const StaticSandboxPolicy sandboxPolicy{SandboxProfile::Standard};
     // The returned cancellation handle owns the active process execution, so it
     // must stay alive until the completion callback fires.
     const IToolExecutor::Cancel active = gateway.executeAsync(

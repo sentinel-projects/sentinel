@@ -188,6 +188,10 @@ struct ChatRequestOptions {
     // Reasoning/thinking intent. Providers map it to their own documented field.
     ReasoningControl reasoning = ReasoningControl::Default;
     std::shared_ptr<const OperationDeadline> operationDeadline;
+    // Sampling settings chosen by the user for manual inference (SEN-RT-001); unset keeps the
+    // provider's defaults. Optional knobs, not mandatory capabilities.
+    std::optional<double> temperature;
+    std::optional<double> topP;
 };
 
 inline std::optional<ChatProviderReply>

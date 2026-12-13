@@ -37,8 +37,15 @@ enum class ModelCompatibility { Compatible, LikelyCompatible, ResourceConstraine
                                 Incompatible, Unknown };
 enum class ModelResourceEvidence { Unknown, Reported, Estimated };
 
+// Who controls a runtime process (#43). Sentinel only ever stops what it owns.
+enum class RuntimeOwnership { Unknown, SentinelOwned, External };
+
 struct ModelRuntimeStatus {
     QString runtimeId;
+    RuntimeOwnership ownership = RuntimeOwnership::Unknown;
+    // The model the runtime itself reports as loaded (e.g. llama-server /props alias); empty
+    // when not confirmed. Compared with the selection before a run (#43).
+    QString loadedModelId;
     std::optional<bool> installed;
     std::optional<bool> configured;
     std::optional<bool> reachable;
@@ -181,6 +188,9 @@ public:
     void addSourceAdapter(const IModelLibrarySourceAdapter* adapter);
     void setStorageManager(const class ModelStorageManager* storage);
     void setRuntimeStatus(const ModelRuntimeStatus& status);
+    ModelRuntimeStatus runtimeStatus(const QString& runtimeId) const {
+        return runtimeStatuses_.value(runtimeId);
+    }
     bool registerLocalGguf(const QString& filePath, const QString& runtimeModelId = {},
                            bool* storageFailure = nullptr,
                            const ModelLibraryEntry* origin = nullptr);

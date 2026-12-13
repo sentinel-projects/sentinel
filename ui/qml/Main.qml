@@ -332,7 +332,8 @@ ApplicationWindow {
             }
         }
         onUpdateCompleted: {
-            root.viewModel.relaunchApplication()
+            // Show the verified file; installing it stays an explicit user action.
+            root.viewModel.openUpdateDownloadFolder()
         }
     }
 
@@ -453,7 +454,9 @@ ApplicationWindow {
                 updateModal.downloadProgress = 1.0
             } else {
                 updateModal.updateState = "error"
-                updateModal.errorMessage = qsTr("Download failed. Please check your network connection and try again.")
+                updateModal.errorMessage = (root.viewModel && root.viewModel.updateWorkflowState)
+                    ? root.viewModel.updateWorkflowState
+                    : qsTr("Download failed. Please check your network connection and try again.")
             }
         }
     }

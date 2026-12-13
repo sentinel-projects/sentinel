@@ -7,13 +7,16 @@
 #include <QNetworkProxy>
 
 #include "sentinel/core/app/ApplicationControllerBuilder.h"
+#include "sentinel/core/app/SafeMode.h"
 #include "sentinel/core/memory/JsonSettingsStore.h"
 #include "sentinel/core/platform/DpapiEncryptedSettingsStore.h"
+#include "sentinel/core/security/StaticSandboxPolicy.h"
 
 #include <QCoreApplication>
 #include <QDebug>
 #include <QFileInfo>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <cstdio>
 #include <cstdlib>
 
@@ -78,7 +81,18 @@ bool DaemonService::initialize(const QString& socketPath) {
         return false;
     }
 
-    if (!m_pathProvider.isPortable()) {
+    if (sentinel::core::SafeMode::enabled()) {
+        // Safe mode (#73): factory defaults in a throw-away profile. The user's normal
+        // profile is neither read nor written, and nothing persists past this run.
+        m_safeModeProfile = std::make_unique<QTemporaryDir>();
+        if (!m_safeModeProfile->isValid()) {
+            qCritical().noquote() << "Safe mode profile directory is unavailable.";
+            return false;
+        }
+        m_pathProvider.setProfileDirectory(m_safeModeProfile->path());
+        qInfo().noquote() << "Safe mode: temporary profile, extensions disabled, read-only "
+                             "agent tools.";
+    } else if (!m_pathProvider.isPortable()) {
         m_pathProvider.setProfileDirectory(
             QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
     }
@@ -95,7 +109,11 @@ bool DaemonService::initialize(const QString& socketPath) {
                 m_pathProvider.settingsFilePath())));
 
     sentinel::core::ApplicationControllerBuilder builder;
-    m_controller = builder.withStandardDefaults(m_pathProvider, *m_settings).build();
+    builder.withStandardDefaults(m_pathProvider, *m_settings);
+    if (sentinel::core::SafeMode::enabled())
+        builder.withSandboxPolicy(std::make_unique<sentinel::core::StaticSandboxPolicy>(
+            sentinel::core::SandboxProfile::ReadOnly));
+    m_controller = builder.build();
     m_controller->attachControlledTaskSettings(*m_settings);
     m_controller->setToolPermissionPolicyState(m_settings->defaultPermissionPolicyState());
     connect(
@@ -195,7 +213,11 @@ bool DaemonService::initialize(const QString& socketPath) {
     };
     webSearch();
     connect(m_settings.get(), &core::AppSettings::webSearchSettingsChanged, this, webSearch);
-    const auto mcp = [this] { m_controller->configureMcpServers(m_settings->mcpServersJson()); };
+    // Safe mode never starts MCP servers, whatever the (temporary) settings say.
+    const auto mcp = [this] {
+        if (!sentinel::core::SafeMode::enabled())
+            m_controller->configureMcpServers(m_settings->mcpServersJson());
+    };
     mcp();
     connect(m_settings.get(), &core::AppSettings::mcpServersChanged, this, mcp);
     const auto semantic = [this] {

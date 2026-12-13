@@ -4,8 +4,9 @@
 
 #include "sentinel/core/security/StaticSandboxPolicy.h"
 
-#include <utility>
 #include <algorithm>
+#include <array>
+#include <utility>
 
 namespace sentinel::core {
 
@@ -18,22 +19,126 @@ CapabilityDescriptor metadataCapability() {
     };
 }
 
-QList<CapabilityDescriptor> capabilitiesForInvocation(const PlannedToolInvocation& invocation) {
-    auto capabilities = invocation.requiredCapabilities;
-    if (capabilities.isEmpty()) {
-        capabilities.append(metadataCapability());
-    }
+constexpr std::array kDomains{
+    SecurityDomain::FileSystem, SecurityDomain::Process,      SecurityDomain::Network,
+    SecurityDomain::Clipboard,  SecurityDomain::Application,  SecurityDomain::System,
+    SecurityDomain::Memory,     SecurityDomain::Conversation, SecurityDomain::Audio,
+    SecurityDomain::Browser,    SecurityDomain::Agent,        SecurityDomain::ExternalService};
+constexpr std::array kAccessModes{AccessMode::Read,    AccessMode::Write,   AccessMode::Delete,
+                                  AccessMode::Execute, AccessMode::Control, AccessMode::Invoke};
 
-    return capabilities;
+// A capability nothing grants: an executable tool that declares no requirements cannot be
+// matched against any profile, so it is denied instead of passing as metadata.
+CapabilityDescriptor undeclaredCapability() {
+    return {
+        QStringLiteral("tool.undeclared"),
+        QStringLiteral("Executable tool without declared authorization requirements."),
+    };
+}
+
+QList<CapabilityDescriptor> capabilitiesForInvocation(const PlannedToolInvocation& invocation) {
+    if (!invocation.requiredCapabilities.isEmpty())
+        return invocation.requiredCapabilities;
+    if (invocation.descriptorSnapshot) {
+        auto derived = StaticSandboxPolicy::capabilitiesFor(*invocation.descriptorSnapshot);
+        if (!derived.isEmpty())
+            return derived;
+    }
+    const auto mode = invocation.descriptorSnapshot ? invocation.descriptorSnapshot->executionMode
+                                                    : invocation.executionMode;
+    if (mode == ToolExecutionMode::MetadataOnly)
+        return {metadataCapability()};
+    return {undeclaredCapability()};
 }
 
 } // namespace
 
-StaticSandboxPolicy::StaticSandboxPolicy()
-    : allowedCapabilityIds_({QStringLiteral("tool.metadata.read")}) {}
+StaticSandboxPolicy::StaticSandboxPolicy() : StaticSandboxPolicy(SandboxProfile::Standard) {}
 
 StaticSandboxPolicy::StaticSandboxPolicy(QSet<QString> allowedCapabilityIds)
     : allowedCapabilityIds_(std::move(allowedCapabilityIds)) {}
+
+StaticSandboxPolicy::StaticSandboxPolicy(SandboxProfile profile)
+    : allowedCapabilityIds_(profileCapabilities(profile)) {}
+
+QString StaticSandboxPolicy::capabilityId(SecurityDomain domain, AccessMode access) {
+    QString name;
+    switch (domain) {
+    case SecurityDomain::FileSystem:
+        name = QStringLiteral("filesystem");
+        break;
+    case SecurityDomain::Process:
+        name = QStringLiteral("process");
+        break;
+    case SecurityDomain::Network:
+        name = QStringLiteral("network");
+        break;
+    case SecurityDomain::Clipboard:
+        name = QStringLiteral("clipboard");
+        break;
+    case SecurityDomain::Application:
+        name = QStringLiteral("application");
+        break;
+    case SecurityDomain::System:
+        name = QStringLiteral("system");
+        break;
+    case SecurityDomain::Memory:
+        name = QStringLiteral("memory");
+        break;
+    case SecurityDomain::Conversation:
+        name = QStringLiteral("conversation");
+        break;
+    case SecurityDomain::Audio:
+        name = QStringLiteral("audio");
+        break;
+    case SecurityDomain::Browser:
+        name = QStringLiteral("browser");
+        break;
+    case SecurityDomain::Agent:
+        name = QStringLiteral("agent");
+        break;
+    case SecurityDomain::ExternalService:
+        name = QStringLiteral("external-service");
+        break;
+    }
+    switch (access) {
+    case AccessMode::Read:
+        return name + QStringLiteral(".read");
+    case AccessMode::Write:
+        return name + QStringLiteral(".write");
+    case AccessMode::Delete:
+        return name + QStringLiteral(".delete");
+    case AccessMode::Execute:
+        return name + QStringLiteral(".execute");
+    case AccessMode::Control:
+        return name + QStringLiteral(".control");
+    case AccessMode::Invoke:
+        return name + QStringLiteral(".invoke");
+    }
+    return name;
+}
+
+QList<CapabilityDescriptor> StaticSandboxPolicy::capabilitiesFor(const ToolDescriptor& descriptor) {
+    QList<CapabilityDescriptor> capabilities;
+    QSet<QString> seen;
+    for (const auto& requirement : descriptor.authorizationRequirements) {
+        const auto id = capabilityId(requirement.domain, requirement.access);
+        if (seen.contains(id))
+            continue;
+        seen.insert(id);
+        capabilities.append({id, QStringLiteral("Declared by %1.").arg(descriptor.id)});
+    }
+    return capabilities;
+}
+
+QSet<QString> StaticSandboxPolicy::profileCapabilities(SandboxProfile profile) {
+    QSet<QString> allowed{metadataCapability().id};
+    for (const auto domain : kDomains)
+        for (const auto access : kAccessModes)
+            if (profile == SandboxProfile::Standard || access == AccessMode::Read)
+                allowed.insert(capabilityId(domain, access));
+    return allowed;
+}
 
 SandboxEvaluationResult StaticSandboxPolicy::evaluate(const ToolInvocationPlan& plan,
                                                       const ApprovalDecision& approval) const {

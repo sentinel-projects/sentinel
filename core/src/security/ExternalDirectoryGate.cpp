@@ -58,22 +58,50 @@ bool ExternalDirectoryGate::canRequestPermission(const QString& path,
     return false;
 }
 
+void ExternalDirectoryGate::allowArtifactReads(const QString& sessionId, const QString& directory) {
+    const QString canonical = PathGuard::canonicalPath(directory);
+    std::lock_guard lock(m_mutex);
+    // The root is fixed the first time: a later swap of the directory (for example into a
+    // symlink) cannot move an existing authorization somewhere else.
+    if (!sessionId.isEmpty() && !canonical.isEmpty() && !m_artifactRoots.contains(sessionId))
+        m_artifactRoots.insert(sessionId, canonical);
+}
+
+bool ExternalDirectoryGate::isOwnArtifact(const QString& canonicalPath) const {
+    QString session;
+    QString root;
+    {
+        std::lock_guard lock(m_mutex);
+        session = m_sessionId;
+        root = m_artifactRoots.value(session);
+    }
+    return !session.isEmpty() && !root.isEmpty() && canonicalPath != root &&
+           !isSensitive(canonicalPath) && isWithinDirectory(canonicalPath, root);
+}
+
 bool ExternalDirectoryGate::isAccessAllowed(const QString& path, const QString& workingDir,
                                             bool write) const {
     const QString canonical = resolvePath(path, workingDir);
+    if (!write && !canonical.isEmpty() && isOwnArtifact(canonical))
+        return true;
     if (!isPathSafe(canonical, workingDir))
         return false;
     if (isWithinDirectory(canonical, workingDir))
         return true;
     if (!canRequestPermission(canonical, workingDir))
         return false;
-    return m_authorizationCheck && m_authorizationCheck(canonical, write, m_sessionId);
+    QString session;
+    {
+        std::lock_guard lock(m_mutex);
+        session = m_sessionId;
+    }
+    return m_authorizationCheck && m_authorizationCheck(canonical, write, session);
 }
 
 bool ExternalDirectoryGate::isPathSafe(const QString& path, const QString& workingDir) const {
     const QString canonical = resolvePath(path, workingDir);
     return !canonical.isEmpty() && !isSensitive(canonical) &&
-           (isWithinDirectory(canonical, workingDir) ||
+           (isWithinDirectory(canonical, workingDir) || isOwnArtifact(canonical) ||
             canRequestPermission(canonical, workingDir));
 }
 

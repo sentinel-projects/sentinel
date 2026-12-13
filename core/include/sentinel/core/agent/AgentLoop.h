@@ -47,6 +47,10 @@ public:
         int maxBlockedSteps = 6;
         int maxConsecutiveBlockedSteps = 4;
         bool autonomousMode = false;
+        // Session whose permission grants and denials decide this loop's approvals. Empty
+        // means the loop's own session. A delegated subagent names its parent session so it
+        // inherits the parent's decisions instead of starting from a blank slate.
+        QString authorizationSessionId;
         int observationPreviewLines = 120;
         qint64 observationMaxBytes = 16384;
         int maxParallelTools = 3;
@@ -147,16 +151,22 @@ public:
 
 private:
     QString workingDirectory() const;
-    QString truncatedObservation(const QByteArray& output, const QString& toolName) const;
+    QString truncatedObservation(const QByteArray& output, const QString& toolName,
+                                 const QString& sessionId) const;
     QStringList externalPathsRequiringApproval(const ToolInvocationPlan& plan,
                                                const QString& sessionId) const;
     void grantExternalPaths(const ToolInvocationPlan& plan, const QString& sessionId);
+    QString authorizationSession(const QString& sessionId) const {
+        return config_.authorizationSessionId.isEmpty() ? sessionId
+                                                        : config_.authorizationSessionId;
+    }
     bool hasAuthorizationGrants(const ToolInvocationPlan& plan, const QString& sessionId) const;
     bool hasAuthorizationDeny(const ToolInvocationPlan& plan, const QString& sessionId) const;
     void applyPermissionPolicy(const ToolInvocationPlan& plan, const QString& sessionId,
                                ApprovalDecision& approval) const;
     QList<AuthorizationRequest> resolveAuthorizationRequests(const ToolInvocationPlan& plan) const;
-    ResourceAuthorizationResult prepareResources(ToolInvocationPlan& plan) const;
+    ResourceAuthorizationResult prepareResources(ToolInvocationPlan& plan,
+                                                 const QString& sessionId) const;
     ResourceAuthorizationResult authorizeResources(ToolInvocationPlan& plan,
                                                    const QString& sessionId) const;
     AgentLoopState advance(AgentLoopState state);

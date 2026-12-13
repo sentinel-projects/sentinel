@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <QHash>
 #include <QSet>
 #include <QString>
 #include <QStringList>
 #include <functional>
+#include <mutex>
 
 namespace sentinel::core {
 
@@ -27,7 +29,15 @@ public:
     void setAuthorizationCheck(std::function<bool(const QString&, bool, const QString&)> check) {
         m_authorizationCheck = std::move(check);
     }
-    void setSecuritySessionId(QString sessionId) { m_sessionId = std::move(sessionId); }
+    void setSecuritySessionId(QString sessionId) {
+        std::lock_guard lock(m_mutex);
+        m_sessionId = std::move(sessionId);
+    }
+    // Lets the given security session read (never write) files under directory: the run's
+    // own truncated-output artifacts (#95). Other sessions keep no access.
+    void allowArtifactReads(const QString& sessionId, const QString& directory);
+    // True for a file under the current security session's artifact directory.
+    bool isOwnArtifact(const QString& canonicalPath) const;
 
 private:
     bool isWithinDirectory(const QString& path, const QString& directory) const;
@@ -36,6 +46,9 @@ private:
     QString m_workingDir;
     std::function<bool(const QString&, bool, const QString&)> m_authorizationCheck;
     QString m_sessionId;
+    // Tools run on worker threads while the loop thread updates these.
+    mutable std::mutex m_mutex;
+    QHash<QString, QString> m_artifactRoots;
 };
 
 } // namespace sentinel::core

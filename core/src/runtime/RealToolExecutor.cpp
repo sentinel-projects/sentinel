@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "sentinel/core/runtime/RealToolExecutor.h"
+#include "sentinel/core/app/SafeMode.h"
 #include "sentinel/core/chat/IChatHistoryStore.h"
 #include "sentinel/core/editor/FuzzyEditor.h"
 #include "sentinel/core/mcp/McpService.h"
@@ -65,14 +66,21 @@ void RealToolExecutor::setAlarmStore(std::shared_ptr<AlarmStore> alarmStore) {
 }
 
 void RealToolExecutor::configureMcpServers(const QList<McpServerConfig>& configs) {
+    // Single choke point for every caller (startup, settings, IPC): safe mode (#73) never
+    // starts an MCP server.
+    const bool safeMode = SafeMode::enabled();
+    const auto ticket = ++mcpConfigurationGeneration_;
     auto service = std::make_shared<McpService>();
     for (const auto& config : configs) {
-        if (config.name.trimmed().isEmpty()) {
+        if (safeMode || config.name.trimmed().isEmpty()) {
             continue;
         }
         service->addServer(config);
     }
+    // Connecting runs the event loop; a newer configuration installed meanwhile wins.
     service->connectToAll();
+    if (ticket != mcpConfigurationGeneration_)
+        return;
     mcpService_ = std::move(service);
 }
 

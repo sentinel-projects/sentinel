@@ -243,18 +243,17 @@ struct Fixture {
         models->setSelectedModel({providerId, "sentinel-test-model"});
         conversations = directory.filePath("conversations.sqlite3");
         core::ApplicationControllerBuilder builder;
-        controller =
-            builder.withOllamaRuntimeClient(std::make_unique<CatalogClient>())
-                .withModelService(std::move(models))
-                .withMemoryStore(std::make_unique<core::InMemoryStore>())
-                .withConversationStore(
-                    std::make_unique<core::SQLiteConversationStore>(conversations))
-                .withAgentRuntime(std::make_unique<core::NullAgentRuntime>(
-                    core::NullAgentRuntime::standardTools()))
-                .withToolExecutor(std::make_unique<core::RealToolExecutor>())
-                .withSandboxPolicy(std::make_unique<core::StaticSandboxPolicy>(
-                    QSet<QString>{"tool.metadata.read", "tool.risk.medium", "tool.risk.high"}))
-                .build();
+        controller = builder.withOllamaRuntimeClient(std::make_unique<CatalogClient>())
+                         .withModelService(std::move(models))
+                         .withMemoryStore(std::make_unique<core::InMemoryStore>())
+                         .withConversationStore(
+                             std::make_unique<core::SQLiteConversationStore>(conversations))
+                         .withAgentRuntime(std::make_unique<core::NullAgentRuntime>(
+                             core::NullAgentRuntime::standardTools()))
+                         .withToolExecutor(std::make_unique<core::RealToolExecutor>())
+                         .withSandboxPolicy(std::make_unique<core::StaticSandboxPolicy>(
+                             core::SandboxProfile::Standard))
+                         .build();
         settings.setNetworkMode("LocalOnly");
         core::WorkspaceService workspaces;
         const auto created = workspaces.createWorkspace({}, "QA02B", "Coding");

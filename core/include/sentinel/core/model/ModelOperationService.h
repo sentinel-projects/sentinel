@@ -8,14 +8,16 @@
 #include "sentinel/core/model/HuggingFaceModelSource.h"
 #include "sentinel/core/model/ModelStorageManager.h"
 
+#include <QCryptographicHash>
 #include <QDateTime>
+#include <QFutureWatcher>
 #include <QHash>
+#include <QJsonObject>
 #include <QObject>
 #include <QQueue>
 #include <QSaveFile>
-#include <QCryptographicHash>
 #include <QUrl>
-#include <QJsonObject>
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -75,6 +77,9 @@ class ModelOperationService final : public QObject {
 public:
     ModelOperationService(ModelService& models, ModelLibraryService& library,
                           QObject* parent = nullptr);
+    ~ModelOperationService() override;
+    // Streaming SHA-256 (lower-case hex) of a file; empty when unreadable or cancelled.
+    static QString sha256OfFile(const QString& path, const std::atomic_bool& cancel);
     void setOllamaEndpoint(const QString& endpoint);
     void setLmStudioEndpoint(const QString& endpoint);
     HuggingFaceModelSource* huggingFaceSource() { return &huggingFaceSource_; }
@@ -110,6 +115,8 @@ private:
     void issueDownloadRequest(const QUrl& url, const QString& id, const QString& destination,
                               const ModelLibraryEntry& artifact, bool verifiable);
     void consumeDownloadData(const QByteArray& data);
+    void registerExistingAfterVerification(const ModelOperationRecord& record,
+                                           const ModelLibraryEntry& artifact, const QString& path);
     void processPullLines(bool finalChunk);
     void finish(ModelOperationState state, ModelOperationError error, const QString& status);
     void update(const ModelOperationRecord& record);
@@ -140,6 +147,9 @@ private:
     bool pullFailed_ = false;
     ModelOperationError pullError_ = ModelOperationError::None;
     bool cancelRequested_ = false;
+    // Background re-hash of an already-downloaded artifact before it is registered.
+    std::shared_ptr<std::atomic_bool> hashCancel_;
+    QFutureWatcher<QString>* hashWatcher_ = nullptr;
     QString ollamaEndpoint_ = QStringLiteral("http://127.0.0.1:11434");
     QString lmStudioEndpoint_ = QStringLiteral("http://127.0.0.1:1234");
     ModelRuntimeStatus ollamaRuntimeStatus_;

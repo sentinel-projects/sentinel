@@ -127,7 +127,7 @@ pub enum ResponsePayload {
 #[serde(rename = "hello")]
 Hello {major: u64, minor: u64, daemon_version: String, capabilities: Vec<serde_json::Value>, #[serde(default)] server_generation: Option<String>},
 #[serde(rename = "daemon.status")]
-DaemonStatus {running: bool, daemon_version: String, uptime_ms: u64, active_runs: u64, sessions: u64, #[serde(default)] protocol_major: Option<u64>, #[serde(default)] protocol_minor: Option<u64>, #[serde(default)] endpoint: Option<String>, #[serde(default)] server_generation: Option<String>, #[serde(default)] max_clients: Option<u64>},
+DaemonStatus {running: bool, daemon_version: String, uptime_ms: u64, active_runs: u64, sessions: u64, #[serde(default)] protocol_major: Option<u64>, #[serde(default)] protocol_minor: Option<u64>, #[serde(default)] endpoint: Option<String>, #[serde(default)] server_generation: Option<String>, #[serde(default)] max_clients: Option<u64>, #[serde(default)] hardware: Option<serde_json::Value>, #[serde(default)] runtimes: Option<Vec<serde_json::Value>>},
 #[serde(rename = "daemon.shutdown")]
 DaemonShutdown {shutting_down: bool},
 #[serde(rename = "model.list")]

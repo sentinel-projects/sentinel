@@ -41,6 +41,7 @@ add_library(sentinel_core STATIC
     include/sentinel/core/app/AppMetadata.h
     include/sentinel/core/app/AppSettings.h
     include/sentinel/core/app/StorageMigration.h
+    include/sentinel/core/app/SafeMode.h
     include/sentinel/core/app/CompanionService.h
     include/sentinel/core/app/ContextAssembly.h
     include/sentinel/core/app/FileLogger.h
@@ -135,6 +136,8 @@ add_library(sentinel_core STATIC
     include/sentinel/core/model/HuggingFaceModelSource.h
     include/sentinel/core/model/ModelStorageManager.h
     include/sentinel/core/model/HardwareCapabilityService.h
+    include/sentinel/core/model/LinuxHardwareProbe.h
+    include/sentinel/core/model/ModelFitAssessment.h
     include/sentinel/core/chat/ChatModeService.h
     include/sentinel/core/chat/ChatContentRepresentation.h
     include/sentinel/core/model/ModelOperationService.h
@@ -178,6 +181,7 @@ add_library(sentinel_core STATIC
     include/sentinel/core/runtime/IToolExecutor.h
     include/sentinel/core/runtime/IToolRegistry.h
     include/sentinel/core/runtime/LocalInference.h
+    include/sentinel/core/runtime/ChatProviderInferenceClient.h
     include/sentinel/core/runtime/LocalInferenceTransport.h
     include/sentinel/core/runtime/ProviderRequestRuntime.h
     include/sentinel/core/runtime/LocalRuntime.h
@@ -253,7 +257,6 @@ add_library(sentinel_core STATIC
     include/sentinel/core/ide/IdeIntegrationService.h
     include/sentinel/core/codemode/CodeModeInterpreter.h
     include/sentinel/core/mcp/McpOAuthService.h
-    include/sentinel/core/model/ModelLifecycleService.h
     include/sentinel/core/runtime/IFileChangeService.h
     include/sentinel/core/security/ExternalDirectoryGate.h
     include/sentinel/core/security/AuthorizationResolver.h
@@ -437,6 +440,8 @@ add_library(sentinel_core STATIC
     src/model/HuggingFaceModelSource.cpp
     src/model/ModelStorageManager.cpp
     src/model/HardwareCapabilityService.cpp
+    src/model/LinuxHardwareProbe.cpp
+    src/model/ModelFitAssessment.cpp
     src/chat/ChatModeService.cpp
     src/chat/ChatContentRepresentation.cpp
     src/model/ModelOperationService.cpp
@@ -479,7 +484,6 @@ add_library(sentinel_core STATIC
     src/ide/IdeIntegrationService.cpp
     src/codemode/CodeModeInterpreter.cpp
     src/mcp/McpOAuthService.cpp
-    src/model/ModelLifecycleService.cpp
     src/security/ExternalDirectoryGate.cpp
     src/security/AuthorizationResolver.cpp
     src/security/ResourceAuthorizationResolver.cpp
@@ -536,6 +540,7 @@ add_library(sentinel_core STATIC
     src/runtime/BuiltInToolProvider.cpp
     src/runtime/InMemoryToolRegistry.cpp
     src/runtime/LocalInference.cpp
+    src/runtime/ChatProviderInferenceClient.cpp
     src/runtime/ProviderRequestRuntime.cpp
     src/runtime/LocalRuntime.cpp
     src/runtime/LocalRuntimeSession.cpp

@@ -47,6 +47,8 @@ private slots:
     void workerRejectsConcurrentInference();
     void workerPropagatesCancellationToInferenceClient();
     void cloudEndpointWithoutKeyIsBlocked();
+    void cloudRequestsGetADefaultBound();
+    void providerForwardsUserSampling();
     void cloudOpenAiCompatibleRequestCarriesBearerKey();
     void completedReasoningOnlyIsInvalid();
     void cloudEmptyAndTruncatedAnswers_data();
@@ -337,6 +339,65 @@ void LocalInferenceTest::cloudEndpointWithoutKeyIsBlocked() {
     QCOMPARE(response.status, LocalInferenceStatus::Blocked);
     QCOMPARE(response.error, LocalInferenceError::EndpointBlocked);
     QVERIFY(response.summary.contains(QStringLiteral("API key")));
+}
+
+// SEN-RT-001: with no configured timeout a cloud request is bounded; a local runtime keeps
+// "0 = unbounded" (cold loads), and an explicit value always wins.
+void LocalInferenceTest::cloudRequestsGetADefaultBound() {
+    QCOMPARE(sentinel::core::effectiveInferenceTimeoutMs(0, 0, true, false),
+             sentinel::core::kDefaultCloudRequestTimeoutMs);
+    QCOMPARE(sentinel::core::effectiveInferenceTimeoutMs(0, 0, true, true),
+             sentinel::core::kDefaultCloudStreamTimeoutMs);
+    QCOMPARE(sentinel::core::effectiveInferenceTimeoutMs(0, 0, false, false), 0);
+    QCOMPARE(sentinel::core::effectiveInferenceTimeoutMs(0, 0, false, true), 0);
+    QCOMPARE(sentinel::core::effectiveInferenceTimeoutMs(5000, 0, true, false), 5000);
+    QCOMPARE(sentinel::core::effectiveInferenceTimeoutMs(0, 7000, true, true), 7000);
+    QCOMPARE(sentinel::core::effectiveInferenceTimeoutMs(5000, 7000, false, false), 5000);
+
+    LMStudioConfig cloud;
+    cloud.endpoint = QUrl(QStringLiteral("https://api.openai.com"));
+    LocalInferenceRequest request;
+    request.prompt = QStringLiteral("hello");
+    request.options.model = QStringLiteral("gpt-4o-mini");
+    // No key: blocked before dispatch, but the request already carries its bound.
+    QCOMPARE(LMStudioLocalInferenceClient(cloud, 0).infer(request).timeoutMs,
+             sentinel::core::kDefaultCloudRequestTimeoutMs);
+    QCOMPARE(sentinel::core::LMStudioLocalInferenceStreamClient(cloud, 0)
+                 .startStream(request, [](const sentinel::core::LocalInferenceStreamChunk&) {})
+                 .timeoutMs,
+             sentinel::core::kDefaultCloudStreamTimeoutMs);
+    LMStudioConfig local;
+    local.endpoint = QUrl(QStringLiteral("http://127.0.0.1:1"));
+    QCOMPARE(LMStudioLocalInferenceClient(local, 0).infer(request).timeoutMs, 0);
+}
+
+// SEN-RT-001: manual inference now goes through the IChatProvider; the user's sampling
+// settings must still reach the request body.
+void LocalInferenceTest::providerForwardsUserSampling() {
+    auto state = std::make_shared<sentinel::test::ScriptedTransportState>();
+    state->responder = [](const auto&) {
+        return sentinel::test::ScriptedHttpResponse::body(
+            R"({"choices":[{"message":{"role":"assistant","content":"ok"}}]})");
+    };
+    LMStudioConfig config;
+    config.endpoint = QUrl(QStringLiteral("https://fixture.invalid"));
+    config.apiKey = QStringLiteral("test-key-123");
+    config.networkFactory = std::make_shared<sentinel::test::ScriptedNetworkFactory>(state);
+    sentinel::test::ScopedOnlineNetworkMode online;
+    const auto provider = sentinel::core::makeSelectedEndpointChatProvider(
+        sentinel::core::ModelBinding{"openai-compatible", "gpt-test"}, config, 5000);
+    sentinel::core::ChatRequestOptions options;
+    options.deadlineMs = 5000;
+    options.temperature = 0.15;
+    options.topP = 0.35;
+    const auto reply = provider->sendRequest(QStringLiteral("hello"), options);
+    QVERIFY2(reply.success, qPrintable(reply.errorMessage));
+    QCOMPARE(state->requests.size(), 1);
+    const auto body = QJsonDocument::fromJson(state->requests.first().body).object();
+    QCOMPARE(body.value("temperature").toDouble(), 0.15);
+    // The OpenAI-compatible cloud body sends temperature only (existing choice; some cloud
+    // models reject top_p).
+    QVERIFY(!body.contains("top_p"));
 }
 
 void LocalInferenceTest::cloudOpenAiCompatibleRequestCarriesBearerKey() {

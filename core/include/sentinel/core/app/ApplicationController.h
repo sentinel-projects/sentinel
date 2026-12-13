@@ -2178,6 +2178,10 @@ private:
     std::unique_ptr<IOllamaRuntimeClient> ollamaRuntimeClient_;
     std::unique_ptr<ILocalInferenceWorker> localInferenceWorker_;
     mutable std::unique_ptr<ILocalInferenceWorker> lmStudioInferenceWorker_;
+    // Runs manual requests for selected-endpoint providers through the router-resolved
+    // provider. Only routedLocalInferenceWorker() replaces it, never a status getter, so a
+    // request's worker cannot be swapped out between routing and start (SEN-RT-001 review).
+    std::unique_ptr<ILocalInferenceWorker> routedInferenceWorker_;
     bool localInferenceClientIsRealOllama_ = false;
     bool localInferenceStreamClientIsRealOllama_ = false;
 
@@ -2191,6 +2195,10 @@ private:
     LMStudioConfig currentCloudOrLMStudioConfig() const;
     LMStudioConfig currentCloudOrLMStudioConfig(const ModelBinding& binding) const;
     ILocalInferenceWorker* activeLocalInferenceWorker() const;
+    // Worker for a manual request: selected-endpoint providers run through the IChatProvider
+    // of the router-resolved ModelBinding (SEN-RT-001). Null with `refusal` set when the
+    // router refuses the selection.
+    ILocalInferenceWorker* routedLocalInferenceWorker(const QString& model, QString* refusal);
     void updatePiperTtsProviderConfig();
     void updateWhisperSttProviderConfig();
     void refreshSpeechTtsRuntime();

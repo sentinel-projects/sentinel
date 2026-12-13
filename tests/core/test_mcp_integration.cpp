@@ -5,6 +5,7 @@
 #include "sentinel/core/agent/NullAgentRuntime.h"
 #include "sentinel/core/agent/ObservationPolicy.h"
 #include "sentinel/core/app/AppSettings.h"
+#include "sentinel/core/app/SafeMode.h"
 #include "sentinel/core/mcp/McpToolProvider.h"
 #include "sentinel/core/memory/JsonSettingsStore.h"
 #include "sentinel/core/runtime/InMemoryToolRegistry.h"
@@ -17,6 +18,9 @@
 #include <QFile>
 #include <QTemporaryDir>
 #include <QtTest>
+#if defined(Q_OS_UNIX)
+#include <signal.h>
+#endif
 
 using namespace sentinel::core;
 
@@ -90,6 +94,7 @@ private slots:
     void runtimeEventsAndCorrelation();
     void certificationDirectValidationAndFaults();
     void certificationPersistenceAndOwnedShutdown();
+    void safeModeNeverStartsMcpServers();
 };
 
 void McpIntegrationTest::extensionsSnapshotFollowsRealProcessLifecycle() {
@@ -153,18 +158,21 @@ void McpIntegrationTest::certificationPersistenceAndOwnedShutdown() {
     config.command = configJson.value("command").toString();
     for (const auto& argument : configJson.value("args").toArray())
         config.arguments.append(argument.toString());
-    QPointer<QProcess> process;
+    qint64 pid = 0;
     {
         auto service = std::make_shared<McpService>();
         QVERIFY(service->addServer(config));
         QVERIFY(service->connectToAll());
         QCOMPARE(service->tools().size(), 8);
-        const auto children = service->findChildren<QProcess*>();
-        QVERIFY(!children.isEmpty());
-        process = children.first();
-        QCOMPARE(process->state(), QProcess::Running);
+        // The server runs under ProcessExecutor on every platform, not as a raw QProcess.
+        QVERIFY(service->findChildren<QProcess*>().isEmpty());
+        pid = service->localProcessId(config.name);
+        QVERIFY(pid > 0);
     }
-    QVERIFY(process.isNull());
+#if defined(Q_OS_UNIX)
+    // Destroying the service stops (and reaps) the process it owns.
+    QTRY_VERIFY_WITH_TIMEOUT(::kill(static_cast<pid_t>(pid), 0) != 0, 5000);
+#endif
     auto restarted = std::make_shared<McpService>();
     QVERIFY(restarted->addServer(config));
     QVERIFY(restarted->connectToAll());
@@ -355,8 +363,7 @@ void McpIntegrationTest::realStdioAgentLoop() {
     Planner planner(registry);
     NoFallback fallback;
     StaticApprovalPolicy approval;
-    StaticSandboxPolicy sandbox(
-        {QStringLiteral("tool.metadata.read"), QStringLiteral("tool.risk.medium")});
+    StaticSandboxPolicy sandbox(SandboxProfile::Standard);
     AgentLoop loop(planner, fallback, approval, sandbox, {id});
     loop.setToolRegistry(&registry);
     ToolHookService hooks;
@@ -427,8 +434,7 @@ void McpIntegrationTest::realDenialSandboxCrashAndCancellation() {
 
     Planner deniedPlanner(registry);
     DenyApprovalPolicy denial;
-    StaticSandboxPolicy sandbox(
-        {QStringLiteral("tool.metadata.read"), QStringLiteral("tool.risk.medium")});
+    StaticSandboxPolicy sandbox(SandboxProfile::Standard);
     AgentLoop denied(deniedPlanner, fallback, denial, sandbox, {id});
     denied.setToolRegistry(&registry);
     AgentLoopState deniedState;
@@ -554,8 +560,7 @@ void McpIntegrationTest::runtimeEventsAndCorrelation() {
     executor.setMcpService(service);
     Planner planner;
     StaticApprovalPolicy approval;
-    StaticSandboxPolicy sandbox(
-        {QStringLiteral("tool.metadata.read"), QStringLiteral("tool.risk.medium")});
+    StaticSandboxPolicy sandbox(SandboxProfile::Standard);
     AgentRuntime runtime(std::make_unique<NullAgentRuntime>(), planner, executor, approval,
                          sandbox);
     planner.setRegistry(runtime.toolRegistry());
@@ -623,6 +628,27 @@ void McpIntegrationTest::runtimeEventsAndCorrelation() {
     QVERIFY(!callId.isEmpty() && !stepId.isEmpty() && !turnId.isEmpty());
     QVERIFY(service->disconnectFromServer(config.name));
     QVERIFY(!runtime.toolRegistry().findRegistration(id));
+}
+
+void McpIntegrationTest::safeModeNeverStartsMcpServers() {
+    McpServerConfig config;
+    config.name = "certification";
+    config.type = "local";
+    config.command = QString::fromUtf8(TEST_MCP_SERVER_PATH);
+    config.arguments = {"", "--certification"};
+    SafeMode::setEnabled(true);
+    RealToolExecutor executor;
+    executor.configureMcpServers({config});
+    SafeMode::setEnabled(false);
+    auto* service = dynamic_cast<McpService*>(executor.mcpService().get());
+    QVERIFY(service);
+    QVERIFY(service->tools().isEmpty());
+    QCOMPARE(service->localProcessId(config.name), qint64(0));
+    // Outside safe mode the same configuration starts the server.
+    executor.configureMcpServers({config});
+    service = dynamic_cast<McpService*>(executor.mcpService().get());
+    QVERIFY(service && service->localProcessId(config.name) > 0);
+    executor.configureMcpServers({});
 }
 
 QTEST_MAIN(McpIntegrationTest)

@@ -20,6 +20,7 @@
 #include "sentinel/desktop/DesktopControllerBridge.h"
 #include "sentinel/desktop/DesktopErrorProjection.h"
 
+#include <QCryptographicHash>
 #include <QElapsedTimer>
 #include <QHash>
 #include <QObject>
@@ -2685,6 +2686,12 @@ public:
     Q_INVOKABLE void cancelDownload();
     Q_INVOKABLE bool confirmUpdateDownload();
     Q_INVOKABLE void relaunchApplication();
+    // Opens the folder holding the verified update. Never installs or launches it (#51).
+    Q_INVOKABLE bool openUpdateDownloadFolder();
+    // Test hook: where verified updates are saved (default: the user's Downloads folder).
+    void setUpdateDownloadDirectory(const QString& directory) {
+        updateDownloadDirectory_ = directory;
+    }
     Q_INVOKABLE void replayOnboarding();
     Q_INVOKABLE void seedRecoveryDraft(const QString& text);
     Q_INVOKABLE bool pinNotification(const QString& notificationId);
@@ -2958,9 +2965,16 @@ private:
     QString lastAssetUrl_;
     QString lastAssetName_;
     qint64 lastAssetSize_ = 0;
+    // Lower-case hex SHA-256 published for the asset (GitHub "digest"); required to download.
+    QString lastAssetSha256_;
     QNetworkReply* downloadReply_ = nullptr;
     QFile* downloadFile_ = nullptr;
     QString downloadPath_;
+    QString downloadPartPath_;
+    QString updateDownloadDirectory_;
+    std::unique_ptr<QCryptographicHash> downloadHash_;
+    qint64 downloadedBytes_ = 0;
+    bool downloadWriteFailed_ = false;
     qint64 lastBytesReceived_ = 0;
     QElapsedTimer downloadElapsed_;
     QString globalErrorMessage_;

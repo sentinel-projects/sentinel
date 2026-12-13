@@ -21,7 +21,9 @@ struct TruncationConfig {
 struct TruncationResult {
     bool truncated{false};
     QString preview;
+    // Set only when the complete output was written to a new file of its own.
     QString fullOutputPath;
+    QString artifactError;
     int totalLines{0};
     qint64 totalBytes{0};
 };
@@ -30,11 +32,17 @@ class ToolOutputTruncator {
 public:
     explicit ToolOutputTruncator(const TruncationConfig& config = {});
 
-    TruncationResult truncate(const QByteArray& output, const QString& toolName = {}) const;
+    // runScope names a subdirectory (one per run) so artifacts of different runs never share
+    // a directory that could be authorized together.
+    TruncationResult truncate(const QByteArray& output, const QString& toolName = {},
+                              const QString& runScope = {}) const;
+    // Directory that holds the artifacts of runScope.
+    QString artifactDirectory(const QString& runScope) const;
     QByteArray readFullOutput(const QString& path) const;
     void cleanupOldFiles() const;
 
 private:
+    static bool privateDirectory(const QString& path);
     TruncationConfig m_config;
 };
 

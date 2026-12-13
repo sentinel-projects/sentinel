@@ -53,9 +53,7 @@ enum class McpInteractionDecision { Accept, Decline, Cancel };
 struct McpServerState {
     McpServerConfig config;
     McpConnectionState state{McpConnectionState::Disconnected};
-    QProcess* process{nullptr}; // Raw pointer, managed by McpService
     QString managedProcessId;
-    qint64 processGroupId{0};
     std::shared_ptr<QTemporaryDir> sandboxTemporaryDirectory;
     QList<McpToolDefinition> tools;
     QList<McpToolDefinition> lastKnownTools;
@@ -92,6 +90,8 @@ public:
     bool disconnectFromServer(const QString& serverName) override;
     McpConnectionState connectionState(const QString& serverName) const override;
     QString lastError(const QString& serverName) const;
+    // Operating-system id of a running local server process (0 when none); diagnostics only.
+    qint64 localProcessId(const QString& serverName) const;
     McpFailureCategory failureCategory(const QString& serverName) const;
     bool hasRemoteSession(const QString& serverName) const;
     QList<McpInteractionRequest> pendingInteractions() const;
@@ -130,8 +130,6 @@ signals:
 
 private slots:
     void onProcessReadyRead();
-    void onProcessFinished(int exitCode, QProcess::ExitStatus exitStatus);
-    void onProcessErrorOccurred(QProcess::ProcessError error);
 
 private:
     // JSON-RPC communication
@@ -163,12 +161,11 @@ private:
 
     QMap<QString, McpServerState> m_servers;
     int m_processingStdout{0};
-    QList<QProcess*> m_processes; // Owned processes for cleanup
     QNetworkAccessManager m_networkManager;
-    PlatformProcessSandbox m_processSandbox;
     ProcessExecutor m_processExecutor;
     QMap<QString, QMap<int, ToolCompletion>> m_pendingCalls;
     QMap<QString, QByteArray> m_readBuffers;
+    QMap<QString, QByteArray> m_stderrTails;
     QMap<QString, QList<QPointer<QNetworkReply>>> m_remoteReplies;
     QMap<QString, std::shared_ptr<RemoteToolCall>> m_interactions;
     QSet<QString> m_toolRefreshScheduled;

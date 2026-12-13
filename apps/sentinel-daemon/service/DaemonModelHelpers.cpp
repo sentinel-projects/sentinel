@@ -1,21 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "DaemonModelHelpers.h"
 #include "sentinel/core/model/ModelCategory.h"
+#include "sentinel/core/model/ModelFitAssessment.h"
 #include "sentinel/core/model/ModelOperationService.h"
 #include "sentinel/core/network/NetworkPolicyService.h"
+#include <QCoreApplication>
 #include <QDesktopServices>
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QFutureWatcher>
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
-#include <QSet>
-#include <QUrlQuery>
-#include <QStandardPaths>
-#include <QCoreApplication>
-#include <QDir>
-#include <QFileInfo>
 #include <QLocale>
-#include <QFutureWatcher>
+#include <QSet>
+#include <QStandardPaths>
+#include <QUrlQuery>
 #include <QtConcurrentRun>
 static void initModelCatalog() {
     Q_INIT_RESOURCE(model_catalog);
@@ -120,6 +121,8 @@ void DaemonModelHelpers::rebuildModelRows() {
     const auto snapshot = source->snapshot();
     const auto localEntries = controller_->modelLibrary()->entries(source);
     const auto loadedStudio = controller_->loadedLMStudioModelNames();
+    // Copied for the worker thread: catalog entries are assessed against this machine.
+    const auto hardware = controller_->modelLibrary()->hardwareFacts();
     const auto generation = modelRowsGeneration_;
     const bool ggufOnly = ggufOnly_;
     const int page = catalogPage_;
@@ -139,12 +142,16 @@ void DaemonModelHelpers::rebuildModelRows() {
         }
         watcher->deleteLater();
     });
-    watcher->setFuture(QtConcurrent::run([snapshot, localEntries, loadedStudio, ggufOnly, cancelled, page] {
+    watcher->setFuture(QtConcurrent::run([snapshot, localEntries, loadedStudio, hardware, ggufOnly,
+                                          cancelled, page] {
         int pages = 1;
         const auto window = core::HuggingFaceModelSource::pageSnapshot(snapshot, page, 40, &pages);
         QJsonArray models;
         QSet<QString> represented;
         QSet<QString> installed;
+        auto fitFor = [&](const core::ModelLibraryEntry& entry) {
+            return entry.fit.reasons.isEmpty() ? core::assessModelFit(entry, hardware) : entry.fit;
+        };
         auto append = [&](const core::ModelLibraryEntry& entry, const core::HuggingFaceRepository& repository) {
             const bool gguf = entry.format == "GGUF";
             if (ggufOnly && !gguf)
@@ -157,6 +164,7 @@ void DaemonModelHelpers::rebuildModelRows() {
                                                       entry.tags, repository.pipelineTask);
             const bool chatCompatible = category == "LLM" &&
                 (repository.pipelineTask.isEmpty() || repository.pipelineTask == "text-generation");
+            const auto fit = fitFor(entry);
             models.append(QJsonObject{
                 {"id", artifact ? entry.id : "hf-repository:" + entry.repositoryId},
                 {"name", gguf || repository.displayName.isEmpty() ? entry.displayName
@@ -203,6 +211,15 @@ void DaemonModelHelpers::rebuildModelRows() {
                 {"artifactDownloadable",
                  artifact && core::ModelLibraryService::availableActions(entry).contains(
                                  core::ModelLibraryAction::Download)},
+                // SEN-RT-001: whether it fits this computer. Local entries carry the library's
+                // assessment (with runtime reasons); catalog entries are assessed here.
+                {"fit", core::modelCompatibilityId(fit.state)},
+                {"fitSummary", fit.executionSuitability},
+                {"fitReasons", QJsonArray::fromStringList(fit.reasons)},
+                {"memoryLowerBoundBytes",
+                 fit.estimatedMemoryLowerBoundBytes
+                     ? QJsonValue(double(*fit.estimatedMemoryLowerBoundBytes))
+                     : QJsonValue()},
                 // false: the source published no SHA-256/size; downloading needs explicit consent.
                 {"verified", entry.artifactFilename.isEmpty() ||
                                  core::HuggingFaceModelSource::verifiableArtifact(entry)},
@@ -246,7 +263,8 @@ void DaemonModelHelpers::rebuildModelRows() {
                 installed.insert(!entry.localFile.isEmpty() ? QFileInfo(entry.localFile).canonicalFilePath()
                     : entry.provider.id + ":" + entry.nativeModelId);
         };
-        for (const auto& entry : localEntries) consume(entry, {});
+        for (const auto& entry : localEntries)
+            consume(entry, {});
         core::HuggingFaceModelSource::visitSnapshot(window,
             [&](const core::HuggingFaceRepository& repository, const QList<core::ModelLibraryEntry>& entries) {
                 for (const auto& entry : entries) {
@@ -254,7 +272,8 @@ void DaemonModelHelpers::rebuildModelRows() {
                     consume(entry, repository);
                 }
             }, [cancelled] { return cancelled->load(); });
-        for (const auto& name : loadedStudio) installed.insert("lm-studio:" + name);
+        for (const auto& name : loadedStudio)
+            installed.insert("lm-studio:" + name);
         return ModelRows{models, static_cast<int>(installed.size()), pages};
     }));
 }

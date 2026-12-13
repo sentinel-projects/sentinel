@@ -177,6 +177,7 @@ private:
     const IMemoryStore* memoryStore_ = nullptr;
     const IChatHistoryStore* chatHistoryStore_ = nullptr;
     std::shared_ptr<IMcpService> mcpService_;
+    quint64 mcpConfigurationGeneration_ = 0;
     std::shared_ptr<ISpeechToTextRuntime> sttRuntime_;
     std::shared_ptr<ITextToSpeechRuntime> ttsRuntime_;
     std::function<ToolExecutionResult(const SubagentAssignment&,

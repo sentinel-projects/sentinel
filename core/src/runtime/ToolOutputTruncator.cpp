@@ -8,18 +8,61 @@
 #include <QFile>
 #include <QStandardPaths>
 #include <QTextStream>
+#include <QUuid>
+#if defined(Q_OS_UNIX)
+#include <unistd.h>
+#endif
 
 namespace sentinel::core {
 
 ToolOutputTruncator::ToolOutputTruncator(const TruncationConfig& config) : m_config(config) {
     if (m_config.outputDir.isEmpty()) {
-        m_config.outputDir =
-            QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/sentinel/truncation";
+        // A user-private runtime location, not the shared temp directory: artifacts hold raw
+        // tool output and their directory is later authorized for reads (#95).
+        auto base = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+        if (base.isEmpty())
+            base = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+        m_config.outputDir = base + QStringLiteral("/sentinel-truncation");
     }
 }
 
-TruncationResult ToolOutputTruncator::truncate(const QByteArray& output,
-                                               const QString& toolName) const {
+namespace {
+// File-name-safe form of an identifier; never empty and never a path component.
+QString safeComponent(const QString& value, const QString& fallback) {
+    QString safe;
+    for (const QChar c : value.left(64))
+        safe += (c.isLetterOrNumber() && c.unicode() < 128) || c == QLatin1Char('-') ||
+                        c == QLatin1Char('_')
+                    ? c
+                    : QLatin1Char('_');
+    return safe.isEmpty() ? fallback : safe;
+}
+} // namespace
+
+// Creates (owner-only) or accepts an existing directory only when it is a real directory owned
+// by this user: a symlink or a directory planted by someone else is refused.
+bool ToolOutputTruncator::privateDirectory(const QString& path) {
+    if (!QDir().mkpath(path))
+        return false;
+    const QFileInfo info(path);
+    if (info.isSymLink() || !info.isDir())
+        return false;
+#if defined(Q_OS_UNIX)
+    if (info.ownerId() != ::getuid())
+        return false;
+#endif
+    return QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner |
+                                           QFileDevice::ExeOwner);
+}
+
+QString ToolOutputTruncator::artifactDirectory(const QString& runScope) const {
+    return runScope.isEmpty()
+               ? m_config.outputDir
+               : m_config.outputDir + QLatin1Char('/') + safeComponent(runScope, "run");
+}
+
+TruncationResult ToolOutputTruncator::truncate(const QByteArray& output, const QString& toolName,
+                                               const QString& runScope) const {
     TruncationResult result;
     result.totalBytes = output.size();
     result.totalLines = output.count('\n');
@@ -71,17 +114,32 @@ TruncationResult ToolOutputTruncator::truncate(const QByteArray& output,
         }
     }
 
-    QDir().mkpath(m_config.outputDir);
-    QString filename = QStringLiteral("%1_%2.txt")
-                           .arg(toolName.isEmpty() ? "output" : toolName)
-                           .arg(QDateTime::currentMSecsSinceEpoch());
-    result.fullOutputPath = m_config.outputDir + "/" + filename;
-
-    QFile file(result.fullOutputPath);
-    if (file.open(QIODevice::WriteOnly)) {
-        file.write(output);
+    // Every artifact gets a new, exclusively created file; the path is published only after
+    // the complete output was written and flushed (#94).
+    const QString directory = artifactDirectory(runScope);
+    if (!privateDirectory(m_config.outputDir) ||
+        (directory != m_config.outputDir && !privateDirectory(directory))) {
+        result.artifactError = QStringLiteral("artifact directory unavailable or not private");
+        return result;
     }
-
+    const QString path = directory + QLatin1Char('/') +
+                         QStringLiteral("%1_%2.txt")
+                             .arg(safeComponent(toolName, QStringLiteral("output")),
+                                  QUuid::createUuid().toString(QUuid::WithoutBraces));
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly,
+                   QFileDevice::ReadOwner | QFileDevice::WriteOwner)) {
+        result.artifactError = file.errorString();
+        return result;
+    }
+    const bool complete = file.write(output) == output.size() && file.flush();
+    file.close();
+    if (!complete || file.error() != QFileDevice::NoError) {
+        result.artifactError = QStringLiteral("artifact write incomplete");
+        QFile::remove(path);
+        return result;
+    }
+    result.fullOutputPath = path;
     return result;
 }
 

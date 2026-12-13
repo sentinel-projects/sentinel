@@ -27,10 +27,6 @@
 #include <QUuid>
 #include <algorithm>
 #include <cmath>
-#if defined(Q_OS_UNIX)
-#include <signal.h>
-#include <unistd.h>
-#endif
 
 namespace sentinel::core {
 namespace {
@@ -227,16 +223,6 @@ McpService::McpService(QObject* parent) : QObject(parent) {}
 
 McpService::~McpService() {
     disconnectFromAll();
-    // Clean up owned processes
-    for (QProcess* process : m_processes) {
-        if (process) {
-            process->terminate();
-            if (!process->waitForFinished(3000)) {
-                process->kill();
-            }
-            delete process;
-        }
-    }
 }
 
 bool McpService::addServer(const McpServerConfig& config) {
@@ -326,7 +312,7 @@ bool McpService::connectToServer(const QString& serverName) {
     }
     if (state->state == McpConnectionState::Connecting)
         return false;
-    if (state->process)
+    if (!state->managedProcessId.isEmpty())
         disconnectServer(*state);
     ++state->generation;
     state->remoteSessionId.clear();
@@ -425,6 +411,14 @@ McpConnectionState McpService::connectionState(const QString& serverName) const 
         return McpConnectionState::Disconnected;
     }
     return state->state;
+}
+
+qint64 McpService::localProcessId(const QString& serverName) const {
+    const auto* state = findServer(serverName);
+    if (!state || state->managedProcessId.isEmpty())
+        return 0;
+    const auto record = m_processExecutor.record(state->managedProcessId);
+    return record.state == ProcessState::Running ? record.systemPid : 0;
 }
 
 QString McpService::lastError(const QString& serverName) const {
@@ -590,8 +584,7 @@ IMcpService::Cancel McpService::callToolAsync(const QString& serverName, const Q
         request.insert(QStringLiteral("params"), params);
     }
     const auto payload = QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n';
-    if (state->config.type == QStringLiteral("local") &&
-        (state->process || !state->managedProcessId.isEmpty())) {
+    if (state->config.type == QStringLiteral("local") && !state->managedProcessId.isEmpty()) {
         // Request IDs can be reused after a server is removed and recreated.
         // Bind cancellation and timeout to this invocation, not only the map key.
         auto active = std::make_shared<bool>(true);
@@ -603,8 +596,7 @@ IMcpService::Cancel McpService::callToolAsync(const QString& serverName, const Q
                 *active = false;
                 completion(std::move(response));
             });
-        const bool written = state->process ? state->process->write(payload) == payload.size()
-            : m_processExecutor.write(state->managedProcessId, payload);
+        const bool written = m_processExecutor.write(state->managedProcessId, payload);
         if (!written) {
             invalidateInventory(serverName, McpFailureCategory::TransportFailure,
                                 QStringLiteral("MCP stdio write failed"));
@@ -969,7 +961,9 @@ bool McpService::connectToLocalServer(McpServerState& state) {
     plan.workingDirectory = QDir::currentPath();
     plan.readablePaths = {plan.workingDirectory};
     plan.temporaryDirectory = temporaryDirectory->path();
-#if defined(Q_OS_WIN)
+    // Every platform launches through ProcessExecutor (timeouts, process-tree control and
+    // one cleanup path). Confinement is required unless this server explicitly accepts the
+    // partial confinement a platform backend reports.
     plan.requireEnforcement = !state.config.allowPartialConfinement;
     plan.forbidDetachedChildren = true;
     ProcessRequest request;
@@ -981,6 +975,7 @@ bool McpService::connectToLocalServer(McpServerState& state) {
     request.sandbox = plan;
     const auto serverName = state.config.name;
     const auto generation = state.generation;
+    m_stderrTails.remove(serverName);
     state.managedProcessId = m_processExecutor.start(request,
         [this, serverName, generation](const ProcessRecord& record) {
             auto* current = findServer(serverName);
@@ -991,52 +986,37 @@ bool McpService::connectToLocalServer(McpServerState& state) {
         },
         [this, serverName, generation](const QString&, ProcessStream stream, const QByteArray& bytes) {
             auto* current = findServer(serverName);
-            if (!current || current->generation != generation || stream != ProcessStream::Stdout)
+            if (!current || current->generation != generation)
                 return;
+            if (stream == ProcessStream::Stderr) {
+                // Bounded transport diagnostic for failed initialization only.
+                auto& tail = m_stderrTails[serverName];
+                tail = (tail + bytes).right(512);
+                return;
+            }
             m_readBuffers[serverName].append(bytes);
             onProcessReadyRead();
         });
+    // POSIX starts asynchronously; wait (bounded) for the launch to settle. The wait runs the
+    // event loop, so mark the server busy: disconnect/remove are refused meanwhile and
+    // `state` stays valid.
+    QScopedValueRollback busy(state.activeSynchronousCalls, state.activeSynchronousCalls + 1);
+    QElapsedTimer startTimer;
+    startTimer.start();
+    while (m_processExecutor.record(state.managedProcessId).state == ProcessState::Starting &&
+           startTimer.elapsed() < 5000)
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 25);
     const auto record = m_processExecutor.record(state.managedProcessId);
     if (record.state != ProcessState::Running) {
-        state.failureCategory = McpFailureCategory::SecurityDenied;
-        state.errorString = record.error.left(300);
+        state.failureCategory = record.sandbox.enforcement == SandboxEnforcement::Failed
+                                    ? McpFailureCategory::SecurityDenied
+                                    : McpFailureCategory::ServerUnavailable;
+        state.errorString = record.error.isEmpty()
+                                ? QStringLiteral("Failed to start MCP server process")
+                                : record.error.left(300);
         return false;
     }
     state.sandboxTemporaryDirectory = std::move(temporaryDirectory);
-#else
-    const auto environment = QProcessEnvironment::systemEnvironment();
-    const auto executable = QStandardPaths::findExecutable(state.config.command,
-        environment.value(QStringLiteral("PATH")).split(QDir::listSeparator(), Qt::SkipEmptyParts));
-    const auto launch = m_processSandbox.prepare(plan, executable, state.config.arguments,
-                                                  environment);
-    if (!launch.permitted) {
-        state.errorString = QStringLiteral("MCP sandbox unavailable: %1.")
-                                .arg(launch.result.failureCategory);
-        state.failureCategory = McpFailureCategory::SecurityDenied;
-        return false;
-    }
-    QProcess* process = new QProcess(this);
-    m_processes.append(process);
-    state.process = process;
-    state.sandboxTemporaryDirectory = std::move(temporaryDirectory);
-    process->setWorkingDirectory(plan.workingDirectory);
-    process->setProcessEnvironment(launch.environment);
-#if defined(Q_OS_UNIX)
-    process->setChildProcessModifier([] { if (setsid() < 0) _exit(127); });
-#endif
-
-    connect(process, &QProcess::readyReadStandardOutput, this, &McpService::onProcessReadyRead);
-    connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
-            &McpService::onProcessFinished);
-    connect(process, &QProcess::errorOccurred, this, &McpService::onProcessErrorOccurred);
-
-    process->start(launch.program, launch.arguments);
-    if (!process->waitForStarted(5000)) {
-        state.errorString = QStringLiteral("Failed to start MCP server process");
-        return false;
-    }
-    state.processGroupId = static_cast<qint64>(process->processId());
-#endif
 
     // Send initialize request
     QJsonObject params;
@@ -1046,24 +1026,17 @@ bool McpService::connectToLocalServer(McpServerState& state) {
 
     QJsonObject response = sendJsonRpc(state.config.name, "initialize", params);
     if (response.contains("error") ||
-#if defined(Q_OS_WIN)
-        m_processExecutor.record(state.managedProcessId).state != ProcessState::Running
-#else
-        process->state() != QProcess::Running
-#endif
-        ) {
+        m_processExecutor.record(state.managedProcessId).state != ProcessState::Running) {
         state.errorString = response["error"].toObject()["message"].toString();
         // Keep a bounded child diagnostic when initialization cannot receive a
         // response.  It is transport-only stderr (not a prompt or credential)
         // and is essential for distinguishing sandbox launch failures from
         // JSON-RPC framing failures.
-#if !defined(Q_OS_WIN)
-        const auto childDiagnostic = QString::fromUtf8(process->readAllStandardError())
-                                         .simplified().left(512);
+        const auto childDiagnostic =
+            QString::fromUtf8(m_stderrTails.value(state.config.name)).simplified().left(512);
         if (!childDiagnostic.isEmpty())
             state.errorString += state.errorString.isEmpty() ? childDiagnostic
                                                                : QStringLiteral(": ") + childDiagnostic;
-#endif
         if (state.errorString.isEmpty())
             state.errorString = QStringLiteral("MCP process exited during initialization");
         return false;
@@ -1076,12 +1049,8 @@ bool McpService::connectToLocalServer(McpServerState& state) {
     QJsonObject notification;
     notification["jsonrpc"] = "2.0";
     notification["method"] = "notifications/initialized";
-#if defined(Q_OS_WIN)
     m_processExecutor.write(state.managedProcessId,
         QJsonDocument(notification).toJson(QJsonDocument::Compact) + "\n");
-#else
-    process->write(QJsonDocument(notification).toJson(QJsonDocument::Compact) + "\n");
-#endif
 
     return true;
 }
@@ -1382,31 +1351,6 @@ void McpService::disconnectServer(McpServerState& state) {
         m_processExecutor.kill(state.managedProcessId);
         state.managedProcessId.clear();
     }
-    if (state.process) {
-        disconnect(state.process, nullptr, this, nullptr);
-#if defined(Q_OS_UNIX)
-        if (state.processGroupId > 0)
-            ::kill(-static_cast<pid_t>(state.processGroupId), SIGTERM);
-#endif
-        state.process->terminate();
-        if (!state.process->waitForFinished(3000)) {
-#if defined(Q_OS_UNIX)
-            if (state.processGroupId > 0)
-                ::kill(-static_cast<pid_t>(state.processGroupId), SIGKILL);
-#endif
-            state.process->kill();
-            state.process->waitForFinished(1000);
-        }
-#if defined(Q_OS_UNIX)
-        // The leader may exit before its children; clean the remaining group.
-        if (state.processGroupId > 0)
-            ::kill(-static_cast<pid_t>(state.processGroupId), SIGKILL);
-#endif
-        m_processes.removeOne(state.process);
-        delete state.process;
-        state.process = nullptr;
-        state.processGroupId = 0;
-    }
     state.sandboxTemporaryDirectory.reset();
 }
 
@@ -1570,13 +1514,11 @@ QJsonObject McpService::sendJsonRpc(const QString& serverName, const QString& me
 
     QByteArray jsonData = QJsonDocument(request).toJson(QJsonDocument::Compact) + "\n";
 
-    if (state->config.type == "local" &&
-        (state->process || !state->managedProcessId.isEmpty())) {
+    if (state->config.type == "local" && !state->managedProcessId.isEmpty()) {
         state->synchronousRequestId = request.value("id").toInt();
         state->synchronousResponseReceived = false;
         state->synchronousResponse = {};
-        const bool written = state->process ? state->process->write(jsonData) == jsonData.size()
-            : m_processExecutor.write(state->managedProcessId, jsonData);
+        const bool written = m_processExecutor.write(state->managedProcessId, jsonData);
         if (!written) {
             state->synchronousRequestId = -1;
             return failure(McpFailureCategory::TransportFailure, QStringLiteral("MCP stdio write failed"));
@@ -1584,16 +1526,13 @@ QJsonObject McpService::sendJsonRpc(const QString& serverName, const QString& me
         QElapsedTimer timer;
         timer.start();
         auto running = [this, state] {
-            return state->process ? state->process->state() == QProcess::Running
-                : m_processExecutor.record(state->managedProcessId).state == ProcessState::Running;
+            return m_processExecutor.record(state->managedProcessId).state == ProcessState::Running;
         };
         while (!state->synchronousResponseReceived && timer.elapsed() < 30000 && running()) {
             onProcessReadyRead();
             if (state->synchronousResponseReceived)
                 break;
-            if (state->process)
-                state->process->waitForReadyRead(qMax(1, 30000 - static_cast<int>(timer.elapsed())));
-            else QCoreApplication::processEvents(QEventLoop::AllEvents, 25);
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 25);
         }
         const auto response = state->synchronousResponse;
         const bool received = state->synchronousResponseReceived;
@@ -1673,10 +1612,8 @@ QJsonObject McpService::sendJsonRpc(const QString& serverName, const QString& me
 void McpService::onProcessReadyRead() {
     QScopedValueRollback processing(m_processingStdout, m_processingStdout + 1);
     for (auto& state : m_servers) {
-        if (state.process || !state.managedProcessId.isEmpty()) {
+        if (!state.managedProcessId.isEmpty()) {
             auto& buffer = m_readBuffers[state.config.name];
-            if (state.process && state.process->bytesAvailable() > 0)
-                buffer += state.process->readAllStandardOutput();
             if (buffer.size() > 1024 * 1024) {
                 buffer.clear();
                 invalidateInventory(state.config.name, McpFailureCategory::ProtocolError,
@@ -1737,40 +1674,6 @@ void McpService::onProcessReadyRead() {
                         return;
                 }
             }
-        }
-    }
-}
-
-void McpService::onProcessFinished(int exitCode, QProcess::ExitStatus exitStatus) {
-    Q_UNUSED(exitCode)
-    Q_UNUSED(exitStatus)
-
-    QScopedValueRollback processing(m_processingStdout, m_processingStdout + 1);
-    auto* process = qobject_cast<QProcess*>(sender());
-    for (auto& state : m_servers) {
-        if (state.process == process && state.state != McpConnectionState::Disconnected) {
-#if defined(Q_OS_UNIX)
-            if (state.processGroupId > 0)
-                ::kill(-static_cast<pid_t>(state.processGroupId), SIGKILL);
-#endif
-            state.processGroupId = 0;
-            invalidateInventory(state.config.name, McpFailureCategory::ServerUnavailable,
-                                QStringLiteral("MCP process exited"));
-            break;
-        }
-    }
-}
-
-void McpService::onProcessErrorOccurred(QProcess::ProcessError error) {
-    Q_UNUSED(error)
-
-    QScopedValueRollback processing(m_processingStdout, m_processingStdout + 1);
-    auto* process = qobject_cast<QProcess*>(sender());
-    for (auto& state : m_servers) {
-        if (state.process == process && state.state != McpConnectionState::Disconnected) {
-            invalidateInventory(state.config.name, McpFailureCategory::ServerUnavailable,
-                                state.process->errorString());
-            break;
         }
     }
 }

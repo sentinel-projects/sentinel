@@ -11,11 +11,14 @@
 #include "sentinel/core/agent/NullAgentRuntime.h"
 #include "sentinel/core/app/ApplicationControllerBuilder.h"
 #include "sentinel/core/app/OnboardingService.h"
+#include "sentinel/core/app/SafeMode.h"
 #include "sentinel/core/mcp/McpToolProvider.h"
 #include "sentinel/core/memory/InMemorySettingsStore.h"
 #include "sentinel/core/memory/InMemoryStore.h"
+#include "sentinel/core/memory/JsonSettingsStore.h"
 #include "sentinel/core/memory/SQLiteMemoryStore.h"
 #include "sentinel/core/model/ModelLibrary.h"
+#include "sentinel/core/platform/StandardPathProvider.h"
 #include "sentinel/core/security/StaticSandboxPolicy.h"
 #include "sentinel/desktop/DaemonClient.h"
 #include "sentinel/desktop/DesktopBackupHelper.h"
@@ -25,6 +28,7 @@
 #include "sentinel/desktop/DesktopSettingsStore.h"
 #include "sentinel/desktop/QuickPanelController.h"
 #include "service/DaemonIpcServer.h"
+#include "service/DaemonService.h"
 #ifndef Q_MOC_RUN
 #include "../support/ScriptedProviderTransport.h"
 #endif
@@ -2349,6 +2353,55 @@ private slots:
         QVERIFY(panel.cancel());
         QTRY_VERIFY(!bridge.agentLoopActive());
     }
+    // #73: a safe-mode daemon starts from factory defaults in a temporary profile, on its own
+    // endpoint, and never reads or writes the normal profile.
+    void safeModeDaemonIgnoresAndPreservesNormalProfile() {
+        QStandardPaths::setTestModeEnabled(true);
+        const auto previousName = QCoreApplication::applicationName();
+        QCoreApplication::setApplicationName(
+            QStringLiteral("sentinel-safe-mode-") +
+            QUuid::createUuid().toString(QUuid::WithoutBraces).left(8));
+        auto restore = qScopeGuard([&] {
+            sentinel::core::SafeMode::setEnabled(false);
+            QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+                .removeRecursively();
+            QCoreApplication::setApplicationName(previousName);
+            QStandardPaths::setTestModeEnabled(false);
+        });
+        sentinel::core::StandardPathProvider normal;
+        normal.setProfileDirectory(
+            QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+        {
+            sentinel::core::AppSettings settings(
+                std::make_unique<sentinel::core::JsonSettingsStore>(normal.settingsFilePath()));
+            settings.setResponseProfileInstructions(QStringLiteral("normal profile value"));
+        }
+        QFile normalFile(normal.settingsFilePath());
+        QVERIFY(normalFile.open(QIODevice::ReadOnly));
+        const auto normalBytes = normalFile.readAll();
+        normalFile.close();
+        QVERIFY(normalBytes.contains("normal profile value"));
+        QVERIFY(DaemonClient::safeModeSocketPath() != DaemonClient::defaultSocketPath());
+
+        sentinel::core::SafeMode::setEnabled(true);
+        QTemporaryDir directory{shortSocketDirTemplate("sm")};
+        const auto path = directory.filePath("safe.sock");
+        {
+            sentinel::daemon::DaemonService service;
+            QVERIFY(service.initialize(path));
+            DaemonClient client(path, 5000, 10);
+            QTRY_VERIFY(client.daemonReachable());
+            sentinel::desktop::DesktopRuntimeClient runtime(client);
+            QTRY_VERIFY(runtime.ready());
+            QCOMPARE(runtime.settingsValue("responseProfileInstructions", {}), QString());
+            runtime.setSetting("responseProfileInstructions", "safe mode value");
+            QTRY_COMPARE(runtime.settingsValue("responseProfileInstructions", {}),
+                         QString("safe mode value"));
+            service.requestShutdown();
+        }
+        QVERIFY(normalFile.open(QIODevice::ReadOnly));
+        QCOMPARE(normalFile.readAll(), normalBytes);
+    }
     void backupTransferIntegrityAndIsolation() {
         QTemporaryDir directory{shortSocketDirTemplate("sd")};
         sentinel::core::AppSettings settings(std::make_unique<sentinel::core::InMemorySettingsStore>(), sentinel::core::inMemoryTestCredentialStore());
@@ -2359,13 +2412,16 @@ private slots:
         server.setSettings(&settings);
         const auto path = directory.filePath("daemon.sock");
         QVERIFY(server.startServer(path));
-        DaemonClient owner(path, 2000, 10), other(path, 2000, 10);
+        // ASan and a loaded CI host can take seconds per 48 KiB frame; a request
+        // timeout equal to the polling deadline turned slow replies into empty results.
+        constexpr int kTransferTimeoutMs = 20000;
+        DaemonClient owner(path, kTransferTimeoutMs, 10), other(path, kTransferTimeoutMs, 10);
         QTRY_VERIFY(owner.daemonReachable() && other.daemonReachable());
         auto call = [](DaemonClient& client, const QString& action, const QJsonObject& value) {
             QSignalSpy responses(&client, &DaemonClient::responseReceived);
             const auto id = client.request(DaemonClient::Command::backup_transfer, {{"action", action}, {"value", value}});
             QElapsedTimer timer; timer.start();
-            while (timer.elapsed() < 2000) {
+            while (timer.elapsed() < kTransferTimeoutMs) {
                 for (const auto& response : responses)
                     if (response.at(0).toString() == id) return response.at(2).toJsonObject().value("result").toObject();
                 QTest::qWait(1);
@@ -2431,13 +2487,15 @@ private slots:
         sentinel::desktop::DesktopBackupHelper helper(&runtime);
         const auto file = QUrl::fromLocalFile(directory.filePath("backup.json"));
         QVERIFY(helper.exportFile(file, {"settings"}));
-        QTRY_VERIFY(!helper.busy());
+        QTRY_VERIFY_WITH_TIMEOUT(!helper.busy(), kTransferTimeoutMs);
         QVERIFY2(helper.status().contains("saved successfully"), qPrintable(helper.status()));
         QVERIFY(helper.inspectFile(file));
         QCOMPARE(helper.importDomains(), QStringList{"settings"});
         QVERIFY(!helper.preview().isEmpty());
-        QVERIFY(helper.importFile({"settings"}, false));
-        QTRY_VERIFY(!helper.busy());
+        // The runtime can briefly re-sync after the export under ASan; import needs it ready.
+        QTRY_VERIFY_WITH_TIMEOUT(runtime.ready(), kTransferTimeoutMs);
+        QVERIFY2(helper.importFile({"settings"}, false), qPrintable(helper.status()));
+        QTRY_VERIFY_WITH_TIMEOUT(!helper.busy(), kTransferTimeoutMs);
         QVERIFY2(helper.status().contains("restored successfully"), qPrintable(helper.status()));
         QVERIFY(!helper.inspectFile(QUrl::fromLocalFile(directory.filePath("absent.json"))));
         QVERIFY(helper.importDomains().isEmpty());

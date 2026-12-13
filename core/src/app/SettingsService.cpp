@@ -484,11 +484,13 @@ QJsonObject SettingsService::securityState() const {
     QJsonArray grants;
     if (permissions_) {
         for (const auto& grant : permissions_->persistentGrants())
-            grants.append(QJsonObject{{QStringLiteral("id"), grant.id},
-                                      {QStringLiteral("domain"), static_cast<int>(grant.domain)},
-                                      {QStringLiteral("access"), static_cast<int>(grant.access)},
-                                      {QStringLiteral("scope"), grant.scope},
-                                      {QStringLiteral("createdAt"), grant.createdAt.toString(Qt::ISODate)}});
+            grants.append(
+                QJsonObject{{QStringLiteral("id"), grant.id},
+                            {QStringLiteral("domain"), static_cast<int>(grant.domain)},
+                            {QStringLiteral("access"), static_cast<int>(grant.access)},
+                            {QStringLiteral("scope"), grant.scope},
+                            {QStringLiteral("createdAt"), grant.createdAt.toString(Qt::ISODate)},
+                            {QStringLiteral("expiresAt"), grant.expiresAt.toString(Qt::ISODate)}});
     }
     return {{QStringLiteral("permissionPolicy"), settings_.defaultPermissionPolicyState()},
             {QStringLiteral("persistentGrantCount"),

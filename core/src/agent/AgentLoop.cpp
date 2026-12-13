@@ -131,22 +131,29 @@ QString AgentLoop::workingDirectory() const {
     return QDir::currentPath();
 }
 
-QString AgentLoop::truncatedObservation(const QByteArray& output, const QString& toolName) const {
-    const auto result = truncator_.truncate(output, toolName);
+QString AgentLoop::truncatedObservation(const QByteArray& output, const QString& toolName,
+                                        const QString& sessionId) const {
+    // Artifacts are grouped per security session so one run can be allowed to read its own
+    // complete outputs while another run's stay out of reach (#95).
+    const auto scope = authorizationSession(sessionId);
+    const auto result = truncator_.truncate(output, toolName, scope);
     if (!result.truncated)
         return result.preview;
     QString preview = result.preview;
     // Keep the observation actionable: a model that cannot see the omitted middle must know
-    // where the complete output went and that repeating the same call will not help.
-    if (!result.fullOutputPath.isEmpty()) {
-        preview += QStringLiteral("\n\n[Output truncated: %1 bytes total. Full output: %2. "
-                                  "Request a narrower range (for example grep -n or sed -n) "
-                                  "instead of repeating the same command unchanged.]")
+    // whether the complete output can be read and that repeating the same call will not help.
+    if (!result.fullOutputPath.isEmpty() && externalDirectoryGate_ && !scope.isEmpty()) {
+        externalDirectoryGate_->allowArtifactReads(scope, truncator_.artifactDirectory(scope));
+        preview += QStringLiteral("\n\n[Output truncated: %1 bytes total. The complete output "
+                                  "is saved read-only at %2; read a narrower range of it with "
+                                  "read-file (offset/limit) or grep instead of repeating the "
+                                  "same call unchanged.]")
                        .arg(result.totalBytes)
                        .arg(result.fullOutputPath);
     } else {
-        preview += QStringLiteral("\n\n[Output truncated: %1 bytes total. Request a narrower "
-                                  "range; do not repeat the same command unchanged.]")
+        preview += QStringLiteral("\n\n[Output truncated: %1 bytes total. The complete output "
+                                  "is not available. Request a narrower range; do not repeat "
+                                  "the same call unchanged.]")
                        .arg(result.totalBytes);
     }
     return preview;
@@ -822,7 +829,11 @@ AgentLoop::resolveAuthorizationRequests(const ToolInvocationPlan& plan) const {
     return requests;
 }
 
-ResourceAuthorizationResult AgentLoop::prepareResources(ToolInvocationPlan& plan) const {
+ResourceAuthorizationResult AgentLoop::prepareResources(ToolInvocationPlan& plan,
+                                                        const QString& sessionId) const {
+    const auto security = authorizationSession(sessionId);
+    if (externalDirectoryGate_)
+        externalDirectoryGate_->setSecuritySessionId(security);
     for (auto& invocation : plan.invocations) {
         if (!invocation.descriptorSnapshot)
             continue;
@@ -832,7 +843,9 @@ ResourceAuthorizationResult AgentLoop::prepareResources(ToolInvocationPlan& plan
             return resolved;
         if (!resourceScope_.isEmpty()) {
             for (const auto& file : resolved.snapshot.files)
-                if (!PathGuard::contains(resourceScope_, file.path.canonicalPath)) {
+                if (!PathGuard::contains(resourceScope_, file.path.canonicalPath) &&
+                    !(file.access == AccessMode::Read && externalDirectoryGate_ &&
+                      externalDirectoryGate_->isOwnArtifact(file.path.canonicalPath))) {
                     resolved.failure = FileSystemFailure::SecurityBoundaryViolation;
                     resolved.resource = file.path.canonicalPath;
                     resolved.reason =
@@ -996,7 +1009,7 @@ void AgentLoop::resumeAsync(AgentLoopState state, bool approved, QObject* contex
     asyncState_.pendingApprovalThought.clear();
     asyncState_.pendingAuthorizationRequests.clear();
     if (approved) {
-        grantExternalPaths(plan, asyncState_.sessionId);
+        grantExternalPaths(plan, authorizationSession(asyncState_.sessionId));
         executeStepAsync(
             plan, thought,
             {ApprovalStatus::Approved, QStringLiteral("User approved execution in chat."), {}});
@@ -1203,7 +1216,7 @@ void AgentLoop::advanceAsync() {
         scheduleAsyncAdvance();
         return;
     }
-    const auto resources = prepareResources(plan);
+    const auto resources = prepareResources(plan, asyncState_.sessionId);
     if (!resources.ok()) {
         appendBlockedStep(asyncState_, plan, decision.thought,
                           securityFailure(resources.failure) ? QStringLiteral("Denied")
@@ -1216,9 +1229,9 @@ void AgentLoop::advanceAsync() {
         return;
     }
     if (externalDirectoryGate_)
-        externalDirectoryGate_->setSecuritySessionId(asyncState_.sessionId);
+        externalDirectoryGate_->setSecuritySessionId(authorizationSession(asyncState_.sessionId));
     ApprovalDecision approval;
-    if (hasAuthorizationDeny(plan, asyncState_.sessionId))
+    if (hasAuthorizationDeny(plan, authorizationSession(asyncState_.sessionId)))
         approval = {
             ApprovalStatus::Denied, QStringLiteral("Denied by an explicit permission grant."), {}};
     else if (config_.autonomousMode)
@@ -1226,15 +1239,16 @@ void AgentLoop::advanceAsync() {
                     QStringLiteral("Autonomous Mode is enabled: per-step approval is bypassed."),
                     {}};
     else {
-        approval = hasAuthorizationGrants(plan, asyncState_.sessionId)
+        approval = hasAuthorizationGrants(plan, authorizationSession(asyncState_.sessionId))
                        ? ApprovalDecision{ApprovalStatus::Approved,
                                           QStringLiteral("An explicit semantic permission grant "
                                                          "covers this invocation."),
                                           {}}
                        : approvalPolicy_.evaluate(plan);
     }
-    const auto externalPaths = externalPathsRequiringApproval(plan, asyncState_.sessionId);
-    applyPermissionPolicy(plan, asyncState_.sessionId, approval);
+    const auto externalPaths =
+        externalPathsRequiringApproval(plan, authorizationSession(asyncState_.sessionId));
+    applyPermissionPolicy(plan, authorizationSession(asyncState_.sessionId), approval);
     if (!externalPaths.isEmpty() && approval.status != ApprovalStatus::Denied) {
         const auto toolName =
             plan.invocations.isEmpty() ? QStringLiteral("tool") : plan.invocations.first().toolName;
@@ -1277,8 +1291,9 @@ void AgentLoop::executeStepAsync(const ToolInvocationPlan& originalPlan, const Q
                                 ? toolRegistry_->findToolById(plan.invocations.first().toolId)
                                 : std::optional<ToolDescriptor>{};
     if (externalDirectoryGate_)
-        externalDirectoryGate_->setSecuritySessionId(asyncState_.sessionId);
-    const auto authorization = authorizeResources(plan, asyncState_.sessionId);
+        externalDirectoryGate_->setSecuritySessionId(authorizationSession(asyncState_.sessionId));
+    const auto authorization =
+        authorizeResources(plan, authorizationSession(asyncState_.sessionId));
     if (!authorization.ok()) {
         appendBlockedStep(asyncState_, plan, thought, QStringLiteral("Denied"),
                           authorization.reason, resourceFailureObservation(authorization));
@@ -1328,7 +1343,8 @@ void AgentLoop::executeStepAsync(const ToolInvocationPlan& originalPlan, const Q
                 fillRecordFromPlan(partial, plan);
                 partial.statusText = toolExecutionStatusName(ToolExecutionStatus::Cancelled);
                 partial.failureCategory = ToolFailureCategory::Cancelled;
-                partial.observation = truncatedObservation(result.summary.toUtf8(), partial.toolId);
+                partial.observation = truncatedObservation(result.summary.toUtf8(), partial.toolId,
+                                                           asyncState_.sessionId);
                 partial.structuredObservation = result.structuredObservation;
                 asyncState_.steps.append(partial);
                 if (descriptor && result.structuredObservation)
@@ -1356,7 +1372,8 @@ void AgentLoop::executeStepAsync(const ToolInvocationPlan& originalPlan, const Q
             record.succeeded = result.status == ToolExecutionStatus::Succeeded ||
                                result.status == ToolExecutionStatus::PlaceholderSucceeded;
             record.statusText = toolExecutionStatusName(result.status);
-            record.observation = truncatedObservation(result.summary.toUtf8(), record.toolId);
+            record.observation =
+                truncatedObservation(result.summary.toUtf8(), record.toolId, asyncState_.sessionId);
             record.structuredObservation = result.structuredObservation;
             record.sandbox = result.sandbox;
             record.failureCategory = result.failureCategory;
@@ -1440,7 +1457,8 @@ void AgentLoop::executeBatchAsync(const ToolInvocationPlan& plan, const QString&
                 record.succeeded = result.status == ToolExecutionStatus::Succeeded ||
                                    result.status == ToolExecutionStatus::PlaceholderSucceeded;
                 record.statusText = toolExecutionStatusName(result.status);
-                record.observation = truncatedObservation(result.summary.toUtf8(), record.toolId);
+                record.observation = truncatedObservation(result.summary.toUtf8(), record.toolId,
+                                                          asyncState_.sessionId);
                 record.structuredObservation = result.structuredObservation;
                 record.sandbox = result.sandbox;
                 record.failureCategory = result.failureCategory;
@@ -1520,7 +1538,7 @@ AgentLoopState AgentLoop::resume(AgentLoopState state, bool approved) {
         return state;
     }
 
-    grantExternalPaths(pendingPlan, state.sessionId);
+    grantExternalPaths(pendingPlan, authorizationSession(state.sessionId));
     executeStep(state, pendingPlan, thought,
                 ApprovalDecision{
                     ApprovalStatus::Approved,
@@ -1681,7 +1699,7 @@ AgentLoopState AgentLoop::advance(AgentLoopState state) {
                               &state.steps.last());
             continue;
         }
-        const auto resources = prepareResources(plan);
+        const auto resources = prepareResources(plan, state.sessionId);
         if (!resources.ok()) {
             appendBlockedStep(state, plan, decision.thought,
                               securityFailure(resources.failure)
@@ -1694,10 +1712,10 @@ AgentLoopState AgentLoop::advance(AgentLoopState state) {
             continue;
         }
         if (externalDirectoryGate_)
-            externalDirectoryGate_->setSecuritySessionId(state.sessionId);
+            externalDirectoryGate_->setSecuritySessionId(authorizationSession(state.sessionId));
 
         ApprovalDecision approval;
-        if (hasAuthorizationDeny(plan, state.sessionId)) {
+        if (hasAuthorizationDeny(plan, authorizationSession(state.sessionId))) {
             approval = {ApprovalStatus::Denied,
                         QStringLiteral("Denied by an explicit permission grant."),
                         {}};
@@ -1708,7 +1726,7 @@ AgentLoopState AgentLoop::advance(AgentLoopState state) {
                 {},
             };
         } else {
-            approval = hasAuthorizationGrants(plan, state.sessionId)
+            approval = hasAuthorizationGrants(plan, authorizationSession(state.sessionId))
                            ? ApprovalDecision{ApprovalStatus::Approved,
                                               QStringLiteral("An explicit semantic permission "
                                                              "grant covers this invocation."),
@@ -1716,8 +1734,9 @@ AgentLoopState AgentLoop::advance(AgentLoopState state) {
                            : approvalPolicy_.evaluate(plan);
         }
 
-        const auto externalPaths = externalPathsRequiringApproval(plan, state.sessionId);
-        applyPermissionPolicy(plan, state.sessionId, approval);
+        const auto externalPaths =
+            externalPathsRequiringApproval(plan, authorizationSession(state.sessionId));
+        applyPermissionPolicy(plan, authorizationSession(state.sessionId), approval);
         if (!externalPaths.isEmpty() && approval.status != ApprovalStatus::Denied) {
             const auto toolName = plan.invocations.isEmpty() ? QStringLiteral("tool")
                                                              : plan.invocations.first().toolName;
@@ -1773,8 +1792,8 @@ void AgentLoop::executeStep(AgentLoopState& state, const ToolInvocationPlan& ori
     }
     ToolInvocationPlan plan = originalPlan;
     if (externalDirectoryGate_)
-        externalDirectoryGate_->setSecuritySessionId(state.sessionId);
-    const auto authorization = authorizeResources(plan, state.sessionId);
+        externalDirectoryGate_->setSecuritySessionId(authorizationSession(state.sessionId));
+    const auto authorization = authorizeResources(plan, authorizationSession(state.sessionId));
     if (!authorization.ok()) {
         appendBlockedStep(state, plan, thought, QStringLiteral("Denied"), authorization.reason,
                           resourceFailureObservation(authorization));
@@ -1816,7 +1835,8 @@ void AgentLoop::executeStep(AgentLoopState& state, const ToolInvocationPlan& ori
     record.succeeded = result.status == ToolExecutionStatus::Succeeded ||
                        result.status == ToolExecutionStatus::PlaceholderSucceeded;
     record.statusText = toolExecutionStatusName(result.status);
-    record.observation = truncatedObservation(result.summary.toUtf8(), record.toolId);
+    record.observation =
+        truncatedObservation(result.summary.toUtf8(), record.toolId, state.sessionId);
 
     record.structuredObservation = result.structuredObservation;
     record.sandbox = result.sandbox;

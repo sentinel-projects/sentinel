@@ -213,7 +213,7 @@ Item {
                             color: SentinelTheme.textPrimary
                         }
                         Label {
-                            text: delegateScope1.modelData.createdAt
+                            text: qsTr("Until %1").arg(delegateScope1.modelData.expiresAt)
                             color: SentinelTheme.textMuted
                         }
                         SentinelButton {

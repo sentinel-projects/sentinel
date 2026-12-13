@@ -11,6 +11,7 @@
 #include "sentinel/core/runtime/IToolExecutor.h"
 #include "sentinel/core/runtime/InMemoryToolRegistry.h"
 #include "sentinel/core/runtime/RealToolExecutor.h"
+#include "sentinel/core/security/PermissionService.h"
 #include "sentinel/core/security/StaticApprovalPolicy.h"
 #include "sentinel/core/security/StaticSandboxPolicy.h"
 #include <QFile>
@@ -241,9 +242,7 @@ AgentStepDecision finalDecision(const QString& answer) {
 }
 
 StaticSandboxPolicy permissiveSandbox() {
-    return StaticSandboxPolicy(QSet<QString>{QStringLiteral("tool.metadata.read"),
-                                             QStringLiteral("tool.risk.medium"),
-                                             QStringLiteral("tool.risk.high")});
+    return StaticSandboxPolicy(SandboxProfile::Standard);
 }
 
 } // namespace
@@ -252,6 +251,66 @@ class AgentLoopTest final : public QObject {
     Q_OBJECT
 
 private slots:
+    // #21: a delegated loop decides approvals with the parent session's grants and denials
+    // (Config::authorizationSessionId), not with its own empty session.
+    void delegatedLoopUsesParentSessionDecisions_data() {
+        QTest::addColumn<int>("parentEffect");
+        QTest::addColumn<int>("expectedPhase");
+        QTest::addColumn<int>("expectedCalls");
+        QTest::newRow("no-decision")
+            << int(PermissionEffect::Ask) << int(AgentLoopPhase::AwaitingApproval) << 0;
+        QTest::newRow("parent-approved")
+            << int(PermissionEffect::Allow) << int(AgentLoopPhase::Completed) << 1;
+        QTest::newRow("parent-denied")
+            << int(PermissionEffect::Deny) << int(AgentLoopPhase::Failed) << 0;
+    }
+    void delegatedLoopUsesParentSessionDecisions() {
+        QFETCH(int, parentEffect);
+        QFETCH(int, expectedPhase);
+        QFETCH(int, expectedCalls);
+        RealToolExecutor executor;
+        InMemoryToolRegistry source;
+        QVERIFY(BuiltInToolProvider::registerTools(source, executor));
+        const auto descriptor = source.findToolById(QStringLiteral("web-fetch"));
+        QVERIFY(descriptor);
+        auto handler = std::make_shared<RecordingHandler>();
+        InMemoryToolRegistry registry;
+        QVERIFY(registry.registerTool(IToolRegistry::Registration{*descriptor, handler}));
+        AgentStepDecision fetch;
+        fetch.kind = AgentStepDecision::Kind::ToolCall;
+        fetch.toolId = fetch.toolName = QStringLiteral("web-fetch");
+        fetch.arguments = {{QStringLiteral("url"), QStringLiteral("https://example.org/a")}};
+        AgentStepDecision final;
+        final.kind = AgentStepDecision::Kind::FinalAnswer;
+        final.answer = QStringLiteral("done");
+        StaticApprovalPolicy approval;
+        auto sandbox = permissiveSandbox();
+        PermissionService permissions;
+        auto runOnce = [&](const QString& authorizationSession) {
+            ScriptedPlanner planner;
+            planner.decisions = {fetch, final};
+            AgentLoop::Config config;
+            config.authorizationSessionId = authorizationSession;
+            AgentLoop loop(planner, executor, approval, sandbox, {QStringLiteral("web-fetch")},
+                           config);
+            loop.setToolRegistry(&registry);
+            loop.setPermissionService(&permissions);
+            return loop.run(QStringLiteral("fetch a page"), QStringLiteral("child-session"));
+        };
+        // The pending authorization requests name exactly what a grant must cover.
+        const auto pending = runOnce(QStringLiteral("parent-session"));
+        QCOMPARE(pending.phase, AgentLoopPhase::AwaitingApproval);
+        QVERIFY(!pending.pendingAuthorizationRequests.isEmpty());
+        if (parentEffect != int(PermissionEffect::Ask))
+            for (const auto& request : pending.pendingAuthorizationRequests)
+                QVERIFY(permissions.setAuthorization(request, PermissionEffect(parentEffect),
+                                                     QStringLiteral("parent-session"), false));
+        const auto state = runOnce(QStringLiteral("parent-session"));
+        QCOMPARE(int(state.phase), expectedPhase);
+        QCOMPARE(int(handler->requests.size()), expectedCalls);
+        // The child's own session never had a decision: without inheritance it would ask.
+        QCOMPARE(runOnce({}).phase, AgentLoopPhase::AwaitingApproval);
+    }
 
     void actualClassificationStopNeverDispatches_data() {
         QTest::addColumn<bool>("async");
@@ -1275,8 +1334,11 @@ private slots:
         QVERIFY(state.steps.first().observation.toUtf8().size() < 5000);
         QVERIFY(state.steps.first().observation.contains(QStringLiteral("omitted")));
         QVERIFY(state.steps.first().observation.contains(QStringLiteral("Output truncated:")));
-        QVERIFY(state.steps.first().observation.contains(QStringLiteral("Full output:")));
-        QVERIFY(state.steps.first().observation.contains(QStringLiteral("instead of repeating")));
+        // No directory gate: the run cannot be given read access, so no path is advertised.
+        QVERIFY(state.steps.first().observation.contains(
+            QStringLiteral("complete output is not available")));
+        QVERIFY(!state.steps.first().observation.contains(QStringLiteral("saved read-only")));
+        QVERIFY(state.steps.first().observation.contains(QStringLiteral("do not repeat")));
     }
 };
 

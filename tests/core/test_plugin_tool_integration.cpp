@@ -475,8 +475,7 @@ void PluginToolIntegrationTest::loadedPluginExecutesAndUnloadsSafely() {
     Planner planner(registry);
     NoFallback fallback;
     StaticApprovalPolicy approval;
-    StaticSandboxPolicy sandbox(
-        {QStringLiteral("tool.metadata.read"), QStringLiteral("tool.risk.medium")});
+    StaticSandboxPolicy sandbox(SandboxProfile::Standard);
     AgentLoop loop(planner, fallback, approval, sandbox, {echoId});
     loop.setToolRegistry(&registry);
     ToolHookService hooks;
@@ -612,8 +611,7 @@ void PluginToolIntegrationTest::runtimeEventsAndCorrelation() {
     RealToolExecutor executor;
     Planner planner;
     StaticApprovalPolicy approval;
-    StaticSandboxPolicy sandbox(
-        {QStringLiteral("tool.metadata.read"), QStringLiteral("tool.risk.medium")});
+    StaticSandboxPolicy sandbox(SandboxProfile::Standard);
     AgentRuntime runtime(std::make_unique<NullAgentRuntime>(), &planner, executor, approval,
                          sandbox);
     planner.setRegistry(runtime.toolRegistry());
