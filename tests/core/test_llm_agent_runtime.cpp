@@ -770,6 +770,40 @@ private slots:
         QVERIFY(!result.preview.contains(QChar(0xfffd)));
         QCOMPARE(truncator.readFullOutput(result.fullOutputPath), original);
     }
+    // #94: every truncated observation gets its own artifact, published only when written.
+    void truncationArtifactsAreUniqueAndVerified() {
+        QTemporaryDir dir;
+        TruncationConfig config;
+        config.outputDir = dir.path();
+        config.maxBytes = 12;
+        ToolOutputTruncator truncator(config);
+        QSet<QString> paths;
+        for (int i = 0; i < 100; ++i) {
+            const auto output = QStringLiteral("output number %1 with padding").arg(i).toUtf8();
+            const auto result = truncator.truncate(output, QStringLiteral("read-file"), "run-a");
+            QVERIFY(result.truncated);
+            QVERIFY(!result.fullOutputPath.isEmpty());
+            QVERIFY(!paths.contains(result.fullOutputPath));
+            paths.insert(result.fullOutputPath);
+            QCOMPARE(truncator.readFullOutput(result.fullOutputPath), output);
+        }
+        // Earlier artifacts are never overwritten by later ones.
+        for (const auto& path : paths)
+            QVERIFY(truncator.readFullOutput(path).startsWith("output number "));
+        // A run scope or tool name cannot escape the artifact directory.
+        const auto escaped = truncator.truncate(QByteArray(64, 'z'), "../../x", "../../evil");
+        QVERIFY(QFileInfo(escaped.fullOutputPath).absolutePath().startsWith(dir.path() + "/"));
+        QVERIFY(!escaped.fullOutputPath.contains(QStringLiteral("..")));
+        // An unusable output root yields no path instead of a nonexistent one.
+        QFile blocker(dir.filePath(QStringLiteral("not-a-directory")));
+        QVERIFY(blocker.open(QIODevice::WriteOnly));
+        blocker.close();
+        config.outputDir = blocker.fileName();
+        const auto failed = ToolOutputTruncator(config).truncate(QByteArray(64, 'y'), "grep");
+        QVERIFY(failed.truncated);
+        QVERIFY(failed.fullOutputPath.isEmpty());
+        QVERIFY(!failed.artifactError.isEmpty());
+    }
     void processObservationRetainsFailureTailInPlanningContext() {
         AgentContextInput input;
         input.goal = QStringLiteral("Diagnose the failed build");

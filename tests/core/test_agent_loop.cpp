@@ -1334,8 +1334,11 @@ private slots:
         QVERIFY(state.steps.first().observation.toUtf8().size() < 5000);
         QVERIFY(state.steps.first().observation.contains(QStringLiteral("omitted")));
         QVERIFY(state.steps.first().observation.contains(QStringLiteral("Output truncated:")));
-        QVERIFY(state.steps.first().observation.contains(QStringLiteral("Full output:")));
-        QVERIFY(state.steps.first().observation.contains(QStringLiteral("instead of repeating")));
+        // No directory gate: the run cannot be given read access, so no path is advertised.
+        QVERIFY(state.steps.first().observation.contains(
+            QStringLiteral("complete output is not available")));
+        QVERIFY(!state.steps.first().observation.contains(QStringLiteral("saved read-only")));
+        QVERIFY(state.steps.first().observation.contains(QStringLiteral("do not repeat")));
     }
 };
 

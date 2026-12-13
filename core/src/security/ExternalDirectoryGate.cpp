@@ -58,9 +58,23 @@ bool ExternalDirectoryGate::canRequestPermission(const QString& path,
     return false;
 }
 
+void ExternalDirectoryGate::allowArtifactReads(const QString& sessionId, const QString& directory) {
+    const QString canonical = PathGuard::canonicalPath(directory);
+    if (!sessionId.isEmpty() && !canonical.isEmpty())
+        m_artifactRoots.insert(sessionId, canonical);
+}
+
+bool ExternalDirectoryGate::isOwnArtifact(const QString& canonicalPath) const {
+    const auto root = m_artifactRoots.value(m_sessionId);
+    return !m_sessionId.isEmpty() && !root.isEmpty() && canonicalPath != root &&
+           isWithinDirectory(canonicalPath, root);
+}
+
 bool ExternalDirectoryGate::isAccessAllowed(const QString& path, const QString& workingDir,
                                             bool write) const {
     const QString canonical = resolvePath(path, workingDir);
+    if (!write && !canonical.isEmpty() && isOwnArtifact(canonical))
+        return true;
     if (!isPathSafe(canonical, workingDir))
         return false;
     if (isWithinDirectory(canonical, workingDir))
@@ -73,7 +87,7 @@ bool ExternalDirectoryGate::isAccessAllowed(const QString& path, const QString& 
 bool ExternalDirectoryGate::isPathSafe(const QString& path, const QString& workingDir) const {
     const QString canonical = resolvePath(path, workingDir);
     return !canonical.isEmpty() && !isSensitive(canonical) &&
-           (isWithinDirectory(canonical, workingDir) ||
+           (isWithinDirectory(canonical, workingDir) || isOwnArtifact(canonical) ||
             canRequestPermission(canonical, workingDir));
 }
 

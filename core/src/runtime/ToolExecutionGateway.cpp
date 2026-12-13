@@ -627,6 +627,13 @@ ToolExecutionGateway::executeAsync(const ToolExecutionRequest& originalRequest,
                 const auto expected = ResourceAuthorizationResolver::resolve(
                     registration->descriptor, invocation,
                     invocation.resourceSnapshot->workingDirectory, resourceGate_);
+                qWarning() << "DBG95" << expected.ok() << expected.reason << sessionId
+                           << (expected.ok() &&
+                               sameResources(*invocation.resourceSnapshot, expected.snapshot))
+                           << ResourceAuthorizationResolver::authorize(
+                                  *invocation.resourceSnapshot, resourceGate_, permissionService_,
+                                  sessionId)
+                                  .reason;
                 if (!expected.ok() ||
                     !sameResources(*invocation.resourceSnapshot, expected.snapshot) ||
                     !ResourceAuthorizationResolver::authorize(

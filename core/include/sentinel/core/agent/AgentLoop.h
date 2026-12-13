@@ -151,7 +151,8 @@ public:
 
 private:
     QString workingDirectory() const;
-    QString truncatedObservation(const QByteArray& output, const QString& toolName) const;
+    QString truncatedObservation(const QByteArray& output, const QString& toolName,
+                                 const QString& sessionId) const;
     QStringList externalPathsRequiringApproval(const ToolInvocationPlan& plan,
                                                const QString& sessionId) const;
     void grantExternalPaths(const ToolInvocationPlan& plan, const QString& sessionId);
@@ -164,7 +165,8 @@ private:
     void applyPermissionPolicy(const ToolInvocationPlan& plan, const QString& sessionId,
                                ApprovalDecision& approval) const;
     QList<AuthorizationRequest> resolveAuthorizationRequests(const ToolInvocationPlan& plan) const;
-    ResourceAuthorizationResult prepareResources(ToolInvocationPlan& plan) const;
+    ResourceAuthorizationResult prepareResources(ToolInvocationPlan& plan,
+                                                 const QString& sessionId) const;
     ResourceAuthorizationResult authorizeResources(ToolInvocationPlan& plan,
                                                    const QString& sessionId) const;
     AgentLoopState advance(AgentLoopState state);

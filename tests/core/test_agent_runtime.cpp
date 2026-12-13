@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include <QRegularExpression>
 #include <QtTest>
 
 #include "sentinel/core/agent/AgentRuntime.h"
@@ -215,6 +216,49 @@ public:
         if (history.isEmpty())
             return spawn();
         return final(QStringLiteral("parent saw: ") + history.last().observation);
+    }
+};
+
+// #95: step one reads a large file whose observation is truncated; step two reads a narrow
+// range of the saved complete output; a "foreign:<path>" goal tries another run's artifact.
+class TruncatedArtifactPlanner final : public IAgentStepPlanner {
+public:
+    QString bigFile;
+    static AgentStepDecision read(const QString& path, const QString& offset = {}) {
+        AgentStepDecision decision;
+        decision.kind = AgentStepDecision::Kind::ToolCall;
+        decision.toolId = decision.toolName = QStringLiteral("read-file");
+        decision.arguments.append({QStringLiteral("path"), path});
+        if (!offset.isEmpty()) {
+            ToolInvocationArgument first{QStringLiteral("offset"), offset};
+            first.jsonValue = offset.toInt();
+            ToolInvocationArgument count{QStringLiteral("limit"), QStringLiteral("2")};
+            count.jsonValue = 2;
+            decision.arguments.append(first);
+            decision.arguments.append(count);
+        }
+        return decision;
+    }
+    static QString artifactPath(const QString& observation) {
+        static const QRegularExpression pattern(QStringLiteral("saved read-only at (\\S+);"));
+        return pattern.match(observation).captured(1);
+    }
+    AgentStepDecision nextStep(const QString& goal,
+                               const QList<AgentStepRecord>& history) const override {
+        if (goal.startsWith(QStringLiteral("foreign:")) && history.isEmpty())
+            return read(goal.mid(8), QStringLiteral("1"));
+        if (history.isEmpty())
+            return read(bigFile);
+        if (history.size() == 1 && !goal.startsWith(QStringLiteral("foreign:"))) {
+            const auto path = artifactPath(history.first().observation);
+            if (!path.isEmpty())
+                return read(path, QStringLiteral("700"));
+        }
+        AgentStepDecision decision;
+        decision.kind = AgentStepDecision::Kind::FinalAnswer;
+        decision.answer =
+            history.last().statusText + QLatin1Char('|') + history.last().observation.left(400);
+        return decision;
     }
 };
 
@@ -1335,6 +1379,48 @@ private slots:
         QCOMPARE(runtime.sessionState(session).sessionId, session);
         QCOMPARE(runtime.sessionState(session).steps.first().statusText,
                  QStringLiteral("Succeeded"));
+    }
+
+    // #94/#95: a truncated observation points at a complete, uniquely named artifact that the
+    // same run can read back; another run's session cannot.
+    void truncatedOutputIsReadableOnlyByItsRun() {
+        QTemporaryDir workspace;
+        QVERIFY(workspace.isValid());
+        QFile big(workspace.filePath(QStringLiteral("big.txt")));
+        QVERIFY(big.open(QIODevice::WriteOnly));
+        for (int line = 1; line <= 1200; ++line)
+            big.write(QStringLiteral("line-%1 %2\n")
+                          .arg(line)
+                          .arg(QString(60, QLatin1Char('x')))
+                          .toUtf8());
+        big.close();
+        TruncatedArtifactPlanner planner;
+        planner.bigFile = big.fileName();
+        RealToolExecutor executor;
+        StaticApprovalPolicy approval;
+        StaticSandboxPolicy sandbox(SandboxProfile::Standard);
+        AgentRuntime runtime(std::make_unique<NullAgentRuntime>(NullAgentRuntime::standardTools()),
+                             planner, executor, approval, sandbox);
+        auto run = [&](const QString& goal) {
+            const QString session = runtime.createSession();
+            AgentSessionOptions options;
+            options.availableToolIds = {QStringLiteral("read-file")};
+            options.workspaceContext.rootPath = workspace.path();
+            runtime.configureSession(session, std::move(options));
+            return runtime.submit(session, goal);
+        };
+        const auto own = run(QStringLiteral("inspect the big file"));
+        QCOMPARE(own.phase, AgentLoopPhase::Completed);
+        QCOMPARE(own.steps.size(), 2);
+        const auto artifact = TruncatedArtifactPlanner::artifactPath(own.steps.first().observation);
+        QVERIFY2(!artifact.isEmpty(), qPrintable(own.steps.first().observation.right(400)));
+        QVERIFY(!artifact.startsWith(workspace.path()));
+        QVERIFY2(own.steps.last().succeeded, qPrintable(own.steps.last().observation));
+        QVERIFY(own.steps.last().observation.contains(QStringLiteral("line-700 ")));
+        const auto foreign = run(QStringLiteral("foreign:") + artifact);
+        QCOMPARE(foreign.steps.size(), 1);
+        QVERIFY2(!foreign.steps.first().succeeded, qPrintable(foreign.steps.first().observation));
+        QVERIFY(!foreign.steps.first().observation.contains(QStringLiteral("line-1 ")));
     }
 
     void runtimeWiresSubagentExecution() {
