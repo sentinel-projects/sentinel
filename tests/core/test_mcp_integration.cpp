@@ -5,6 +5,7 @@
 #include "sentinel/core/agent/NullAgentRuntime.h"
 #include "sentinel/core/agent/ObservationPolicy.h"
 #include "sentinel/core/app/AppSettings.h"
+#include "sentinel/core/app/SafeMode.h"
 #include "sentinel/core/mcp/McpToolProvider.h"
 #include "sentinel/core/memory/JsonSettingsStore.h"
 #include "sentinel/core/runtime/InMemoryToolRegistry.h"
@@ -93,6 +94,7 @@ private slots:
     void runtimeEventsAndCorrelation();
     void certificationDirectValidationAndFaults();
     void certificationPersistenceAndOwnedShutdown();
+    void safeModeNeverStartsMcpServers();
 };
 
 void McpIntegrationTest::extensionsSnapshotFollowsRealProcessLifecycle() {
@@ -626,6 +628,27 @@ void McpIntegrationTest::runtimeEventsAndCorrelation() {
     QVERIFY(!callId.isEmpty() && !stepId.isEmpty() && !turnId.isEmpty());
     QVERIFY(service->disconnectFromServer(config.name));
     QVERIFY(!runtime.toolRegistry().findRegistration(id));
+}
+
+void McpIntegrationTest::safeModeNeverStartsMcpServers() {
+    McpServerConfig config;
+    config.name = "certification";
+    config.type = "local";
+    config.command = QString::fromUtf8(TEST_MCP_SERVER_PATH);
+    config.arguments = {"", "--certification"};
+    SafeMode::setEnabled(true);
+    RealToolExecutor executor;
+    executor.configureMcpServers({config});
+    SafeMode::setEnabled(false);
+    auto* service = dynamic_cast<McpService*>(executor.mcpService().get());
+    QVERIFY(service);
+    QVERIFY(service->tools().isEmpty());
+    QCOMPARE(service->localProcessId(config.name), qint64(0));
+    // Outside safe mode the same configuration starts the server.
+    executor.configureMcpServers({config});
+    service = dynamic_cast<McpService*>(executor.mcpService().get());
+    QVERIFY(service && service->localProcessId(config.name) > 0);
+    executor.configureMcpServers({});
 }
 
 QTEST_MAIN(McpIntegrationTest)

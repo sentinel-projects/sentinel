@@ -1009,7 +1009,7 @@ void AgentLoop::resumeAsync(AgentLoopState state, bool approved, QObject* contex
     asyncState_.pendingApprovalThought.clear();
     asyncState_.pendingAuthorizationRequests.clear();
     if (approved) {
-        grantExternalPaths(plan, asyncState_.sessionId);
+        grantExternalPaths(plan, authorizationSession(asyncState_.sessionId));
         executeStepAsync(
             plan, thought,
             {ApprovalStatus::Approved, QStringLiteral("User approved execution in chat."), {}});
@@ -1248,7 +1248,7 @@ void AgentLoop::advanceAsync() {
     }
     const auto externalPaths =
         externalPathsRequiringApproval(plan, authorizationSession(asyncState_.sessionId));
-    applyPermissionPolicy(plan, asyncState_.sessionId, approval);
+    applyPermissionPolicy(plan, authorizationSession(asyncState_.sessionId), approval);
     if (!externalPaths.isEmpty() && approval.status != ApprovalStatus::Denied) {
         const auto toolName =
             plan.invocations.isEmpty() ? QStringLiteral("tool") : plan.invocations.first().toolName;
@@ -1538,7 +1538,7 @@ AgentLoopState AgentLoop::resume(AgentLoopState state, bool approved) {
         return state;
     }
 
-    grantExternalPaths(pendingPlan, state.sessionId);
+    grantExternalPaths(pendingPlan, authorizationSession(state.sessionId));
     executeStep(state, pendingPlan, thought,
                 ApprovalDecision{
                     ApprovalStatus::Approved,
@@ -1736,7 +1736,7 @@ AgentLoopState AgentLoop::advance(AgentLoopState state) {
 
         const auto externalPaths =
             externalPathsRequiringApproval(plan, authorizationSession(state.sessionId));
-        applyPermissionPolicy(plan, state.sessionId, approval);
+        applyPermissionPolicy(plan, authorizationSession(state.sessionId), approval);
         if (!externalPaths.isEmpty() && approval.status != ApprovalStatus::Denied) {
             const auto toolName = plan.invocations.isEmpty() ? QStringLiteral("tool")
                                                              : plan.invocations.first().toolName;

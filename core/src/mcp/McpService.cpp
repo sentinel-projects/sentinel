@@ -997,7 +997,10 @@ bool McpService::connectToLocalServer(McpServerState& state) {
             m_readBuffers[serverName].append(bytes);
             onProcessReadyRead();
         });
-    // POSIX starts asynchronously; wait (bounded) for the launch to settle.
+    // POSIX starts asynchronously; wait (bounded) for the launch to settle. The wait runs the
+    // event loop, so mark the server busy: disconnect/remove are refused meanwhile and
+    // `state` stays valid.
+    QScopedValueRollback busy(state.activeSynchronousCalls, state.activeSynchronousCalls + 1);
     QElapsedTimer startTimer;
     startTimer.start();
     while (m_processExecutor.record(state.managedProcessId).state == ProcessState::Starting &&

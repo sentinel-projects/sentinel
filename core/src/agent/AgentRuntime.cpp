@@ -1095,7 +1095,10 @@ void AgentRuntime::prepareExecution(const QStringList& availableToolIds) {
         loop.setToolCallback([this, subagentSessionId](AgentLoop::ToolTransition transition,
                                                        int index, const ToolInvocationPlan& plan,
                                                        const AgentStepRecord* record) {
-            if (plan.invocations.isEmpty())
+            // A subagent cannot raise an approval prompt (it stops and reports back), so it
+            // must not publish an approval request nobody can answer.
+            if (plan.invocations.isEmpty() ||
+                transition == AgentLoop::ToolTransition::ApprovalRequired)
                 return;
             const auto& tool = plan.invocations.first();
             AgentToolEvent payload{tool.toolId, tool.riskLevel, {}, {}, tool.toolName};

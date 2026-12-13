@@ -42,6 +42,7 @@ public:
     void cleanupOldFiles() const;
 
 private:
+    static bool privateDirectory(const QString& path);
     TruncationConfig m_config;
 };
 

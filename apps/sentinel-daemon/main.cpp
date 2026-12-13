@@ -9,6 +9,7 @@
 #include "sentinel/core/app/StorageMigration.h"
 
 #include <QCommandLineParser>
+#include <QDir>
 #include <QTimer>
 #ifdef Q_OS_MACOS
 #include <QSslSocket>
@@ -70,7 +71,14 @@ int main(int argc, char* argv[]) {
             QCoreApplication::applicationName());
     }
     sentinel::daemon::DaemonService service;
-    if (!service.initialize(parser.value("socket"))) {
+    QString socket = parser.value("socket");
+#if !defined(Q_OS_WIN)
+    // A safe-mode daemon never takes the normal daemon's default endpoint (#73); this matches
+    // DaemonClient::safeModeSocketPath().
+    if (socket.isEmpty() && parser.isSet("safe-mode"))
+        socket = QDir::homePath() + QStringLiteral("/.sentinel/run/daemon-safe-mode.sock");
+#endif
+    if (!service.initialize(socket)) {
         qCritical().noquote() << "Failed to start Sentinel Daemon Service.";
         return 1;
     }

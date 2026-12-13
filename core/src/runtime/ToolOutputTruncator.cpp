@@ -9,13 +9,20 @@
 #include <QStandardPaths>
 #include <QTextStream>
 #include <QUuid>
+#if defined(Q_OS_UNIX)
+#include <unistd.h>
+#endif
 
 namespace sentinel::core {
 
 ToolOutputTruncator::ToolOutputTruncator(const TruncationConfig& config) : m_config(config) {
     if (m_config.outputDir.isEmpty()) {
-        m_config.outputDir =
-            QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/sentinel/truncation";
+        // A user-private runtime location, not the shared temp directory: artifacts hold raw
+        // tool output and their directory is later authorized for reads (#95).
+        auto base = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+        if (base.isEmpty())
+            base = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+        m_config.outputDir = base + QStringLiteral("/sentinel-truncation");
     }
 }
 
@@ -31,6 +38,22 @@ QString safeComponent(const QString& value, const QString& fallback) {
     return safe.isEmpty() ? fallback : safe;
 }
 } // namespace
+
+// Creates (owner-only) or accepts an existing directory only when it is a real directory owned
+// by this user: a symlink or a directory planted by someone else is refused.
+bool ToolOutputTruncator::privateDirectory(const QString& path) {
+    if (!QDir().mkpath(path))
+        return false;
+    const QFileInfo info(path);
+    if (info.isSymLink() || !info.isDir())
+        return false;
+#if defined(Q_OS_UNIX)
+    if (info.ownerId() != ::getuid())
+        return false;
+#endif
+    return QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner |
+                                           QFileDevice::ExeOwner);
+}
 
 QString ToolOutputTruncator::artifactDirectory(const QString& runScope) const {
     return runScope.isEmpty()
@@ -94,8 +117,9 @@ TruncationResult ToolOutputTruncator::truncate(const QByteArray& output, const Q
     // Every artifact gets a new, exclusively created file; the path is published only after
     // the complete output was written and flushed (#94).
     const QString directory = artifactDirectory(runScope);
-    if (!QDir().mkpath(directory)) {
-        result.artifactError = QStringLiteral("artifact directory unavailable");
+    if (!privateDirectory(m_config.outputDir) ||
+        (directory != m_config.outputDir && !privateDirectory(directory))) {
+        result.artifactError = QStringLiteral("artifact directory unavailable or not private");
         return result;
     }
     const QString path = directory + QLatin1Char('/') +
@@ -103,7 +127,8 @@ TruncationResult ToolOutputTruncator::truncate(const QByteArray& output, const Q
                              .arg(safeComponent(toolName, QStringLiteral("output")),
                                   QUuid::createUuid().toString(QUuid::WithoutBraces));
     QFile file(path);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
+    if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly,
+                   QFileDevice::ReadOwner | QFileDevice::WriteOwner)) {
         result.artifactError = file.errorString();
         return result;
     }

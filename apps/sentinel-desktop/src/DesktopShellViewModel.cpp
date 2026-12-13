@@ -46,6 +46,7 @@
 #include <QSystemTrayIcon>
 #include <QTimer>
 #include <QUrl>
+#include <QUuid>
 
 #include <algorithm>
 #include <functional>
@@ -6541,7 +6542,10 @@ bool DesktopShellViewModel::startDownload(const QString& assetUrl) {
     if (fileName.isEmpty() || fileName.startsWith(QLatin1Char('.')))
         fileName = QStringLiteral("Sentinel-Update");
     downloadPath_ = QDir(downloadsDir).filePath(fileName);
-    downloadPartPath_ = downloadPath_ + QStringLiteral(".part");
+    // A fresh, unique partial file: never reuse or delete a file the user already has.
+    downloadPartPath_ = downloadPath_ + QLatin1Char('.') +
+                        QUuid::createUuid().toString(QUuid::WithoutBraces).left(8) +
+                        QStringLiteral(".part");
 
     if (downloadFile_) {
         downloadFile_->close();
@@ -6549,7 +6553,6 @@ bool DesktopShellViewModel::startDownload(const QString& assetUrl) {
         delete downloadFile_;
         downloadFile_ = nullptr;
     }
-    QFile::remove(downloadPartPath_);
     downloadFile_ = new QFile(downloadPartPath_, this);
     if (!downloadFile_->open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
         delete downloadFile_;
@@ -6613,6 +6616,17 @@ bool DesktopShellViewModel::startDownload(const QString& assetUrl) {
     connect(downloadReply_, &QNetworkReply::finished, this, [this]() {
         QString failure;
         if (downloadReply_) {
+            // Drain anything readyRead has not delivered yet before the digest is final.
+            if (downloadFile_) {
+                const auto rest = downloadReply_->readAll();
+                if (!rest.isEmpty()) {
+                    if (downloadFile_->write(rest) != rest.size())
+                        downloadWriteFailed_ = true;
+                    if (downloadHash_)
+                        downloadHash_->addData(rest);
+                    downloadedBytes_ += rest.size();
+                }
+            }
             if (downloadReply_->error() != QNetworkReply::NoError)
                 failure = downloadReply_->errorString();
             downloadReply_->deleteLater();

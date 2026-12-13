@@ -2492,7 +2492,9 @@ private slots:
         QVERIFY(helper.inspectFile(file));
         QCOMPARE(helper.importDomains(), QStringList{"settings"});
         QVERIFY(!helper.preview().isEmpty());
-        QVERIFY(helper.importFile({"settings"}, false));
+        // The runtime can briefly re-sync after the export under ASan; import needs it ready.
+        QTRY_VERIFY_WITH_TIMEOUT(runtime.ready(), kTransferTimeoutMs);
+        QVERIFY2(helper.importFile({"settings"}, false), qPrintable(helper.status()));
         QTRY_VERIFY_WITH_TIMEOUT(!helper.busy(), kTransferTimeoutMs);
         QVERIFY2(helper.status().contains("restored successfully"), qPrintable(helper.status()));
         QVERIFY(!helper.inspectFile(QUrl::fromLocalFile(directory.filePath("absent.json"))));

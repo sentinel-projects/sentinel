@@ -60,14 +60,23 @@ bool ExternalDirectoryGate::canRequestPermission(const QString& path,
 
 void ExternalDirectoryGate::allowArtifactReads(const QString& sessionId, const QString& directory) {
     const QString canonical = PathGuard::canonicalPath(directory);
-    if (!sessionId.isEmpty() && !canonical.isEmpty())
+    std::lock_guard lock(m_mutex);
+    // The root is fixed the first time: a later swap of the directory (for example into a
+    // symlink) cannot move an existing authorization somewhere else.
+    if (!sessionId.isEmpty() && !canonical.isEmpty() && !m_artifactRoots.contains(sessionId))
         m_artifactRoots.insert(sessionId, canonical);
 }
 
 bool ExternalDirectoryGate::isOwnArtifact(const QString& canonicalPath) const {
-    const auto root = m_artifactRoots.value(m_sessionId);
-    return !m_sessionId.isEmpty() && !root.isEmpty() && canonicalPath != root &&
-           isWithinDirectory(canonicalPath, root);
+    QString session;
+    QString root;
+    {
+        std::lock_guard lock(m_mutex);
+        session = m_sessionId;
+        root = m_artifactRoots.value(session);
+    }
+    return !session.isEmpty() && !root.isEmpty() && canonicalPath != root &&
+           !isSensitive(canonicalPath) && isWithinDirectory(canonicalPath, root);
 }
 
 bool ExternalDirectoryGate::isAccessAllowed(const QString& path, const QString& workingDir,
@@ -81,7 +90,12 @@ bool ExternalDirectoryGate::isAccessAllowed(const QString& path, const QString& 
         return true;
     if (!canRequestPermission(canonical, workingDir))
         return false;
-    return m_authorizationCheck && m_authorizationCheck(canonical, write, m_sessionId);
+    QString session;
+    {
+        std::lock_guard lock(m_mutex);
+        session = m_sessionId;
+    }
+    return m_authorizationCheck && m_authorizationCheck(canonical, write, session);
 }
 
 bool ExternalDirectoryGate::isPathSafe(const QString& path, const QString& workingDir) const {
