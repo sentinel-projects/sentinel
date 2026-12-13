@@ -5,6 +5,7 @@
 #include "sentinel/desktop/DesktopShellViewModel.h"
 
 #include "../support/DeterministicChatFixture.h"
+#include "../support/ProviderHttpFixture.h"
 #include "sentinel/core/app/ApplicationControllerBuilder.h"
 #include "sentinel/core/chat/InMemoryConversationStore.h"
 
@@ -19,12 +20,16 @@
 #include "sentinel/core/memory/JsonSettingsStore.h"
 #include "sentinel/core/runtime/OllamaRuntime.h"
 
-#include <QDir>
 #include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QDir>
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
 #include <QHash>
+#include <QHostAddress>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QMetaProperty>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -121,6 +126,8 @@ private slots:
     void languageSettingDoesNotChangeRuntimePresentationFlags();
     void keepsSettingsSeparateFromClearActions();
     void tracksNavigationState();
+    void updateDownloadIsVerifiedBeforeItIsKept_data();
+    void updateDownloadIsVerifiedBeforeItIsKept();
     void ignoresRepeatedAndUnknownNavigationChanges();
 };
 
@@ -3616,6 +3623,80 @@ void DesktopShellViewModelTest::localizesVoiceFailures() {
     QVERIFY(message("Cancelled").contains("cancelled"));
     QCOMPARE(message("Localized system guidance"), QStringLiteral("Localized system guidance"));
     QVERIFY(message("ModelUnavailable") != message("AudioDeviceUnavailable"));
+}
+
+// #51: an update is kept only when its bytes match the SHA-256 the release publishes.
+void DesktopShellViewModelTest::updateDownloadIsVerifiedBeforeItIsKept_data() {
+    QTest::addColumn<QString>("scenario");
+    QTest::newRow("valid") << QStringLiteral("valid");
+    QTest::newRow("corrupted") << QStringLiteral("corrupted");
+    QTest::newRow("missing-digest") << QStringLiteral("missing-digest");
+}
+
+void DesktopShellViewModelTest::updateDownloadIsVerifiedBeforeItIsKept() {
+    QFETCH(QString, scenario);
+    const QByteArray payload = QByteArray("sentinel update payload ").repeated(4096);
+    const QByteArray published =
+        scenario == QLatin1String("corrupted") ? QByteArray("other bytes") : payload;
+    sentinel::test::ProviderHttpFixture server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    server.respond = [&](QTcpSocket* socket, const auto& request) {
+        if (request.target == "/asset") {
+            sentinel::test::ProviderHttpFixture::reply(socket, payload, 200,
+                                                       "application/octet-stream");
+            return;
+        }
+        QJsonObject asset{{QStringLiteral("name"), QStringLiteral("../Sentinel-Update.bin")},
+                          {QStringLiteral("size"), payload.size()},
+                          {QStringLiteral("browser_download_url"),
+                           server.endpoint().toString() + QStringLiteral("/asset")}};
+        if (scenario != QLatin1String("missing-digest"))
+            asset.insert(
+                QStringLiteral("digest"),
+                QStringLiteral("sha256:") +
+                    QString::fromLatin1(
+                        QCryptographicHash::hash(published, QCryptographicHash::Sha256).toHex()));
+        sentinel::test::ProviderHttpFixture::reply(
+            socket,
+            QJsonDocument(QJsonObject{{QStringLiteral("tag_name"), QStringLiteral("v999.0.0")},
+                                      {QStringLiteral("assets"), QJsonArray{asset}}})
+                .toJson(QJsonDocument::Compact));
+    };
+    ViewModelFixture fixture;
+    QTemporaryDir downloads;
+    fixture.viewModel.setUpdateDownloadDirectory(downloads.path());
+    fixture.settings.setUpdateCheckUrl(server.endpoint().toString() + QStringLiteral("/release"));
+    QSignalSpy checked(&fixture.viewModel, &DesktopShellViewModel::updateCheckCompleted);
+    QVERIFY(fixture.viewModel.checkForUpdates());
+    QTRY_COMPARE_WITH_TIMEOUT(checked.count(), 1, 10000);
+    QVERIFY(checked.first().at(0).toBool());
+
+    QSignalSpy finished(&fixture.viewModel, &DesktopShellViewModel::updateDownloadFinished);
+    const bool started = fixture.viewModel.startDownload(fixture.viewModel.lastAssetUrl());
+    if (scenario == QLatin1String("missing-digest")) {
+        QVERIFY(!started);
+        QVERIFY(fixture.viewModel.updateWorkflowState().contains(QStringLiteral("no SHA-256")));
+        QVERIFY(QDir(downloads.path()).entryList(QDir::Files).isEmpty());
+        return;
+    }
+    QVERIFY(started);
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 10000);
+    const bool success = finished.first().at(0).toBool();
+    const auto files = QDir(downloads.path()).entryList(QDir::Files);
+    if (scenario == QLatin1String("corrupted")) {
+        QVERIFY(!success);
+        QVERIFY(fixture.viewModel.updateWorkflowState().contains(QStringLiteral("mismatch")));
+        QVERIFY2(files.isEmpty(), qPrintable(files.join(QLatin1Char(','))));
+        QVERIFY(!fixture.viewModel.openUpdateDownloadFolder());
+        return;
+    }
+    QVERIFY2(success, qPrintable(fixture.viewModel.updateWorkflowState()));
+    QCOMPARE(files, QStringList{QStringLiteral("Sentinel-Update.bin")});
+    QFile saved(downloads.filePath(files.first()));
+    QVERIFY(saved.open(QIODevice::ReadOnly));
+    QCOMPARE(saved.readAll(), payload);
+    QCOMPARE(finished.first().at(1).toString(), saved.fileName());
+    QVERIFY(fixture.viewModel.updateWorkflowState().contains(QStringLiteral("not installed")));
 }
 
 QTEST_MAIN(DesktopShellViewModelTest)

@@ -38,6 +38,7 @@
 #include <QNetworkRequest>
 #include <QPointer>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QScreen>
 #include <QSslSocket>
@@ -6410,6 +6411,13 @@ bool DesktopShellViewModel::checkForUpdates() {
         QString assetName;
         qint64 assetSize = 0;
         QString assetDownloadUrl;
+        QString assetSha256;
+        // GitHub publishes "digest": "sha256:<hex>" for every release asset.
+        const auto sha256Of = [](const QJsonObject& asset) {
+            const auto digest = asset.value(QStringLiteral("digest")).toString().trimmed();
+            static const QRegularExpression pattern(QStringLiteral("^sha256:([0-9a-fA-F]{64})$"));
+            return pattern.match(digest).captured(1).toLower();
+        };
 
         const QJsonArray assets = root.value(QStringLiteral("assets")).toArray();
         for (const QJsonValue& val : assets) {
@@ -6419,6 +6427,7 @@ bool DesktopShellViewModel::checkForUpdates() {
                 assetName = name;
                 assetSize = static_cast<qint64>(asset.value(QStringLiteral("size")).toDouble());
                 assetDownloadUrl = asset.value(QStringLiteral("browser_download_url")).toString();
+                assetSha256 = sha256Of(asset);
                 break;
             }
         }
@@ -6429,12 +6438,14 @@ bool DesktopShellViewModel::checkForUpdates() {
             assetName = first.value(QStringLiteral("name")).toString();
             assetSize = static_cast<qint64>(first.value(QStringLiteral("size")).toDouble());
             assetDownloadUrl = first.value(QStringLiteral("browser_download_url")).toString();
+            assetSha256 = sha256Of(first);
         }
 
         lastReleaseUrl_ = htmlUrl;
         lastAssetUrl_ = assetDownloadUrl;
         lastAssetName_ = assetName;
         lastAssetSize_ = assetSize;
+        lastAssetSha256_ = assetSha256;
 
         const QString currentVersion = core::AppMetadata::version();
         const bool available = isNewerVersion(currentVersion, latestTag);
@@ -6508,14 +6519,29 @@ bool DesktopShellViewModel::startDownload(const QString& assetUrl) {
     if (downloadReply_) {
         return false;
     }
+    const auto fail = [this](const QString& reason) {
+        settings_.setUpdateWorkflowState(QStringLiteral("Download failed: %1").arg(reason));
+        emit nativeExperienceChanged();
+        return false;
+    };
+    // The download is untrusted until its bytes match the published SHA-256 (#51).
+    if (lastAssetSha256_.isEmpty())
+        return fail(QStringLiteral("the release publishes no SHA-256 digest for this file; "
+                                   "download it from the release page instead"));
 
-    const QString downloadsDir = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
-    QDir().mkpath(downloadsDir);
+    const QString downloadsDir =
+        updateDownloadDirectory_.isEmpty()
+            ? QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)
+            : updateDownloadDirectory_;
+    if (downloadsDir.isEmpty() || !QDir().mkpath(downloadsDir))
+        return fail(QStringLiteral("the download folder is unavailable"));
 
-    const QString fileName =
-        lastAssetName_.isEmpty() ? QStringLiteral("Sentinel-Update") : lastAssetName_;
-
+    // Release-provided names are data: keep only a plain file name.
+    QString fileName = QFileInfo(lastAssetName_).fileName();
+    if (fileName.isEmpty() || fileName.startsWith(QLatin1Char('.')))
+        fileName = QStringLiteral("Sentinel-Update");
     downloadPath_ = QDir(downloadsDir).filePath(fileName);
+    downloadPartPath_ = downloadPath_ + QStringLiteral(".part");
 
     if (downloadFile_) {
         downloadFile_->close();
@@ -6523,15 +6549,16 @@ bool DesktopShellViewModel::startDownload(const QString& assetUrl) {
         delete downloadFile_;
         downloadFile_ = nullptr;
     }
-
-    downloadFile_ = new QFile(downloadPath_, this);
-    if (!downloadFile_->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+    QFile::remove(downloadPartPath_);
+    downloadFile_ = new QFile(downloadPartPath_, this);
+    if (!downloadFile_->open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
         delete downloadFile_;
         downloadFile_ = nullptr;
-        settings_.setUpdateWorkflowState(QStringLiteral("Download failed: cannot write file"));
-        emit nativeExperienceChanged();
-        return false;
+        return fail(QStringLiteral("cannot write file"));
     }
+    downloadHash_ = std::make_unique<QCryptographicHash>(QCryptographicHash::Sha256);
+    downloadedBytes_ = 0;
+    downloadWriteFailed_ = false;
 
     if (!networkManager_) {
         networkManager_ = new QNetworkAccessManager(this);
@@ -6544,13 +6571,17 @@ bool DesktopShellViewModel::startDownload(const QString& assetUrl) {
     QNetworkRequest request(reqUrl);
     request.setHeader(QNetworkRequest::UserAgentHeader,
                       QStringLiteral("Sentinel/%1").arg(core::AppMetadata::version()));
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                         QNetworkRequest::NoLessSafeRedirectPolicy);
     request.setTransferTimeout(30000);
 
     downloadReply_ = networkManager_->get(request);
-    connect(downloadReply_, &QNetworkReply::sslErrors, downloadReply_, [this]() {
-        if (downloadReply_)
-            downloadReply_->ignoreSslErrors();
-    });
+    // TLS errors are never ignored: the reply fails and the partial file is discarded.
+    connect(downloadReply_, &QNetworkReply::sslErrors, downloadReply_,
+            [](const QList<QSslError>& errors) {
+                for (const auto& error : errors)
+                    qWarning() << "Update download TLS error:" << error.errorString();
+            });
 
     connect(downloadReply_, &QNetworkReply::downloadProgress, this,
             [this](qint64 bytesReceived, qint64 bytesTotal) {
@@ -6570,36 +6601,66 @@ bool DesktopShellViewModel::startDownload(const QString& assetUrl) {
 
     connect(downloadReply_, &QNetworkReply::readyRead, this, [this]() {
         if (downloadFile_ && downloadReply_) {
-            downloadFile_->write(downloadReply_->readAll());
+            const auto bytes = downloadReply_->readAll();
+            if (downloadFile_->write(bytes) != bytes.size())
+                downloadWriteFailed_ = true;
+            if (downloadHash_)
+                downloadHash_->addData(bytes);
+            downloadedBytes_ += bytes.size();
         }
     });
 
     connect(downloadReply_, &QNetworkReply::finished, this, [this]() {
+        QString failure;
         if (downloadReply_) {
+            if (downloadReply_->error() != QNetworkReply::NoError)
+                failure = downloadReply_->errorString();
             downloadReply_->deleteLater();
             downloadReply_ = nullptr;
         }
-
         if (downloadFile_) {
+            if (!downloadFile_->flush())
+                downloadWriteFailed_ = true;
             downloadFile_->close();
             downloadFile_->deleteLater();
             downloadFile_ = nullptr;
         }
-
-        const bool success =
-            QFileInfo::exists(downloadPath_) && QFileInfo(downloadPath_).size() > 0;
+        const auto digest =
+            downloadHash_ ? QString::fromLatin1(downloadHash_->result().toHex()) : QString();
+        downloadHash_.reset();
+        if (failure.isEmpty() && downloadWriteFailed_)
+            failure = QStringLiteral("the file could not be written completely");
+        if (failure.isEmpty() && lastAssetSize_ > 0 && downloadedBytes_ != lastAssetSize_)
+            failure = QStringLiteral("size mismatch");
+        if (failure.isEmpty() && digest != lastAssetSha256_)
+            failure = QStringLiteral("SHA-256 checksum mismatch; the file was discarded");
+        if (failure.isEmpty()) {
+            // Never replace a file the user already has: pick a free name.
+            QString target = downloadPath_;
+            const QFileInfo info(downloadPath_);
+            for (int n = 1; QFileInfo::exists(target) && n < 100; ++n)
+                target = info.dir().filePath(
+                    QStringLiteral("%1 (%2)%3%4")
+                        .arg(info.completeBaseName())
+                        .arg(n)
+                        .arg(info.suffix().isEmpty() ? QString() : QStringLiteral("."))
+                        .arg(info.suffix()));
+            if (QFileInfo::exists(target) || !QFile::rename(downloadPartPath_, target))
+                failure = QStringLiteral("cannot save the verified file");
+            else
+                downloadPath_ = target;
+        }
+        const bool success = failure.isEmpty();
         if (success) {
-            settings_.setUpdateWorkflowState(QStringLiteral("Downloaded: %1").arg(downloadPath_));
-            QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(downloadPath_).absolutePath()));
+            settings_.setUpdateWorkflowState(
+                QStringLiteral("Downloaded and verified (not installed): %1").arg(downloadPath_));
         } else {
-            settings_.setUpdateWorkflowState(QStringLiteral("Download failed"));
-            if (QFileInfo::exists(downloadPath_)) {
-                QFile::remove(downloadPath_);
-            }
+            QFile::remove(downloadPartPath_);
+            settings_.setUpdateWorkflowState(QStringLiteral("Download failed: %1").arg(failure));
         }
 
         emit nativeExperienceChanged();
-        emit updateDownloadFinished(success, downloadPath_);
+        emit updateDownloadFinished(success, success ? downloadPath_ : QString());
     });
 
     settings_.setUpdateWorkflowState(QStringLiteral("Downloading update..."));
@@ -6609,9 +6670,11 @@ bool DesktopShellViewModel::startDownload(const QString& assetUrl) {
 
 void DesktopShellViewModel::cancelDownload() {
     if (downloadReply_) {
-        downloadReply_->abort();
-        downloadReply_->deleteLater();
+        auto* reply = downloadReply_;
         downloadReply_ = nullptr;
+        reply->disconnect(this);
+        reply->abort();
+        reply->deleteLater();
     }
     if (downloadFile_) {
         downloadFile_->close();
@@ -6619,11 +6682,17 @@ void DesktopShellViewModel::cancelDownload() {
         downloadFile_->deleteLater();
         downloadFile_ = nullptr;
     }
-    if (!downloadPath_.isEmpty() && QFileInfo::exists(downloadPath_)) {
-        QFile::remove(downloadPath_);
-    }
+    downloadHash_.reset();
+    if (!downloadPartPath_.isEmpty())
+        QFile::remove(downloadPartPath_);
     settings_.setUpdateWorkflowState(QStringLiteral("Download cancelled"));
     emit nativeExperienceChanged();
+}
+
+bool DesktopShellViewModel::openUpdateDownloadFolder() {
+    if (downloadPath_.isEmpty() || !QFileInfo::exists(downloadPath_))
+        return false;
+    return QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(downloadPath_).absolutePath()));
 }
 
 bool DesktopShellViewModel::confirmUpdateDownload() {

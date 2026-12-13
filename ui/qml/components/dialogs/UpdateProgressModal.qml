@@ -103,7 +103,9 @@ SentinelOverlayModal {
                 updateModal.downloadProgress = 1.0
             } else {
                 updateModal.updateState = "error"
-                updateModal.errorMessage = qsTr("Download failed. Please check your network connection and try again.")
+                updateModal.errorMessage = (typeof viewModel !== "undefined" && viewModel && viewModel.updateWorkflowState)
+                    ? viewModel.updateWorkflowState
+                    : qsTr("Download failed. Please check your network connection and try again.")
             }
         }
     }
