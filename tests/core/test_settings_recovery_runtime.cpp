@@ -1,29 +1,53 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "sentinel/core/agent/SQLiteAgentRunStore.h"
 #include "sentinel/core/app/AppSettings.h"
-#include "sentinel/core/app/SettingsService.h"
 #include "sentinel/core/app/OnboardingService.h"
 #include "sentinel/core/app/RecoveryService.h"
+#include "sentinel/core/app/SettingsService.h"
+#include "sentinel/core/chat/SQLiteConversationStore.h"
+#include "sentinel/core/interfaces/ISettingsStore.h"
 #include "sentinel/core/memory/JsonSettingsStore.h"
 #include "sentinel/core/memory/SQLiteMemoryStore.h"
-#include "sentinel/core/chat/SQLiteConversationStore.h"
 #include "sentinel/core/model/ModelService.h"
 #include "sentinel/core/network/NetworkPolicyService.h"
 #include "sentinel/core/privacy/RetentionPolicy.h"
 #include "sentinel/core/runtime/LocalInference.h"
-#include "sentinel/core/agent/SQLiteAgentRunStore.h"
 #include <QFile>
 #include <QJsonDocument>
-#include <QTemporaryDir>
-#include <QStandardPaths>
 #include <QSqlDatabase>
 #include <QSqlQuery>
-#include <QUuid>
-#include <QTranslator>
+#include <QStandardPaths>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QTemporaryDir>
+#include <QTranslator>
+#include <QUuid>
 #include <QtTest>
 
 using namespace sentinel::core;
+
+// Mirrors the desktop's daemon-projected store: every write is in flight ("Pending") until the
+// daemon acknowledges it.
+class PendingAckSettingsStore final : public sentinel::core::ISettingsStore {
+public:
+    QString value(const QString& key, const QString& fallback = {}) const override {
+        return values_.value(key, fallback);
+    }
+    void setValue(QString key, QString value) override {
+        values_.insert(key, value);
+        error_ = QStringLiteral("Pending");
+    }
+    void remove(const QString& key) override {
+        values_.remove(key);
+    }
+    QString errorCode() const override {
+        return error_;
+    }
+
+private:
+    QMap<QString, QString> values_;
+    QString error_;
+};
 
 class SettingsRecoveryRuntimeTest final : public QObject {
     Q_OBJECT
@@ -243,6 +267,17 @@ private slots:
         QVERIFY(!OnboardingService(settings).chooseProcessingMode("cloud").accepted);
         QVERIFY(!OnboardingService(settings).finish().accepted);
         QVERIFY(!settings.onboardingComplete());
+    }
+    // A daemon-backed desktop reports "Pending" for writes in flight; onboarding must still
+    // finish (it used to fail with "The requested change is unavailable.").
+    void onboardingFinishesWhileDaemonWritesArePending() {
+        AppSettings settings(std::make_unique<PendingAckSettingsStore>(),
+                             inMemoryTestCredentialStore());
+        OnboardingService onboarding(settings);
+        QVERIFY(onboarding.chooseProcessingMode("local").accepted);
+        const auto finished = onboarding.finish();
+        QVERIFY2(finished.accepted, qPrintable(finished.errorCode));
+        QVERIFY(settings.onboardingComplete());
     }
     void onboardingFirstRunResumeAndFinishWithoutProvider() {
         QTemporaryDir dir;
