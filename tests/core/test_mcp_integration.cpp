@@ -17,6 +17,9 @@
 #include <QFile>
 #include <QTemporaryDir>
 #include <QtTest>
+#if defined(Q_OS_UNIX)
+#include <signal.h>
+#endif
 
 using namespace sentinel::core;
 
@@ -153,18 +156,21 @@ void McpIntegrationTest::certificationPersistenceAndOwnedShutdown() {
     config.command = configJson.value("command").toString();
     for (const auto& argument : configJson.value("args").toArray())
         config.arguments.append(argument.toString());
-    QPointer<QProcess> process;
+    qint64 pid = 0;
     {
         auto service = std::make_shared<McpService>();
         QVERIFY(service->addServer(config));
         QVERIFY(service->connectToAll());
         QCOMPARE(service->tools().size(), 8);
-        const auto children = service->findChildren<QProcess*>();
-        QVERIFY(!children.isEmpty());
-        process = children.first();
-        QCOMPARE(process->state(), QProcess::Running);
+        // The server runs under ProcessExecutor on every platform, not as a raw QProcess.
+        QVERIFY(service->findChildren<QProcess*>().isEmpty());
+        pid = service->localProcessId(config.name);
+        QVERIFY(pid > 0);
     }
-    QVERIFY(process.isNull());
+#if defined(Q_OS_UNIX)
+    // Destroying the service stops (and reaps) the process it owns.
+    QTRY_VERIFY_WITH_TIMEOUT(::kill(static_cast<pid_t>(pid), 0) != 0, 5000);
+#endif
     auto restarted = std::make_shared<McpService>();
     QVERIFY(restarted->addServer(config));
     QVERIFY(restarted->connectToAll());
