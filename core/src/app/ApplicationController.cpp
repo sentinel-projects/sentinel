@@ -9484,6 +9484,8 @@ QVariantList ApplicationController::persistentPermissionGrants() const {
         item.insert(QStringLiteral("scope"), grant.scope);
         item.insert(QStringLiteral("createdAt"),
                     QLocale().toString(grant.createdAt.toLocalTime(), QLocale::ShortFormat));
+        item.insert(QStringLiteral("expiresAt"),
+                    QLocale().toString(grant.expiresAt.toLocalTime(), QLocale::ShortFormat));
         result.append(item);
     }
     return result;

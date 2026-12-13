@@ -101,7 +101,38 @@ bool SQLitePermissionGrantStore::initialize() {
         connection.db.rollback();
         return false;
     }
-    if (!query.exec(QStringLiteral("PRAGMA user_version=2")) || !connection.db.commit()) {
+    // Schema 3 (#23): grants expire. Grants from older schemas get a full lifetime from the
+    // upgrade instead of expiring at once.
+    bool expiryColumn = false;
+    if (!query.exec(QStringLiteral("PRAGMA table_info(permission_grants)"))) {
+        lastError_ = query.lastError().text();
+        connection.db.rollback();
+        return false;
+    }
+    while (query.next())
+        expiryColumn |= query.value(1).toString() == QLatin1String("expires_at");
+    if (!expiryColumn) {
+        QSqlQuery backfill(connection.db);
+        const auto upgradeExpiry = QDateTime::currentDateTimeUtc()
+                                       .addDays(kPersistentPermissionLifetimeDays)
+                                       .toString(Qt::ISODateWithMs);
+        // The column must exist before the UPDATE can be prepared.
+        bool migrated =
+            query.exec(
+                QStringLiteral("ALTER TABLE permission_grants ADD COLUMN expires_at TEXT NOT NULL "
+                               "DEFAULT ''")) &&
+            backfill.prepare(QStringLiteral("UPDATE permission_grants SET expires_at=?"));
+        if (migrated) {
+            backfill.addBindValue(upgradeExpiry);
+            migrated = backfill.exec();
+        }
+        if (!migrated) {
+            lastError_ = query.lastError().text() + backfill.lastError().text();
+            connection.db.rollback();
+            return false;
+        }
+    }
+    if (!query.exec(QStringLiteral("PRAGMA user_version=3")) || !connection.db.commit()) {
         lastError_ = connection.db.lastError().text();
         connection.db.rollback();
         return false;
@@ -117,9 +148,9 @@ bool SQLitePermissionGrantStore::load(QList<PersistentPermissionGrant>& grants) 
     Connection connection(databasePath_, true);
     QSqlQuery query(connection.db);
     if (!connection.db.isOpen() ||
-        !query.exec(
-            QStringLiteral("SELECT grant_id,domain,access,resource_kind,resource_scope,"
-                           "created_at,plugin_owner_id FROM permission_grants WHERE decision=1"))) {
+        !query.exec(QStringLiteral("SELECT grant_id,domain,access,resource_kind,resource_scope,"
+                                   "created_at,plugin_owner_id,expires_at FROM permission_grants "
+                                   "WHERE decision=1"))) {
         lastError_ = connection.db.isOpen() ? query.lastError().text() : connection.db.lastError().text();
         return false;
     }
@@ -145,7 +176,8 @@ bool SQLitePermissionGrantStore::load(QList<PersistentPermissionGrant>& grants) 
                        static_cast<AccessMode>(access),
                        static_cast<AuthorizationResourceKind>(kind), scope,
                        QDateTime::fromString(query.value(5).toString(), Qt::ISODateWithMs),
-                       query.value(6).toString()});
+                       query.value(6).toString(),
+                       QDateTime::fromString(query.value(7).toString(), Qt::ISODateWithMs)});
     }
     lastError_.clear();
     return true;
@@ -167,8 +199,8 @@ bool SQLitePermissionGrantStore::save(const QList<PersistentPermissionGrant>& gr
         QSqlQuery query(connection.db);
         query.prepare(QStringLiteral("INSERT INTO permission_grants "
                                      "(grant_id,domain,access,resource_kind,resource_scope,"
-                                     "decision,created_at,plugin_owner_id) "
-                                     "VALUES (?,?,?,?,?,1,?,?)"));
+                                     "decision,created_at,plugin_owner_id,expires_at) "
+                                     "VALUES (?,?,?,?,?,1,?,?,?)"));
         query.addBindValue(grant.id);
         query.addBindValue(static_cast<int>(grant.domain));
         query.addBindValue(static_cast<int>(grant.access));
@@ -176,6 +208,9 @@ bool SQLitePermissionGrantStore::save(const QList<PersistentPermissionGrant>& gr
         query.addBindValue(grant.scope);
         query.addBindValue(grant.createdAt.toUTC().toString(Qt::ISODateWithMs));
         query.addBindValue(grant.pluginOwnerId.isNull() ? QStringLiteral("") : grant.pluginOwnerId);
+        query.addBindValue(grant.expiresAt.isValid()
+                               ? grant.expiresAt.toUTC().toString(Qt::ISODateWithMs)
+                               : QStringLiteral(""));
         if (!query.exec()) {
             lastError_ = query.lastError().text();
             connection.db.rollback();

@@ -9,6 +9,7 @@
 
 #include <QList>
 #include <QString>
+#include <functional>
 #include <memory>
 #include <mutex>
 
@@ -18,7 +19,9 @@ namespace sentinel::core {
 // this class stores only explicit decisions.
 class PermissionService final {
 public:
-    explicit PermissionService(std::shared_ptr<IPermissionGrantStore> store = {});
+    using Clock = std::function<QDateTime()>;
+    // The clock (UTC) decides when persistent grants expire; injectable for tests.
+    explicit PermissionService(std::shared_ptr<IPermissionGrantStore> store = {}, Clock clock = {});
     PermissionEffect evaluateAuthorization(const AuthorizationRequest& request,
                                            const QString& sessionId) const;
     bool setAuthorization(const AuthorizationRequest& request, PermissionEffect effect,
@@ -27,10 +30,8 @@ public:
                             bool persistent);
     bool grantAuthorizations(const QList<AuthorizationRequest>& requests, const QString& sessionId,
                              bool persistent);
-    QList<PersistentPermissionGrant> persistentGrants() const {
-        std::lock_guard lock(mutex_);
-        return persistentGrants_;
-    }
+    // Unexpired persistent grants only.
+    QList<PersistentPermissionGrant> persistentGrants() const;
     bool removePersistentGrant(const QString& id);
     bool clearPersistentGrants();
     QString lastError() const { return store_ ? store_->lastError() : QStringLiteral("Permission store unavailable"); }
@@ -43,7 +44,9 @@ private:
         QString sessionId;
         PermissionEffect effect = PermissionEffect::Allow;
     };
+    QDateTime now() const;
     std::shared_ptr<IPermissionGrantStore> store_;
+    Clock clock_;
     mutable std::mutex mutex_;
     QList<PersistentPermissionGrant> persistentGrants_;
     QList<Grant> grants_;

@@ -65,10 +65,24 @@ bool persistable(const AuthorizationRequest& request) {
 }
 } // namespace
 
-PermissionService::PermissionService(std::shared_ptr<IPermissionGrantStore> store)
-    : store_(std::move(store)) {
+PermissionService::PermissionService(std::shared_ptr<IPermissionGrantStore> store, Clock clock)
+    : store_(std::move(store)), clock_(std::move(clock)) {
     if (store_ && !store_->load(persistentGrants_))
         persistentGrants_.clear();
+}
+
+QDateTime PermissionService::now() const {
+    return clock_ ? clock_().toUTC() : QDateTime::currentDateTimeUtc();
+}
+
+QList<PersistentPermissionGrant> PermissionService::persistentGrants() const {
+    const auto current = now();
+    std::lock_guard lock(mutex_);
+    QList<PersistentPermissionGrant> active;
+    for (const auto& grant : persistentGrants_)
+        if (!grant.expired(current))
+            active.append(grant);
+    return active;
 }
 
 PermissionEffect PermissionService::evaluateAuthorization(const AuthorizationRequest& request,
@@ -87,7 +101,10 @@ PermissionEffect PermissionService::evaluateAuthorization(const AuthorizationReq
     }
     if (denied)
         return PermissionEffect::Deny;
+    const auto current = now();
     for (const auto& grant : persistentGrants_) {
+        if (grant.expired(current))
+            continue;
         AuthorizationRequest stored{grant.domain, grant.access, grant.scope};
         stored.resourceKind = grant.resourceKind;
         stored.providerId = grant.pluginOwnerId;
@@ -136,26 +153,39 @@ bool PermissionService::grantAuthorizations(const QList<AuthorizationRequest>& r
     }
     if (!store_)
         return false;
+    const auto current = now();
     std::lock_guard lock(mutex_);
     QList<PersistentPermissionGrant> additions;
+    QStringList renewed;
     for (const auto& request : requests) {
         if (!persistable(request))
             return false;
         const QString scope = scopeFor(request);
         const auto kind = effectiveKind(request);
         bool existing = false;
-        for (const auto& grant : persistentGrants_)
-            existing |= grant.domain == request.domain && grant.access == request.access &&
-                        grant.resourceKind == kind && grant.scope == scope &&
-                        grant.pluginOwnerId == pluginOwner(request);
+        for (const auto& grant : persistentGrants_) {
+            const bool same = grant.domain == request.domain && grant.access == request.access &&
+                              grant.resourceKind == kind && grant.scope == scope &&
+                              grant.pluginOwnerId == pluginOwner(request);
+            // An expired grant is replaced by a fresh one rather than counted as existing.
+            if (same && grant.expired(current))
+                renewed.append(grant.id);
+            existing |= same && !grant.expired(current);
+        }
         for (const auto& grant : additions)
             existing |= grant.domain == request.domain && grant.access == request.access &&
                         grant.resourceKind == kind && grant.scope == scope &&
                         grant.pluginOwnerId == pluginOwner(request);
         if (!existing)
             additions.append({QUuid::createUuid().toString(QUuid::WithoutBraces), request.domain,
-                              request.access, kind, scope, QDateTime::currentDateTimeUtc(),
-                              pluginOwner(request)});
+                              request.access, kind, scope, current, pluginOwner(request),
+                              current.addDays(kPersistentPermissionLifetimeDays)});
+    }
+    renewed.removeDuplicates();
+    for (const auto& id : renewed) {
+        if (!store_->remove(id))
+            return false;
+        persistentGrants_.removeIf([&](const auto& grant) { return grant.id == id; });
     }
     if (!store_->save(additions))
         return false;

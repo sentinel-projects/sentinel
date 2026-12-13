@@ -9,6 +9,9 @@
 
 namespace sentinel::core {
 
+// "Always allow" lasts this long; afterwards the action asks again (#23).
+inline constexpr int kPersistentPermissionLifetimeDays = 30;
+
 struct PersistentPermissionGrant {
     QString id;
     SecurityDomain domain = SecurityDomain::ExternalService;
@@ -17,6 +20,11 @@ struct PersistentPermissionGrant {
     QString scope;
     QDateTime createdAt;
     QString pluginOwnerId;
+    // UTC. A grant at or past this instant no longer allows anything.
+    QDateTime expiresAt;
+    bool expired(const QDateTime& now) const {
+        return !expiresAt.isValid() || expiresAt <= now;
+    }
 };
 
 class IPermissionGrantStore {
