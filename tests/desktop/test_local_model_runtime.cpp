@@ -391,6 +391,41 @@ private slots:
         QTest::qWait(50);
         QCOMPARE(f.starts.size(), 1);
     }
+    // Review fix: a GPU server that answered /health 200 (loaded) but whose identity cannot be
+    // confirmed (older llama-server without /props fields) is not "pre-ready" when it dies.
+    void healthyGpuServerCrashDoesNotFallBack() {
+        Fixture f;
+        GpuDeviceFacts gpu;
+        gpu.backends = {"CUDA"};
+        f.hardware.gpus = {gpu};
+        f.start();
+        f.health(200);
+        f.probes.last()->finish(200, QNetworkReply::NoError, R"({})"); // identity unverifiable
+        QVERIFY(f.runtime->readiness() != RuntimeReadinessState::Ready);
+        f.process.state = ProcessState::Exited;
+        f.onProcessState(f.process);
+        QCOMPARE(f.runtime->status(), QString("llama.cpp stopped."));
+        QTest::qWait(50);
+        QCOMPARE(f.starts.size(), 1);
+    }
+    // Review fix: the exit notice of a replaced process must not clear the new one.
+    void staleExitNoticeIsIgnored() {
+        Fixture f;
+        f.start();
+        const auto oldCallback = f.onProcessState;
+        f.selected.model = "next";
+        f.entries.first().nativeModelId = "next";
+        f.runtime->ensureRunning(); // owned "chosen" is terminated for the new selection
+        QTRY_COMPARE_WITH_TIMEOUT(f.starts.size(), 1, 100);
+        f.health(0, QNetworkReply::ConnectionRefusedError);
+        QCOMPARE(f.starts.size(), 2);
+        QCOMPARE(f.runtimeStatus.ownership, RuntimeOwnership::SentinelOwned);
+        ProcessRecord exited = f.process;
+        exited.state = ProcessState::Exited;
+        oldCallback(exited); // late notice from the first process
+        QCOMPARE(f.runtimeStatus.ownership, RuntimeOwnership::SentinelOwned);
+        QVERIFY(f.runtime->status() != QString("llama.cpp stopped."));
+    }
     void launchPlanRules() {
         ModelLibraryEntry entry;
         HardwareFacts none;
@@ -403,6 +438,15 @@ private slots:
         QVERIFY(!LocalModelRuntime::planLaunch(entry, metal, std::nullopt).gpuOffload);
         entry.fit.state = ModelCompatibility::Unknown;
         QVERIFY(LocalModelRuntime::planLaunch(entry, metal, std::nullopt).gpuOffload);
+        HardwareFacts smallGpu;
+        GpuDeviceFacts gpu;
+        gpu.backends = {"Vulkan"};
+        gpu.reportedVramBytes = 512LL * 1024 * 1024;
+        smallGpu.gpus = {gpu};
+        entry.fit.state = ModelCompatibility::LikelyCompatible; // fits RAM, not the 512 MiB GPU
+        QVERIFY(!LocalModelRuntime::planLaunch(entry, smallGpu, std::nullopt).gpuOffload);
+        smallGpu.gpus.first().reportedVramBytes.reset(); // memory unknown: try the GPU
+        QVERIFY(LocalModelRuntime::planLaunch(entry, smallGpu, std::nullopt).gpuOffload);
         QCOMPARE(LocalModelRuntime::planLaunch(entry, none, 100).contextSize, 512);
         QCOMPARE(LocalModelRuntime::planLaunch(entry, none, 0).contextSize, 8192);
         QCOMPARE(LocalModelRuntime::planLaunch(entry, none, 32768).contextSize, 32768);

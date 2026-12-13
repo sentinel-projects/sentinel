@@ -103,6 +103,15 @@ private slots:
         QCOMPARE(response.providerErrorCategory, int(ChatProviderErrorCategory::Timeout));
         provider->reply.category = ChatProviderErrorCategory::ModelNotFound;
         QCOMPARE(client.infer(request()).error, LocalInferenceError::ModelUnavailable);
+        // No reported deadline: the applied one is shown (request value, else cloud default).
+        auto unbounded = request();
+        unbounded.options.timeoutMs = 0;
+        QCOMPARE(client.infer(unbounded).timeoutMs, kDefaultCloudRequestTimeoutMs);
+        QCOMPARE(ChatProviderInferenceClient(provider, ModelBinding{"lm-studio", "local"})
+                     .infer(unbounded)
+                     .timeoutMs,
+                 0);
+        QCOMPARE(client.infer(request()).timeoutMs, 4321);
         QCOMPARE(ChatProviderInferenceClient(nullptr, {}).infer(request()).error,
                  LocalInferenceError::ClientUnavailable);
     }

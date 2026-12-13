@@ -133,11 +133,14 @@ LocalModelRuntime::LaunchPlan LocalModelRuntime::planLaunch(const core::ModelLib
                                                             const core::HardwareFacts& hardware,
                                                             std::optional<int> contextOverride) {
     LaunchPlan plan;
-    bool gpuBackend = hardware.availableBackends.contains(QStringLiteral("Metal"));
+    // Full offload when the model is known to fit a GPU, or when a usable GPU's memory is not
+    // reported (e.g. NVIDIA) so trying is the only way to know; a GPU whose reported memory is
+    // too small would only fail and fall back.
+    bool unknownGpuMemory = hardware.availableBackends.contains(QStringLiteral("Metal"));
     for (const auto& gpu : hardware.gpus)
-        gpuBackend = gpuBackend || !gpu.backends.isEmpty();
+        unknownGpuMemory = unknownGpuMemory || (!gpu.backends.isEmpty() && !gpu.reportedVramBytes);
     plan.gpuOffload = entry.fit.state != core::ModelCompatibility::Incompatible &&
-                      (entry.fit.state == core::ModelCompatibility::Compatible || gpuBackend);
+                      (entry.fit.state == core::ModelCompatibility::Compatible || unknownGpuMemory);
     if (contextOverride && *contextOverride > 0)
         plan.contextSize = qBound(512, *contextOverride, 1048576);
     return plan;
@@ -324,6 +327,10 @@ void LocalModelRuntime::ensureRunning() {
             probeReply_.clear();
             externalListener_ = code != 0 && processId_.isEmpty();
             if (code == 200 && error == QNetworkReply::NoError) {
+                // llama-server answers /health with 503 while loading: a 200 from our own
+                // process means the model loaded, even when /props cannot confirm identity.
+                if (!processId_.isEmpty())
+                    readySinceLaunch_ = true;
                 setReadiness(core::RuntimeReadinessState::Unknown,
                              "llama.cpp is reachable; selected model identity is unverified.");
                 verifyIdentity(endpoint, selection, revision);
@@ -398,9 +405,11 @@ void LocalModelRuntime::launch(const QUrl& endpoint, const QString& file, const 
     setReadiness(core::RuntimeReadinessState::Unknown,
                  gpuOffload ? "Starting llama.cpp with GPU offload; loading the selected model…"
                             : "Starting llama.cpp; loading the selected model…");
-    processId_ = dependencies_.start(request, [this](const core::ProcessRecord& record) {
-        if (shuttingDown_) {
-            return;
+    const auto generation = ++launchGeneration_;
+    processId_ = dependencies_.start(request, [this,
+                                               generation](const core::ProcessRecord& record) {
+        if (shuttingDown_ || generation != launchGeneration_) {
+            return; // a previous process (already replaced) exited
         }
         if (record.state == core::ProcessState::Failed ||
             record.state == core::ProcessState::Exited ||

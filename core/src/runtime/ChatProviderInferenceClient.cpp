@@ -4,6 +4,8 @@
 
 #include "sentinel/core/runtime/ChatProviderInferenceClient.h"
 
+#include "sentinel/core/provider/ProviderRegistry.h"
+
 #include <QElapsedTimer>
 
 namespace sentinel::core {
@@ -44,6 +46,18 @@ LocalInferenceError errorFor(ChatProviderErrorCategory category) {
     }
 }
 
+// The deadline the transport actually applies: the provider's reported value, else the same
+// resolution the transport uses (request value, else the cloud default for a remote provider).
+int appliedTimeoutMs(const ChatProviderReply& reply, const LocalInferenceRequest& request,
+                     const ModelBinding& binding, bool streaming) {
+    const int reported = reply.diagnostics.value(QStringLiteral("deadline_ms")).toInt();
+    if (reported > 0)
+        return reported;
+    const auto* descriptor = ProviderRegistry::builtins().find(binding.providerId);
+    const bool cloud = descriptor && descriptor->kind == ProviderKind::Cloud;
+    return effectiveInferenceTimeoutMs(request.options.timeoutMs, 0, cloud, streaming);
+}
+
 QString providerLabel(const ModelBinding& binding) {
     return binding.providerId.isEmpty() ? QStringLiteral("provider") : binding.providerId;
 }
@@ -73,7 +87,7 @@ LocalInferenceResponse ChatProviderInferenceClient::infer(const LocalInferenceRe
     response.retrySummary = reply.retrySummary;
     response.requestId = reply.requestId;
     response.diagnostics = reply.diagnostics;
-    response.timeoutMs = reply.diagnostics.value(QStringLiteral("deadline_ms")).toInt();
+    response.timeoutMs = appliedTimeoutMs(reply, request, binding_, false);
     if (reply.success) {
         response.status = LocalInferenceStatus::Succeeded;
         response.text = reply.message;
@@ -140,7 +154,7 @@ LocalInferenceStreamResult ChatProviderInferenceStreamClient::startStream(
     result.retrySummary = reply.retrySummary;
     result.requestId = reply.requestId;
     result.diagnostics = reply.diagnostics;
-    result.timeoutMs = reply.diagnostics.value(QStringLiteral("deadline_ms")).toInt();
+    result.timeoutMs = appliedTimeoutMs(reply, request, binding_, true);
     result.lifecycle = reply.lifecycle;
     result.outputLimitReached =
         reply.diagnostics.value(QStringLiteral("output_limit_reached")).toBool();

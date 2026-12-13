@@ -2178,6 +2178,10 @@ private:
     std::unique_ptr<IOllamaRuntimeClient> ollamaRuntimeClient_;
     std::unique_ptr<ILocalInferenceWorker> localInferenceWorker_;
     mutable std::unique_ptr<ILocalInferenceWorker> lmStudioInferenceWorker_;
+    // Runs manual requests for selected-endpoint providers through the router-resolved
+    // provider. Only routedLocalInferenceWorker() replaces it, never a status getter, so a
+    // request's worker cannot be swapped out between routing and start (SEN-RT-001 review).
+    std::unique_ptr<ILocalInferenceWorker> routedInferenceWorker_;
     bool localInferenceClientIsRealOllama_ = false;
     bool localInferenceStreamClientIsRealOllama_ = false;
 

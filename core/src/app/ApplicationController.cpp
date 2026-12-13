@@ -8685,6 +8685,9 @@ bool ApplicationController::cancelLocalInference() {
     if (lmStudioInferenceWorker_) {
         lmStudioInferenceWorker_->cancel(requestId);
     }
+    if (routedInferenceWorker_) {
+        routedInferenceWorker_->cancel(requestId);
+    }
     activeLocalInferenceRequestId_.clear();
     activeLocalInferenceConversationId_.clear();
     activeLocalInferenceIsChatRequest_ = false;
@@ -9913,6 +9916,8 @@ void ApplicationController::resetConversationRuntimeState() {
             localInferenceWorker_->cancel(activeLocalInferenceRequestId_);
         if (lmStudioInferenceWorker_)
             lmStudioInferenceWorker_->cancel(activeLocalInferenceRequestId_);
+        if (routedInferenceWorker_)
+            routedInferenceWorker_->cancel(activeLocalInferenceRequestId_);
     }
 
     localInferenceBusy_ = false;
@@ -10631,22 +10636,25 @@ ILocalInferenceWorker* ApplicationController::routedLocalInferenceWorker(const Q
     if (!isLMStudioProvider())
         return activeLocalInferenceWorker();
     // A worker that still owns a request is kept; it refuses a second request itself.
-    if (lmStudioInferenceWorker_ && lmStudioInferenceWorker_->busy())
-        return lmStudioInferenceWorker_.get();
+    if (routedInferenceWorker_ && routedInferenceWorker_->busy())
+        return routedInferenceWorker_.get();
     const auto resolution = modelService_->resolve(selectedRuntimeProvider(), model);
     if (!resolution.ok() || !resolution.provider) {
         if (refusal)
             *refusal = resolution.reason.isEmpty()
                            ? QStringLiteral("The selected provider has no usable model route.")
                            : resolution.reason;
+        // A refusal may come from a stale catalogue (e.g. LM Studio started after Sentinel);
+        // refresh it so a retry sees the current state.
+        refreshModelDiscovery();
         return nullptr;
     }
-    lmStudioInferenceWorker_ = std::make_unique<LocalInferenceWorker>(
+    routedInferenceWorker_ = std::make_unique<LocalInferenceWorker>(
         std::make_unique<ChatProviderInferenceClient>(resolution.provider, resolution.binding),
         std::make_unique<ChatProviderInferenceStreamClient>(resolution.provider,
                                                             resolution.binding),
         this, true, true);
-    return lmStudioInferenceWorker_.get();
+    return routedInferenceWorker_.get();
 }
 
 bool ApplicationController::hasActiveLocalInferenceRuntime() const {

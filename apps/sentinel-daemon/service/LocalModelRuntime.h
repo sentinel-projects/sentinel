@@ -45,9 +45,9 @@ public:
         bool gpuOffload = false;
         int contextSize = 8192;
     };
-    // Offload all layers when the model fits a GPU or any GPU has a usable backend (its
-    // memory may be unreported) and the model is not known to be too large; the context size
-    // is the user's override when set.
+    // Offload all layers when the model fits a GPU, or a usable GPU's memory is unreported,
+    // and the model is not known to be too large; the context size is the user's override
+    // when set.
     static LaunchPlan planLaunch(const core::ModelLibraryEntry& entry,
                                  const core::HardwareFacts& hardware,
                                  std::optional<int> contextOverride);
@@ -91,6 +91,8 @@ private:
     bool launchedWithGpu_ = false;
     bool readySinceLaunch_ = false;
     bool fallbackScheduled_ = false;
+    // Incremented per launch; an exit callback from an older process is ignored.
+    quint64 launchGeneration_ = 0;
     // A listener answered on the endpoint while Sentinel owned no process there.
     bool externalListener_ = false;
     QString loadedModelId_;
