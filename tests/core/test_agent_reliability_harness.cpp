@@ -965,9 +965,7 @@ private:
 };
 
 StaticSandboxPolicy permissiveSandbox() {
-    return StaticSandboxPolicy(QSet<QString>{QStringLiteral("tool.metadata.read"),
-                                             QStringLiteral("tool.risk.medium"),
-                                             QStringLiteral("tool.risk.high")});
+    return StaticSandboxPolicy(SandboxProfile::Standard);
 }
 
 // Loop-level fixture bundle.

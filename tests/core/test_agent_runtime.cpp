@@ -759,8 +759,7 @@ private slots:
             {QStringLiteral("command"), QStringLiteral("printf approved")});
         RealToolExecutor executor;
         StaticApprovalPolicy approval;
-        StaticSandboxPolicy sandbox(
-            {QStringLiteral("tool.metadata.read"), QStringLiteral("tool.risk.high")});
+        StaticSandboxPolicy sandbox(SandboxProfile::Standard);
         AgentRuntime runtime(std::make_unique<NullAgentRuntime>(NullAgentRuntime::standardTools()),
                              planner, executor, approval, sandbox);
         const auto session = runtime.createSession();
@@ -1342,9 +1341,7 @@ private slots:
         SubagentPlanner planner;
         RealToolExecutor executor;
         StaticApprovalPolicy approval;
-        StaticSandboxPolicy sandbox(QSet<QString>{QStringLiteral("tool.metadata.read"),
-                                                  QStringLiteral("tool.risk.medium"),
-                                                  QStringLiteral("tool.risk.high")});
+        StaticSandboxPolicy sandbox(SandboxProfile::Standard);
         AgentRuntime runtime(std::make_unique<NullAgentRuntime>(NullAgentRuntime::standardTools()),
                              planner, executor, approval, sandbox);
         const QString session = runtime.createSession();
@@ -1373,9 +1370,7 @@ private slots:
         DelegatedApprovalPlanner planner;
         RealToolExecutor executor;
         StaticApprovalPolicy approval;
-        StaticSandboxPolicy sandbox(QSet<QString>{QStringLiteral("tool.metadata.read"),
-                                                  QStringLiteral("tool.risk.medium"),
-                                                  QStringLiteral("tool.risk.high")});
+        StaticSandboxPolicy sandbox(SandboxProfile::Standard);
         AgentRuntime runtime(std::make_unique<NullAgentRuntime>(NullAgentRuntime::standardTools()),
                              planner, executor, approval, sandbox);
         const QString session = runtime.createSession();

@@ -201,8 +201,8 @@ struct Fixture {
                                           ? std::move(customPlanner)
                                           : std::make_unique<MutationPlanner>(artifact, gate))
                 .withToolExecutor(std::move(counted))
-                .withSandboxPolicy(std::make_unique<core::StaticSandboxPolicy>(
-                    QSet<QString>{"tool.metadata.read", "tool.risk.medium", "tool.risk.high"}))
+                .withSandboxPolicy(
+                    std::make_unique<core::StaticSandboxPolicy>(core::SandboxProfile::Standard))
                 .build();
         settings.setNetworkMode("LocalOnly");
         core::WorkspaceService workspaces;

@@ -757,8 +757,9 @@ ApplicationController::ApplicationController(
       agentRuntime_(std::move(agentRuntime)), agentStepPlanner_(std::move(agentStepPlanner)),
       approvalPolicy_(approvalPolicy ? std::move(approvalPolicy)
                                      : std::make_unique<StaticApprovalPolicy>()),
-      sandboxPolicy_(sandboxPolicy ? std::move(sandboxPolicy)
-                                   : std::make_unique<StaticSandboxPolicy>()),
+      sandboxPolicy_(sandboxPolicy
+                         ? std::move(sandboxPolicy)
+                         : std::make_unique<StaticSandboxPolicy>(SandboxProfile::Standard)),
       toolExecutor_(toolExecutor ? std::move(toolExecutor) : std::make_unique<NullToolExecutor>()),
       providerCatalog_(providerCatalog ? std::move(providerCatalog)
                                        : std::make_unique<StaticProviderCatalog>()),

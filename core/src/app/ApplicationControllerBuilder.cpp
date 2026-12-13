@@ -51,8 +51,7 @@ ApplicationControllerBuilder::withStandardDefaults(const StandardPathProvider& p
         std::make_shared<AlarmStore>(QFileInfo(pathProvider.memoryDatabasePath()).absolutePath() +
                                      QStringLiteral("/alarms.json"));
     m_agentRuntime = std::make_unique<NullAgentRuntime>(NullAgentRuntime::standardTools());
-    m_sandboxPolicy = std::make_unique<StaticSandboxPolicy>(
-        QSet<QString>{QStringLiteral("tool.metadata.read")});
+    m_sandboxPolicy = std::make_unique<StaticSandboxPolicy>(SandboxProfile::Standard);
     m_toolExecutor = std::make_unique<RealToolExecutor>(m_alarmStore);
     m_runtimePermissionPolicy = std::make_unique<LocalOnlyRuntimePermissionPolicy>();
     m_ollamaRuntimeClient = std::make_unique<OllamaHttpRuntimeClient>(ollamaConfig);

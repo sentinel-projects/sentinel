@@ -355,8 +355,7 @@ void McpIntegrationTest::realStdioAgentLoop() {
     Planner planner(registry);
     NoFallback fallback;
     StaticApprovalPolicy approval;
-    StaticSandboxPolicy sandbox(
-        {QStringLiteral("tool.metadata.read"), QStringLiteral("tool.risk.medium")});
+    StaticSandboxPolicy sandbox(SandboxProfile::Standard);
     AgentLoop loop(planner, fallback, approval, sandbox, {id});
     loop.setToolRegistry(&registry);
     ToolHookService hooks;
@@ -427,8 +426,7 @@ void McpIntegrationTest::realDenialSandboxCrashAndCancellation() {
 
     Planner deniedPlanner(registry);
     DenyApprovalPolicy denial;
-    StaticSandboxPolicy sandbox(
-        {QStringLiteral("tool.metadata.read"), QStringLiteral("tool.risk.medium")});
+    StaticSandboxPolicy sandbox(SandboxProfile::Standard);
     AgentLoop denied(deniedPlanner, fallback, denial, sandbox, {id});
     denied.setToolRegistry(&registry);
     AgentLoopState deniedState;
@@ -554,8 +552,7 @@ void McpIntegrationTest::runtimeEventsAndCorrelation() {
     executor.setMcpService(service);
     Planner planner;
     StaticApprovalPolicy approval;
-    StaticSandboxPolicy sandbox(
-        {QStringLiteral("tool.metadata.read"), QStringLiteral("tool.risk.medium")});
+    StaticSandboxPolicy sandbox(SandboxProfile::Standard);
     AgentRuntime runtime(std::make_unique<NullAgentRuntime>(), planner, executor, approval,
                          sandbox);
     planner.setRegistry(runtime.toolRegistry());

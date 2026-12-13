@@ -2,19 +2,25 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "sentinel/core/runtime/BuiltInToolProvider.h"
 #include "sentinel/core/security/StaticSandboxPolicy.h"
 
 #include <QtTest>
 
 #include <utility>
 
+using sentinel::core::AccessMode;
 using sentinel::core::ApprovalDecision;
 using sentinel::core::ApprovalStatus;
+using sentinel::core::BuiltInToolProvider;
 using sentinel::core::CapabilityDescriptor;
 using sentinel::core::PlannedToolInvocation;
+using sentinel::core::SandboxProfile;
 using sentinel::core::SandboxStatus;
 using sentinel::core::sandboxStatusName;
+using sentinel::core::SecurityDomain;
 using sentinel::core::StaticSandboxPolicy;
+using sentinel::core::ToolDescriptor;
 using sentinel::core::ToolExecutionMode;
 using sentinel::core::ToolInvocationPlan;
 using sentinel::core::ToolInvocationPlanStatus;
@@ -30,6 +36,11 @@ private slots:
     void blocksWhenApprovalIsRequired();
     void approvedButNotCapableRemainsDenied();
     void preservesDeterministicCapabilityOrdering();
+    // #20: the sandbox is an independent boundary for real tools.
+    void everyBuiltInToolDeclaresCapabilities();
+    void profileDecidesToolsWithoutPlannerCapabilities_data();
+    void profileDecidesToolsWithoutPlannerCapabilities();
+    void undeclaredExecutableToolIsDenied();
 };
 
 static PlannedToolInvocation
@@ -164,6 +175,75 @@ void StaticSandboxPolicyTest::preservesDeterministicCapabilityOrdering() {
     QCOMPARE(decision.capabilityDecisions.at(1).capability.id, QStringLiteral("tool.beta"));
     QVERIFY(decision.capabilityDecisions.at(0).allowed);
     QVERIFY(!decision.capabilityDecisions.at(1).allowed);
+}
+
+static PlannedToolInvocation invocationFor(const ToolDescriptor& descriptor) {
+    PlannedToolInvocation invocation;
+    invocation.toolId = descriptor.id;
+    invocation.toolName = descriptor.name;
+    invocation.riskLevel = descriptor.riskLevel;
+    invocation.executionMode = descriptor.executionMode;
+    invocation.descriptorSnapshot = std::make_shared<const ToolDescriptor>(descriptor);
+    return invocation;
+}
+
+static ToolDescriptor builtIn(const QString& id) {
+    for (const auto& descriptor : BuiltInToolProvider::descriptors())
+        if (descriptor.id == id)
+            return descriptor;
+    return {};
+}
+
+void StaticSandboxPolicyTest::everyBuiltInToolDeclaresCapabilities() {
+    const auto descriptors = BuiltInToolProvider::descriptors();
+    QVERIFY(!descriptors.isEmpty());
+    for (const auto& descriptor : descriptors)
+        QVERIFY2(!StaticSandboxPolicy::capabilitiesFor(descriptor).isEmpty(),
+                 qPrintable(descriptor.id));
+}
+
+void StaticSandboxPolicyTest::profileDecidesToolsWithoutPlannerCapabilities_data() {
+    QTest::addColumn<QString>("toolId");
+    QTest::addColumn<int>("profile");
+    QTest::addColumn<int>("expected");
+    const int standard = int(SandboxProfile::Standard);
+    const int readOnly = int(SandboxProfile::ReadOnly);
+    QTest::newRow("read-file standard") << "read-file" << standard << int(SandboxStatus::Allowed);
+    QTest::newRow("read-file read-only") << "read-file" << readOnly << int(SandboxStatus::Allowed);
+    QTest::newRow("write-file standard") << "write-file" << standard << int(SandboxStatus::Allowed);
+    QTest::newRow("write-file read-only") << "write-file" << readOnly << int(SandboxStatus::Denied);
+    QTest::newRow("delete-file read-only")
+        << "delete-file" << readOnly << int(SandboxStatus::Denied);
+    QTest::newRow("run-command read-only")
+        << "run-command" << readOnly << int(SandboxStatus::Denied);
+    QTest::newRow("edit-file read-only") << "edit-file" << readOnly << int(SandboxStatus::Denied);
+}
+
+void StaticSandboxPolicyTest::profileDecidesToolsWithoutPlannerCapabilities() {
+    QFETCH(QString, toolId);
+    QFETCH(int, profile);
+    QFETCH(int, expected);
+    const auto descriptor = builtIn(toolId);
+    QCOMPARE(descriptor.id, toolId);
+    const StaticSandboxPolicy policy(static_cast<SandboxProfile>(profile));
+    // Approval granted: the profile alone must still deny a mutation or process tool.
+    const auto result = policy.evaluate(makePlan({invocationFor(descriptor)}), approved());
+    QCOMPARE(int(result.status), expected);
+    QVERIFY(!result.capabilityDecisions.isEmpty());
+    for (const auto& decision : result.capabilityDecisions)
+        QVERIFY(decision.capability.id != QStringLiteral("tool.metadata.read"));
+}
+
+void StaticSandboxPolicyTest::undeclaredExecutableToolIsDenied() {
+    ToolDescriptor descriptor;
+    descriptor.id = QStringLiteral("opaque-local-tool");
+    descriptor.executionMode = ToolExecutionMode::Local;
+    const StaticSandboxPolicy policy(SandboxProfile::Standard);
+    const auto result = policy.evaluate(makePlan({invocationFor(descriptor)}), approved());
+    QCOMPARE(result.status, SandboxStatus::Denied);
+    QCOMPARE(result.capabilityDecisions.first().capability.id, QStringLiteral("tool.undeclared"));
+    QCOMPARE(StaticSandboxPolicy::capabilityId(SecurityDomain::FileSystem, AccessMode::Write),
+             QStringLiteral("filesystem.write"));
 }
 
 QTEST_MAIN(StaticSandboxPolicyTest)

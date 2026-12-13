@@ -168,8 +168,8 @@ configureDesktopDaemon(core::ApplicationControllerBuilder& builder, core::AppSet
         .withAgentRuntime(
             std::make_unique<core::NullAgentRuntime>(core::NullAgentRuntime::standardTools()))
         .withToolExecutor(std::make_unique<core::RealToolExecutor>())
-        .withSandboxPolicy(std::make_unique<core::StaticSandboxPolicy>(
-            QSet<QString>{"tool.metadata.read", "tool.risk.medium", "tool.risk.high"}));
+        .withSandboxPolicy(
+            std::make_unique<core::StaticSandboxPolicy>(core::SandboxProfile::Standard));
     core::WorkspaceService workspaces;
     const auto created = workspaces.createWorkspace({}, "P606 fixture", "Coding");
     const auto rooted = workspaces.setWorkspaceRoot(
