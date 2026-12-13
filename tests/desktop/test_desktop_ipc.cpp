@@ -2359,13 +2359,16 @@ private slots:
         server.setSettings(&settings);
         const auto path = directory.filePath("daemon.sock");
         QVERIFY(server.startServer(path));
-        DaemonClient owner(path, 2000, 10), other(path, 2000, 10);
+        // ASan and a loaded CI host can take seconds per 48 KiB frame; a request
+        // timeout equal to the polling deadline turned slow replies into empty results.
+        constexpr int kTransferTimeoutMs = 20000;
+        DaemonClient owner(path, kTransferTimeoutMs, 10), other(path, kTransferTimeoutMs, 10);
         QTRY_VERIFY(owner.daemonReachable() && other.daemonReachable());
         auto call = [](DaemonClient& client, const QString& action, const QJsonObject& value) {
             QSignalSpy responses(&client, &DaemonClient::responseReceived);
             const auto id = client.request(DaemonClient::Command::backup_transfer, {{"action", action}, {"value", value}});
             QElapsedTimer timer; timer.start();
-            while (timer.elapsed() < 2000) {
+            while (timer.elapsed() < kTransferTimeoutMs) {
                 for (const auto& response : responses)
                     if (response.at(0).toString() == id) return response.at(2).toJsonObject().value("result").toObject();
                 QTest::qWait(1);
@@ -2431,13 +2434,13 @@ private slots:
         sentinel::desktop::DesktopBackupHelper helper(&runtime);
         const auto file = QUrl::fromLocalFile(directory.filePath("backup.json"));
         QVERIFY(helper.exportFile(file, {"settings"}));
-        QTRY_VERIFY(!helper.busy());
+        QTRY_VERIFY_WITH_TIMEOUT(!helper.busy(), kTransferTimeoutMs);
         QVERIFY2(helper.status().contains("saved successfully"), qPrintable(helper.status()));
         QVERIFY(helper.inspectFile(file));
         QCOMPARE(helper.importDomains(), QStringList{"settings"});
         QVERIFY(!helper.preview().isEmpty());
         QVERIFY(helper.importFile({"settings"}, false));
-        QTRY_VERIFY(!helper.busy());
+        QTRY_VERIFY_WITH_TIMEOUT(!helper.busy(), kTransferTimeoutMs);
         QVERIFY2(helper.status().contains("restored successfully"), qPrintable(helper.status()));
         QVERIFY(!helper.inspectFile(QUrl::fromLocalFile(directory.filePath("absent.json"))));
         QVERIFY(helper.importDomains().isEmpty());
