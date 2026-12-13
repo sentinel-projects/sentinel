@@ -1216,9 +1216,9 @@ void AgentLoop::advanceAsync() {
         return;
     }
     if (externalDirectoryGate_)
-        externalDirectoryGate_->setSecuritySessionId(asyncState_.sessionId);
+        externalDirectoryGate_->setSecuritySessionId(authorizationSession(asyncState_.sessionId));
     ApprovalDecision approval;
-    if (hasAuthorizationDeny(plan, asyncState_.sessionId))
+    if (hasAuthorizationDeny(plan, authorizationSession(asyncState_.sessionId)))
         approval = {
             ApprovalStatus::Denied, QStringLiteral("Denied by an explicit permission grant."), {}};
     else if (config_.autonomousMode)
@@ -1226,14 +1226,15 @@ void AgentLoop::advanceAsync() {
                     QStringLiteral("Autonomous Mode is enabled: per-step approval is bypassed."),
                     {}};
     else {
-        approval = hasAuthorizationGrants(plan, asyncState_.sessionId)
+        approval = hasAuthorizationGrants(plan, authorizationSession(asyncState_.sessionId))
                        ? ApprovalDecision{ApprovalStatus::Approved,
                                           QStringLiteral("An explicit semantic permission grant "
                                                          "covers this invocation."),
                                           {}}
                        : approvalPolicy_.evaluate(plan);
     }
-    const auto externalPaths = externalPathsRequiringApproval(plan, asyncState_.sessionId);
+    const auto externalPaths =
+        externalPathsRequiringApproval(plan, authorizationSession(asyncState_.sessionId));
     applyPermissionPolicy(plan, asyncState_.sessionId, approval);
     if (!externalPaths.isEmpty() && approval.status != ApprovalStatus::Denied) {
         const auto toolName =
@@ -1277,8 +1278,9 @@ void AgentLoop::executeStepAsync(const ToolInvocationPlan& originalPlan, const Q
                                 ? toolRegistry_->findToolById(plan.invocations.first().toolId)
                                 : std::optional<ToolDescriptor>{};
     if (externalDirectoryGate_)
-        externalDirectoryGate_->setSecuritySessionId(asyncState_.sessionId);
-    const auto authorization = authorizeResources(plan, asyncState_.sessionId);
+        externalDirectoryGate_->setSecuritySessionId(authorizationSession(asyncState_.sessionId));
+    const auto authorization =
+        authorizeResources(plan, authorizationSession(asyncState_.sessionId));
     if (!authorization.ok()) {
         appendBlockedStep(asyncState_, plan, thought, QStringLiteral("Denied"),
                           authorization.reason, resourceFailureObservation(authorization));
@@ -1694,10 +1696,10 @@ AgentLoopState AgentLoop::advance(AgentLoopState state) {
             continue;
         }
         if (externalDirectoryGate_)
-            externalDirectoryGate_->setSecuritySessionId(state.sessionId);
+            externalDirectoryGate_->setSecuritySessionId(authorizationSession(state.sessionId));
 
         ApprovalDecision approval;
-        if (hasAuthorizationDeny(plan, state.sessionId)) {
+        if (hasAuthorizationDeny(plan, authorizationSession(state.sessionId))) {
             approval = {ApprovalStatus::Denied,
                         QStringLiteral("Denied by an explicit permission grant."),
                         {}};
@@ -1708,7 +1710,7 @@ AgentLoopState AgentLoop::advance(AgentLoopState state) {
                 {},
             };
         } else {
-            approval = hasAuthorizationGrants(plan, state.sessionId)
+            approval = hasAuthorizationGrants(plan, authorizationSession(state.sessionId))
                            ? ApprovalDecision{ApprovalStatus::Approved,
                                               QStringLiteral("An explicit semantic permission "
                                                              "grant covers this invocation."),
@@ -1716,7 +1718,8 @@ AgentLoopState AgentLoop::advance(AgentLoopState state) {
                            : approvalPolicy_.evaluate(plan);
         }
 
-        const auto externalPaths = externalPathsRequiringApproval(plan, state.sessionId);
+        const auto externalPaths =
+            externalPathsRequiringApproval(plan, authorizationSession(state.sessionId));
         applyPermissionPolicy(plan, state.sessionId, approval);
         if (!externalPaths.isEmpty() && approval.status != ApprovalStatus::Denied) {
             const auto toolName = plan.invocations.isEmpty() ? QStringLiteral("tool")
@@ -1773,8 +1776,8 @@ void AgentLoop::executeStep(AgentLoopState& state, const ToolInvocationPlan& ori
     }
     ToolInvocationPlan plan = originalPlan;
     if (externalDirectoryGate_)
-        externalDirectoryGate_->setSecuritySessionId(state.sessionId);
-    const auto authorization = authorizeResources(plan, state.sessionId);
+        externalDirectoryGate_->setSecuritySessionId(authorizationSession(state.sessionId));
+    const auto authorization = authorizeResources(plan, authorizationSession(state.sessionId));
     if (!authorization.ok()) {
         appendBlockedStep(state, plan, thought, QStringLiteral("Denied"), authorization.reason,
                           resourceFailureObservation(authorization));

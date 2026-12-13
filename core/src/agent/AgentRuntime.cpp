@@ -955,11 +955,14 @@ void AgentRuntime::prepareExecution(const QStringList& availableToolIds) {
             }
         }
         AgentLoop::Config config;
-        config.autonomousMode = true;
         config.maxIterations = 12;
         config.maxParallelTools = 1;
+        // Approval is transitive: a subagent runs under the parent's approval mode and the
+        // parent session's grants and denials, never with an approval bypass of its own.
+        config.authorizationSessionId = parentSessionId;
         {
             std::lock_guard lock(mutex_);
+            config.autonomousMode = options_.value(parentSessionId).autonomousMode;
             config.executionBudget = executionBudget_;
         }
         static const QSet<QString> kSubagentTools{
@@ -1144,6 +1147,15 @@ void AgentRuntime::prepareExecution(const QStringList& availableToolIds) {
         }
         if (state.phase == AgentLoopPhase::Cancelled) {
             return {ToolExecutionStatus::Cancelled, QStringLiteral("Subagent run was cancelled.")};
+        }
+        if (state.phase == AgentLoopPhase::AwaitingApproval) {
+            const auto tool = state.pendingApprovalPlan.invocations.isEmpty()
+                                  ? QStringLiteral("a tool")
+                                  : state.pendingApprovalPlan.invocations.first().toolName;
+            return {ToolExecutionStatus::Blocked,
+                    QStringLiteral("Subagent stopped: %1 requires user approval, which a "
+                                   "subagent cannot request. Run that step in the parent.")
+                        .arg(tool)};
         }
         return {ToolExecutionStatus::Failed,
                 QStringLiteral("Subagent could not finish: %1")

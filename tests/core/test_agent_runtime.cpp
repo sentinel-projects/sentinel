@@ -174,6 +174,50 @@ public:
     }
 };
 
+// Parent and child steps for the approval-inheritance tests (#21): the parent delegates and
+// the child calls web-fetch, a high-risk read-only tool that needs approval when not
+// autonomous. Inherited session grants and denials are covered in test_agent_loop.
+class DelegatedApprovalPlanner final : public IAgentStepPlanner {
+public:
+    static AgentStepDecision fetch() {
+        AgentStepDecision decision;
+        decision.kind = AgentStepDecision::Kind::ToolCall;
+        decision.toolId = QStringLiteral("web-fetch");
+        decision.toolName = QStringLiteral("web-fetch");
+        decision.arguments.append({QStringLiteral("url"), QStringLiteral("http://127.0.0.1:9/")});
+        return decision;
+    }
+    static AgentStepDecision spawn() {
+        AgentStepDecision decision;
+        decision.kind = AgentStepDecision::Kind::ToolCall;
+        decision.toolId = QStringLiteral("spawn-agent");
+        decision.toolName = QStringLiteral("spawn-agent");
+        decision.arguments.append({QStringLiteral("task"), QStringLiteral("child fetch")});
+        decision.arguments.append({QStringLiteral("purpose"), QStringLiteral("specialist_review")});
+        ToolInvocationArgument scope{QStringLiteral("allowedTools"),
+                                     QStringLiteral("[\"web-fetch\",\"read-file\"]")};
+        scope.jsonValue = QJsonArray{QStringLiteral("web-fetch"), QStringLiteral("read-file")};
+        decision.arguments.append(scope);
+        return decision;
+    }
+    static AgentStepDecision final(const QString& answer) {
+        AgentStepDecision decision;
+        decision.kind = AgentStepDecision::Kind::FinalAnswer;
+        decision.answer = answer;
+        return decision;
+    }
+    AgentStepDecision nextStep(const QString& goal,
+                               const QList<AgentStepRecord>& history) const override {
+        if (goal == QStringLiteral("child fetch"))
+            return history.isEmpty()
+                       ? fetch()
+                       : final(QStringLiteral("child ran web-fetch: ") + history.last().statusText);
+        if (history.isEmpty())
+            return spawn();
+        return final(QStringLiteral("parent saw: ") + history.last().observation);
+    }
+};
+
 class FixedPlanRuntime final : public IAgentRuntime {
 public:
     QString name() const override {
@@ -1313,6 +1357,51 @@ private slots:
         QCOMPARE(result.phase, AgentLoopPhase::Completed);
         QCOMPARE(result.steps.size(), 1);
         QVERIFY(result.finalAnswer.contains(QStringLiteral("child answer")));
+    }
+
+    // #21: a subagent must not approve its own steps. It inherits the parent's approval mode;
+    // with no decision it stops and reports back instead of running the step.
+    void subagentInheritsParentApproval_data() {
+        QTest::addColumn<bool>("autonomous");
+        QTest::addColumn<QString>("expected");
+        QTest::newRow("no-decision") << false << QStringLiteral("requires user approval");
+        QTest::newRow("parent-autonomous") << true << QStringLiteral("child ran web-fetch");
+    }
+    void subagentInheritsParentApproval() {
+        QFETCH(bool, autonomous);
+        QFETCH(QString, expected);
+        DelegatedApprovalPlanner planner;
+        RealToolExecutor executor;
+        StaticApprovalPolicy approval;
+        StaticSandboxPolicy sandbox(QSet<QString>{QStringLiteral("tool.metadata.read"),
+                                                  QStringLiteral("tool.risk.medium"),
+                                                  QStringLiteral("tool.risk.high")});
+        AgentRuntime runtime(std::make_unique<NullAgentRuntime>(NullAgentRuntime::standardTools()),
+                             planner, executor, approval, sandbox);
+        const QString session = runtime.createSession();
+        AgentSessionOptions options;
+        options.autonomousMode = autonomous;
+        options.availableToolIds = {QStringLiteral("spawn-agent"), QStringLiteral("read-file"),
+                                    QStringLiteral("web-fetch")};
+        runtime.configureSession(session, std::move(options));
+        auto state = runtime.submit(session, QStringLiteral("parent spawn"));
+        // The user approves the delegation itself (spawn-agent is medium risk), never a fetch.
+        for (int round = 0; round < 4 && state.phase == AgentLoopPhase::AwaitingApproval; ++round) {
+            const bool isFetch =
+                !state.pendingApprovalPlan.invocations.isEmpty() &&
+                state.pendingApprovalPlan.invocations.first().toolId == QStringLiteral("web-fetch");
+            QVERIFY(runtime.continueSession(session, !isFetch));
+            const auto settled = [&] {
+                const auto now = runtime.sessionState(session);
+                return now.phase != AgentLoopPhase::Running &&
+                       now.steps.size() > state.steps.size();
+            };
+            QTRY_VERIFY_WITH_TIMEOUT(settled(), 10000);
+            state = runtime.sessionState(session);
+        }
+        QCOMPARE(state.phase, AgentLoopPhase::Completed);
+        QVERIFY2(state.finalAnswer.contains(expected, Qt::CaseInsensitive),
+                 qPrintable(state.finalAnswer));
     }
 };
 
