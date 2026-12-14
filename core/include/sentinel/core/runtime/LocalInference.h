@@ -92,6 +92,9 @@ struct LocalInferenceOptions {
     int timeoutMs = 0;
     double temperature = 0.7;
     double topP = 0.9;
+    // OpenAI-compatible bodies carry temperature/top_p only when a caller set them explicitly
+    // (the user's settings); otherwise the server's own defaults apply.
+    bool samplingRequested = false;
     int maxTokens = 2048;
     bool streamingRequested = false;
     bool cancellationRequested = false;
@@ -119,6 +122,10 @@ struct LocalInferenceRequest {
     QString prompt;
     LocalInferenceOptions options;
     QList<ChatImage> images;
+    // Optional structured conversation (OpenAI-compatible endpoints): a system message and
+    // earlier turns placed before the user message `prompt`.
+    QString systemPrompt;
+    QList<ChatTurn> history;
 };
 
 struct LocalInferenceTrace {

@@ -157,6 +157,13 @@ struct ChatImage {
     QByteArray bytes;
 };
 
+// One earlier turn of a conversation, sent as its own provider message.
+struct ChatTurn {
+    enum class Role { User, Assistant };
+    Role role = Role::User;
+    QString content;
+};
+
 struct ChatRequestOptions {
     InferenceTimeoutOptions inferenceTimeout;
     QList<ChatImage> images;
@@ -192,6 +199,11 @@ struct ChatRequestOptions {
     // provider's defaults. Optional knobs, not mandatory capabilities.
     std::optional<double> temperature;
     std::optional<double> topP;
+    // Structured conversation. When either is set (only for a provider that reports
+    // supportsStructuredConversation()), the request text is the latest user message alone:
+    // systemPrompt becomes the system message and history the earlier turns, in order.
+    QString systemPrompt;
+    QList<ChatTurn> history;
 };
 
 inline std::optional<ChatProviderReply>
@@ -273,6 +285,11 @@ public:
     // support alone is not a bounded-streaming claim; a provider must opt in here
     // and implement the options-carrying streaming entry point below.
     virtual bool supportsBoundedStreaming() const {
+        return false;
+    }
+    // Whether ChatRequestOptions::systemPrompt/history are sent as separate messages. A
+    // provider without it receives the whole conversation flattened into the request text.
+    virtual bool supportsStructuredConversation() const {
         return false;
     }
     virtual ChatProviderConcurrency concurrency() const {

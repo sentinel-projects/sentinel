@@ -53,12 +53,15 @@ private:
                                     const QList<ChatImage>& images, int deadlineMs,
                                     int maxOutputTokens, bool requireBoundedStreaming,
                                     ReasoningControl reasoning = ReasoningControl::Default,
-                                    std::shared_ptr<const OperationDeadline> operation = {});
+                                    std::shared_ptr<const OperationDeadline> operation = {},
+                                    std::optional<double> temperature = {},
+                                    std::optional<double> topP = {});
     ChatProviderReply sendMessageWithToken(
         const QString& message, const std::shared_ptr<std::atomic_bool>& cancellationToken,
         const QList<ChatImage>& images = {}, int deadlineMs = 0, int maxOutputTokens = 0,
         ReasoningControl reasoning = ReasoningControl::Default,
-        std::shared_ptr<const OperationDeadline> operation = {});
+        std::shared_ptr<const OperationDeadline> operation = {},
+        std::optional<double> temperature = {}, std::optional<double> topP = {});
     OllamaConfig config_;
     int timeoutMs_ = 30000;
     QString selectedModel_;

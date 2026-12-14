@@ -153,7 +153,8 @@ bool ChatModeService::retry(const QString& conversationId, int assistantMessageI
 
 ContextBudgetResult ChatModeService::contextFor(const QString& conversationId, int userMessageId,
                                                 const ModelBinding& binding,
-                                                const ChatRequestOptions& options) const {
+                                                const ChatRequestOptions& options,
+                                                StructuredChatContext* structured) const {
     QList<ContextBudgetItem> items;
     QString query;
     for (const auto& message : session_.messages()) {
@@ -192,12 +193,19 @@ ContextBudgetResult ChatModeService::contextFor(const QString& conversationId, i
             replaced.insert(message.replacesMessageId);
         }
     }
+    // Item index -> the conversation turns it carries (in order), for structured requests.
+    QHash<int, QList<ChatTurn>> itemTurns;
+    int currentItem = -1;
     // Select complete turns, then restore their original order. Persisted summaries are
     // generated data and must not automatically replace the verified transcript.
     for (const auto& message : session_.messages()) {
         if (message.id > userMessageId) {
             break;
         }
+        // System-role transcript entries are UI notices ("Sentinel Core online."), never
+        // instructions: sending them made models echo or dispute them.
+        if (message.role == ChatRole::System)
+            continue;
         if (message.role == ChatRole::Assistant &&
             (replaced.contains(message.id) || (message.status != ChatMessageStatus::Completed &&
                                                message.status != ChatMessageStatus::Received))) {
@@ -215,24 +223,57 @@ ContextBudgetResult ChatModeService::contextFor(const QString& conversationId, i
                     .arg(attachment.value("name").toString(), attachment.value("text").toString());
         }
         const auto line = QStringLiteral("%1: %2").arg(
-            message.role == ChatRole::User        ? QStringLiteral("User")
-            : message.role == ChatRole::Assistant ? QStringLiteral("Assistant")
-                                                  : QStringLiteral("System"),
+            message.role == ChatRole::User ? QStringLiteral("User") : QStringLiteral("Assistant"),
             content);
+        const ChatTurn turn{message.role == ChatRole::Assistant ? ChatTurn::Role::Assistant
+                                                                : ChatTurn::Role::User,
+                            content};
         if (message.role == ChatRole::Assistant && !items.isEmpty() &&
             items.last().kind == ContextBudgetKind::Conversation) {
             items.last().text += QStringLiteral("\n\n") + line;
+            itemTurns[static_cast<int>(items.size()) - 1].append(turn);
         } else {
-            items.append({line,
-                          message.role == ChatRole::System ? ContextBudgetKind::Instruction
-                                                           : ContextBudgetKind::Conversation,
-                          1000 + static_cast<int>(items.size()),
-                          message.id == userMessageId || message.role == ChatRole::System,
+            if (message.id == userMessageId)
+                currentItem = static_cast<int>(items.size());
+            itemTurns[static_cast<int>(items.size())].append(turn);
+            items.append({line, ContextBudgetKind::Conversation,
+                          1000 + static_cast<int>(items.size()), message.id == userMessageId,
                           historicalImage ? ContextOmissionReason::InvalidMetadata
                                           : ContextOmissionReason::None});
         }
     }
-    return ContextBudgetManager{}.assemble(binding, options, items, {}, identity);
+    auto result = ContextBudgetManager{}.assemble(binding, options, items, {}, identity);
+    if (structured && result.accepted()) {
+        // The same budgeted selection, as separate messages: instructions and memory form the
+        // system message, earlier turns the history, and the current user message the request.
+        QStringList system{sentinelIdentityInstruction(binding)};
+        for (const auto& decision : result.decisions) {
+            if (!decision.included || decision.index < 0 || decision.index >= items.size())
+                continue;
+            const auto& item = items.at(decision.index);
+            if (item.kind != ContextBudgetKind::Conversation) {
+                system.append(item.text);
+                continue;
+            }
+            const auto turns = itemTurns.value(decision.index);
+            for (int t = 0; t < turns.size(); ++t) {
+                if (decision.index == currentItem && t == 0)
+                    structured->userMessage = turns.at(t).content;
+                else
+                    structured->history.append(turns.at(t));
+            }
+        }
+        structured->systemPrompt = system.join(QStringLiteral("\n\n"));
+    }
+    return result;
+}
+
+QString ChatModeService::sentinelIdentityInstruction(const ModelBinding& binding) {
+    return QStringLiteral(
+               "You are Sentinel, a private AI assistant running on the user's own computer. "
+               "The language model answering is \"%1\". Reply in the language the user writes "
+               "in, and be accurate and concise. Do not invent facts about the user.")
+        .arg(binding.modelId.left(128));
 }
 
 bool ChatModeService::runTurn(const QString& conversationId, int userMessageId,
@@ -350,7 +391,12 @@ bool ChatModeService::runTurn(const QString& conversationId, int userMessageId,
     requestOptions.inferenceTimeout = timeout.progress;
     if (!timeout.compatibility)
         requestOptions.operationDeadline = std::make_shared<OperationDeadline>(timeout.totalMs);
-    const auto budget = contextFor(conversationId, user.id, resolved.binding, requestOptions);
+    requestOptions.temperature = temperature_;
+    requestOptions.topP = topP_;
+    StructuredChatContext structured;
+    const bool structuredConversation = resolved.provider->supportsStructuredConversation();
+    const auto budget = contextFor(conversationId, user.id, resolved.binding, requestOptions,
+                                   structuredConversation ? &structured : nullptr);
     budgetDiagnostics_ = budget.diagnostics();
     budgetDiagnostics_.insert(QStringLiteral("inference_timeout_policy"),
                               QJsonObject::fromVariantMap(timeout.snapshot()));
@@ -366,7 +412,12 @@ bool ChatModeService::runTurn(const QString& conversationId, int userMessageId,
         acceptResult(conversationId, assistant.id, failure);
         return true;
     }
-    const auto prompt = budget.prompt;
+    auto prompt = budget.prompt;
+    if (structuredConversation && !structured.userMessage.isEmpty()) {
+        prompt = structured.userMessage;
+        requestOptions.systemPrompt = structured.systemPrompt;
+        requestOptions.history = structured.history;
+    }
     requestOptions.maxOutputTokens = budget.reservedOutput;
     const auto cancellation = cancellation_;
     requestOptions.cancellationToken = cancellation;

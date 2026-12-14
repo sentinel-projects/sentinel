@@ -26,6 +26,7 @@
 #include <QTemporaryDir>
 #include <QThread>
 #include <QtTest>
+#include <mutex>
 
 using namespace sentinel::core;
 
@@ -102,6 +103,49 @@ public:
 private:
     ReplyMode mode_;
     std::shared_ptr<std::atomic_int> finished_;
+};
+
+// Records what a provider with structured-conversation support receives.
+struct StructuredCapture {
+    std::mutex mutex;
+    QString prompt;
+    ChatRequestOptions options;
+};
+class StructuredFixtureProvider final : public IChatProvider {
+public:
+    explicit StructuredFixtureProvider(std::shared_ptr<StructuredCapture> capture)
+        : capture_(std::move(capture)) {}
+    QString name() const override {
+        return QStringLiteral("structured-fixture");
+    }
+    ChatProviderStatus status() const override {
+        return ChatProviderStatus::Ready;
+    }
+    ChatProviderConcurrency concurrency() const override {
+        return ChatProviderConcurrency::Supported;
+    }
+    bool supportsStructuredConversation() const override {
+        return true;
+    }
+    ChatProviderReply sendMessage(const QString&) override {
+        return {};
+    }
+    ChatProviderReply sendRequest(const QString& prompt,
+                                  const ChatRequestOptions& options) override {
+        {
+            std::lock_guard lock(capture_->mutex);
+            capture_->prompt = prompt;
+            capture_->options = options;
+        }
+        ChatProviderReply result;
+        result.success = true;
+        result.message = QStringLiteral("reply to: ") + prompt;
+        result.lifecycle = ChatRequestLifecycle::Completed;
+        return result;
+    }
+
+private:
+    std::shared_ptr<StructuredCapture> capture_;
 };
 
 struct Harness {
@@ -279,6 +323,7 @@ private slots:
     void sqliteStoreAcceptsInitiallyEmptyAssistantPlaceholder();
     void geminiPreservesAuthoritativeJsonSchema();
     void responseProfileChangesRequestWithoutChangingUserMessage();
+    void structuredProviderReceivesSeparateMessagesWithoutUiNotices();
     void scopedMemoryControlsProductionPrompt();
     void rankedMemoryDrivesProductionPrompt();
     void restoredV2MemoryFeedsProductionPrompt();
@@ -525,6 +570,47 @@ void ChatModeServiceTest::responseProfileChangesRequestWithoutChangingUserMessag
     QTRY_VERIFY(!service.busy());
     // The prior assistant may quote its request, but no active profile block is prepended.
     QVERIFY(harness.session.messages().last().content.startsWith("User: Explain recursion"));
+}
+
+// A provider that supports it receives a system message, the earlier turns and the latest user
+// message separately, plus the user's sampling settings. UI notices never reach the model.
+void ChatModeServiceTest::structuredProviderReceivesSeparateMessagesWithoutUiNotices() {
+    auto capture = std::make_shared<StructuredCapture>();
+    ModelService models;
+    models.registerProvider(QStringLiteral("ollama"), [capture](const ModelBinding&) {
+        return std::make_shared<StructuredFixtureProvider>(capture);
+    });
+    ChatSession session(std::make_unique<SystemClock>());
+    InMemoryConversationStore store;
+    const auto conversationId = store.createConversation(QStringLiteral("Structured")).id;
+    session.appendSystemMessage(QStringLiteral("Sentinel Core online."),
+                                ChatMessageStatus::Received);
+    ChatModeService service(models, session, store);
+    service.setResponseProfileInstructions(QStringLiteral("Prefer short answers."));
+    service.setSampling(0.2, 0.5);
+    QVERIFY(service.send(conversationId, QStringLiteral("My name is Semih."), {},
+                         {QStringLiteral("ollama"), QStringLiteral("fixture")}));
+    QTRY_VERIFY(!service.busy());
+    QVERIFY(service.send(conversationId, QStringLiteral("What is my name?"), {},
+                         {QStringLiteral("ollama"), QStringLiteral("fixture")}));
+    QTRY_VERIFY(!service.busy());
+
+    std::lock_guard lock(capture->mutex);
+    QCOMPARE(capture->prompt, QStringLiteral("What is my name?"));
+    const auto& options = capture->options;
+    QVERIFY(options.systemPrompt.contains(QStringLiteral("You are Sentinel")));
+    QVERIFY(options.systemPrompt.contains(QStringLiteral("Prefer short answers.")));
+    QCOMPARE(options.history.size(), 2);
+    QCOMPARE(options.history.at(0).role, ChatTurn::Role::User);
+    QCOMPARE(options.history.at(0).content, QStringLiteral("My name is Semih."));
+    QCOMPARE(options.history.at(1).role, ChatTurn::Role::Assistant);
+    QCOMPARE(options.history.at(1).content, QStringLiteral("reply to: My name is Semih."));
+    QCOMPARE(options.temperature, std::optional<double>(0.2));
+    QCOMPARE(options.topP, std::optional<double>(0.5));
+    for (const auto& turn : options.history)
+        QVERIFY(!turn.content.contains(QStringLiteral("Sentinel Core online")));
+    QVERIFY(!options.systemPrompt.contains(QStringLiteral("Sentinel Core online")));
+    QVERIFY(!capture->prompt.contains(QStringLiteral("User:")));
 }
 
 void ChatModeServiceTest::geminiPreservesAuthoritativeJsonSchema() {

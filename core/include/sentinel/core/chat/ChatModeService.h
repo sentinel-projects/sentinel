@@ -17,6 +17,7 @@
 #include <atomic>
 #include <functional>
 #include <memory>
+#include <optional>
 
 namespace sentinel::core {
 
@@ -53,6 +54,11 @@ public:
     bool sendExisting(const QString& conversationId, int userMessageId, int replacesMessageId = 0,
                       const ModelSelection& selection = {}, bool requireLocal = false);
     void setResponseProfileInstructions(QString instructions) { profileInstructions_ = instructions.left(2000); }
+    // The user's sampling settings for chat requests; unset keeps the provider default.
+    void setSampling(std::optional<double> temperature, std::optional<double> topP) {
+        temperature_ = temperature;
+        topP_ = topP;
+    }
     void setScopedMemory(const IMemoryStore* store,
                          std::function<MemoryAccessContext(const QString&)> context) {
         memory_ = store;
@@ -77,9 +83,15 @@ private:
     void acceptDelta(const QString& conversationId, int messageId, const QString& delta);
     void acceptResult(const QString& conversationId, int messageId, const ChatProviderReply& reply);
     bool persist(const QString& conversationId, const ChatMessage& message);
+    struct StructuredChatContext {
+        QString systemPrompt;
+        QList<ChatTurn> history;
+        QString userMessage;
+    };
     ContextBudgetResult contextFor(const QString& conversationId, int userMessageId,
-                                   const ModelBinding& binding,
-                                   const ChatRequestOptions& options) const;
+                                   const ModelBinding& binding, const ChatRequestOptions& options,
+                                   StructuredChatContext* structured = nullptr) const;
+    static QString sentinelIdentityInstruction(const ModelBinding& binding);
     static ChatProviderErrorCategory bindingError(ModelBindingError error);
 
     std::shared_ptr<StorageAdmission> admission_;
@@ -95,6 +107,8 @@ private:
     QSet<QThread*> workers_;
     std::shared_ptr<std::atomic_bool> cancellation_;
     QString profileInstructions_;
+    std::optional<double> temperature_;
+    std::optional<double> topP_;
     QString activeConversationId_;
     int activeMessageId_ = 0;
     qint64 lastPersistMs_ = 0;

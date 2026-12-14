@@ -347,6 +347,14 @@ public:
     bool supportsStreaming() const override {
         return binding_.capabilities.streaming == CapabilitySupport::Supported;
     }
+    // OpenAI-compatible endpoints take a system message and earlier turns; the Anthropic and
+    // Gemini request paths here still send a single user message.
+    bool supportsStructuredConversation() const override {
+        const auto host = config_.endpoint.host();
+        return host.compare(QLatin1String("api.anthropic.com"), Qt::CaseInsensitive) != 0 &&
+               host.compare(QLatin1String("generativelanguage.googleapis.com"),
+                            Qt::CaseInsensitive) != 0;
+    }
     bool supportsBoundedStreaming() const override {
         return binding_.capabilities.streaming == CapabilitySupport::Supported;
     }
@@ -358,7 +366,8 @@ public:
         const QList<ChatImage>& images = {}, int deadlineMs = 0, int maxOutputTokens = 0,
         ReasoningControl reasoning = ReasoningControl::Default,
         std::shared_ptr<const OperationDeadline> operation = {},
-        std::optional<double> temperature = {}, std::optional<double> topP = {}) {
+        std::optional<double> temperature = {}, std::optional<double> topP = {},
+        const QString& systemPrompt = {}, const QList<ChatTurn>& history = {}) {
         if (!config_.isAllowedEndpoint())
             return providerFailure(
                 QStringLiteral("Selected provider '%1' is unavailable or not configured.")
@@ -368,6 +377,8 @@ public:
         LocalInferenceRequest request;
         request.prompt = message;
         request.images = images;
+        request.systemPrompt = systemPrompt;
+        request.history = history;
         request.options.model = binding_.modelId;
         request.options.timeoutMs = deadlineMs > 0 ? deadlineMs : timeoutMs_;
         if (maxOutputTokens > 0)
@@ -380,6 +391,7 @@ public:
             request.options.temperature = *temperature;
         if (topP)
             request.options.topP = *topP;
+        request.options.samplingRequested = temperature.has_value() || topP.has_value();
         request.options.loadedContextTokens = profile.loadedContextTokens;
         LMStudioLocalInferenceClient client(config_, timeoutMs_);
         QElapsedTimer elapsed;
@@ -457,10 +469,10 @@ public:
                 ChatProviderErrorCategory::CapabilityUnsupported,
                 ChatProviderReply::Error::CapabilityRejected);
         if (!options.nativeToolCalling && !options.structuredOutput)
-            return sendMessageWithToken(message, options.cancellationToken, options.images,
-                                        options.deadlineMs, options.maxOutputTokens,
-                                        options.reasoning, options.operationDeadline,
-                                        options.temperature, options.topP);
+            return sendMessageWithToken(
+                message, options.cancellationToken, options.images, options.deadlineMs,
+                options.maxOutputTokens, options.reasoning, options.operationDeadline,
+                options.temperature, options.topP, options.systemPrompt, options.history);
         if (!config_.isAllowedEndpoint())
             return providerFailure(QStringLiteral("Selected endpoint is unavailable."),
                                    ChatProviderErrorCategory::ProviderUnavailable);
@@ -716,23 +728,25 @@ public:
             streamSelected(message, onDelta, token, options.images, deadlineMs,
                            options.maxOutputTokens, options.requireBoundedStreaming,
                            options.operationDeadline, options.inferenceTimeout, options.temperature,
-                           options.topP),
+                           options.topP, options.systemPrompt, options.history),
             token, options.operationDeadline);
     }
 
 private:
-    ChatProviderReply streamSelected(const QString& message,
-                                     const std::function<void(const QString&)>& onDelta,
-                                     const std::shared_ptr<std::atomic_bool>& cancellationToken,
-                                     const QList<ChatImage>& images, int deadlineMs,
-                                     int maxOutputTokens, bool requireBoundedStreaming,
-                                     std::shared_ptr<const OperationDeadline> operation = {},
-                                     InferenceTimeoutOptions inferenceTimeout = {},
-                                     std::optional<double> temperature = {},
-                                     std::optional<double> topP = {}) {
+    ChatProviderReply
+    streamSelected(const QString& message, const std::function<void(const QString&)>& onDelta,
+                   const std::shared_ptr<std::atomic_bool>& cancellationToken,
+                   const QList<ChatImage>& images, int deadlineMs, int maxOutputTokens,
+                   bool requireBoundedStreaming,
+                   std::shared_ptr<const OperationDeadline> operation = {},
+                   InferenceTimeoutOptions inferenceTimeout = {},
+                   std::optional<double> temperature = {}, std::optional<double> topP = {},
+                   const QString& systemPrompt = {}, const QList<ChatTurn>& history = {}) {
         LocalInferenceRequest request;
         request.prompt = message;
         request.images = images;
+        request.systemPrompt = systemPrompt;
+        request.history = history;
         request.options.model = binding_.modelId;
         request.options.timeoutMs = deadlineMs;
         request.options.requireBoundedStreaming = requireBoundedStreaming;
@@ -741,6 +755,7 @@ private:
             request.options.temperature = *temperature;
         if (topP)
             request.options.topP = *topP;
+        request.options.samplingRequested = temperature.has_value() || topP.has_value();
         if (maxOutputTokens > 0) {
             request.options.maxTokens = maxOutputTokens;
         }

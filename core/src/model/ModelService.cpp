@@ -104,6 +104,9 @@ public:
     bool supportsBoundedStreaming() const override {
         return delegate_->supportsBoundedStreaming();
     }
+    bool supportsStructuredConversation() const override {
+        return delegate_->supportsStructuredConversation();
+    }
     ChatProviderReply sendMessage(const QString& message) override {
         const auto sequence = ++registry_->nextSequence;
         auto reply = delegate_->sendMessage(message);

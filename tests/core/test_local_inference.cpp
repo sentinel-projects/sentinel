@@ -33,6 +33,7 @@ class LocalInferenceTest final : public QObject {
     Q_OBJECT
 
 private slots:
+    void structuredConversationReachesLocalEndpoints();
     void nullClientDeterministicallyRefuses();
     void blankPromptRejectedBeforeOllamaCall();
     void missingModelRejectedBeforeOllamaCall();
@@ -684,6 +685,52 @@ void LocalInferenceTest::mockStreamContract_data() {
             QTest::newRow(qPrintable(QString("%1-%2").arg(ollama ? "ollama" : "compatible",
                                                           terminal ? "complete" : "truncated")))
                 << ollama << terminal;
+}
+
+// The OpenAI-compatible local endpoints (llama.cpp, LM Studio) receive the conversation as
+// separate messages and the user's sampling settings, on both the streaming and the plain path.
+void LocalInferenceTest::structuredConversationReachesLocalEndpoints() {
+    using namespace sentinel::core;
+    for (const bool streaming : {true, false}) {
+        sentinel::test::ProviderHttpFixture server;
+        QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+        server.respond = [=](QTcpSocket* socket, const auto&) {
+            sentinel::test::ProviderHttpFixture::reply(
+                socket,
+                streaming ? QByteArray("data: {\"choices\":[{\"delta\":{\"content\":\"ok\"}}]}\n\n"
+                                       "data: [DONE]\n\n")
+                          : QByteArray("{\"choices\":[{\"message\":{\"content\":\"ok\"}}]}"),
+                200, streaming ? "text/event-stream" : "application/json");
+        };
+        LocalInferenceRequest request;
+        request.prompt = "What is my name?";
+        request.systemPrompt = "You are Sentinel.";
+        request.history = {{ChatTurn::Role::User, "My name is Semih."},
+                           {ChatTurn::Role::Assistant, "Nice to meet you, Semih."}};
+        request.options.model = "fixture";
+        request.options.timeoutMs = 2000;
+        request.options.temperature = 0.2;
+        request.options.topP = 0.5;
+        request.options.samplingRequested = true;
+        LMStudioConfig config;
+        config.endpoint = server.endpoint();
+        if (streaming)
+            LMStudioLocalInferenceStreamClient(config, 2000).startStream(request, {});
+        else
+            LMStudioLocalInferenceClient(config, 2000).infer(request);
+        QTRY_COMPARE(server.requests.size(), 1);
+        const auto body = server.requests.first().body;
+        const auto messages = body.value("messages").toArray();
+        QCOMPARE(messages.size(), 4);
+        QCOMPARE(messages.at(0).toObject().value("role").toString(), QString("system"));
+        QCOMPARE(messages.at(0).toObject().value("content").toString(),
+                 QString("You are Sentinel."));
+        QCOMPARE(messages.at(1).toObject().value("role").toString(), QString("user"));
+        QCOMPARE(messages.at(2).toObject().value("role").toString(), QString("assistant"));
+        QCOMPARE(messages.at(3).toObject().value("role").toString(), QString("user"));
+        QCOMPARE(body.value("temperature").toDouble(), 0.2);
+        QCOMPARE(body.value("top_p").toDouble(), 0.5);
+    }
 }
 
 void LocalInferenceTest::mockStreamContract() {

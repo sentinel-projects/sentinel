@@ -104,14 +104,16 @@ ChatProviderReply OllamaChatProvider::sendRequest(const QString& message,
         return IChatProvider::sendRequest(message, options);
     return enforceProviderOperationStop(
         sendMessageWithToken(message, options.cancellationToken, options.images, options.deadlineMs,
-                             options.maxOutputTokens, options.reasoning, options.operationDeadline),
+                             options.maxOutputTokens, options.reasoning, options.operationDeadline,
+                             options.temperature, options.topP),
         options.cancellationToken, options.operationDeadline);
 }
 
 ChatProviderReply OllamaChatProvider::sendMessageWithToken(
     const QString& message, const std::shared_ptr<std::atomic_bool>& cancellationToken,
     const QList<ChatImage>& images, int deadlineMs, int maxOutputTokens, ReasoningControl reasoning,
-    std::shared_ptr<const OperationDeadline> operation) {
+    std::shared_ptr<const OperationDeadline> operation, std::optional<double> temperature,
+    std::optional<double> topP) {
     const auto trimmed = message.trimmed();
     if (trimmed.isEmpty()) {
         return failureReply(QStringLiteral("Prompt is blank."),
@@ -152,8 +154,9 @@ ChatProviderReply OllamaChatProvider::sendMessageWithToken(
     request.options.timeoutMs = deadlineMs > 0 ? deadlineMs : timeoutMs_;
     request.options.cancellationToken = cancellationToken;
     request.options.operationDeadline = operation;
-    request.options.temperature = 0.7;
-    request.options.topP = 0.9;
+    // The user's sampling settings when given; otherwise Sentinel's defaults.
+    request.options.temperature = temperature.value_or(0.7);
+    request.options.topP = topP.value_or(0.9);
     request.options.maxTokens = maxOutputTokens > 0 ? maxOutputTokens : 2048;
     // Ollama's documented reasoning switch; the transport writes it as `think`.
     request.options.reasoning = reasoning;
@@ -223,18 +226,19 @@ ChatProviderReply OllamaChatProvider::sendMessageStreaming(
     const auto token = cancellationToken ? cancellationToken : options.cancellationToken;
     const int deadlineMs = options.deadlineMs > 0 ? options.deadlineMs : timeoutMs_;
     const int maxOutputTokens = options.maxOutputTokens > 0 ? options.maxOutputTokens : 2048;
-    return enforceProviderOperationStop(streamMessage(message, onDelta, token, options.images,
-                                                      deadlineMs, maxOutputTokens,
-                                                      options.requireBoundedStreaming,
-                                                      options.reasoning, options.operationDeadline),
-                                        token, options.operationDeadline);
+    return enforceProviderOperationStop(
+        streamMessage(message, onDelta, token, options.images, deadlineMs, maxOutputTokens,
+                      options.requireBoundedStreaming, options.reasoning, options.operationDeadline,
+                      options.temperature, options.topP),
+        token, options.operationDeadline);
 }
 
 ChatProviderReply OllamaChatProvider::streamMessage(
     const QString& message, const std::function<void(const QString&)>& onDelta,
     const std::shared_ptr<std::atomic_bool>& cancellationToken, const QList<ChatImage>& images,
     int deadlineMs, int maxOutputTokens, bool requireBoundedStreaming, ReasoningControl reasoning,
-    std::shared_ptr<const OperationDeadline> operation) {
+    std::shared_ptr<const OperationDeadline> operation, std::optional<double> temperature,
+    std::optional<double> topP) {
     const auto trimmed = message.trimmed();
     if (trimmed.isEmpty())
         return failureReply(QStringLiteral("Prompt is blank."),
@@ -289,8 +293,9 @@ ChatProviderReply OllamaChatProvider::streamMessage(
         request.options.modelValidation = *discoverySnapshot_;
     request.options.timeoutMs = deadlineMs;
     request.options.requireBoundedStreaming = requireBoundedStreaming;
-    request.options.temperature = 0.7;
-    request.options.topP = 0.9;
+    // The user's sampling settings when given; otherwise Sentinel's defaults.
+    request.options.temperature = temperature.value_or(0.7);
+    request.options.topP = topP.value_or(0.9);
     request.options.maxTokens = maxOutputTokens;
     request.options.streamingRequested = true;
     request.options.cancellationToken = cancellationToken;

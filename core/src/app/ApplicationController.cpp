@@ -967,6 +967,7 @@ ApplicationController::ApplicationController(
         chatMode_ = std::make_unique<ChatModeService>(*modelService_, *chatSession_,
                                                        *conversationStore_, this);
         chatMode_->setStorageAdmission(admission);
+        chatMode_->setSampling(localInferenceTemperature_, localInferenceTopP_);
         chatMode_->setScopedMemory(memoryStore_.get(), [this](const QString& conversationId) {
             auto context = currentMemoryAccessContext();
             if (context.sessionId != conversationId)
@@ -5261,6 +5262,8 @@ void ApplicationController::setLocalInferenceTemperature(double temperature) {
     }
 
     localInferenceTemperature_ = normalized;
+    if (chatMode_)
+        chatMode_->setSampling(localInferenceTemperature_, localInferenceTopP_);
     emit localInferenceChanged();
 }
 
@@ -5275,6 +5278,8 @@ void ApplicationController::setLocalInferenceTopP(double topP) {
     }
 
     localInferenceTopP_ = normalized;
+    if (chatMode_)
+        chatMode_->setSampling(localInferenceTemperature_, localInferenceTopP_);
     emit localInferenceChanged();
 }
 

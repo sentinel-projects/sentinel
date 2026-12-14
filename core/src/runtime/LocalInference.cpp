@@ -34,6 +34,28 @@ namespace sentinel::core {
 
 namespace {
 
+// OpenAI-compatible "messages": an optional system message, the earlier turns in order, then
+// the user message (with any images). Without a structured conversation this is just the
+// single user message, as before.
+QJsonArray openAiCompatibleMessages(const LocalInferenceRequest& request) {
+    QJsonArray messages;
+    if (!request.systemPrompt.trimmed().isEmpty())
+        messages.append(QJsonObject{{QStringLiteral("role"), QStringLiteral("system")},
+                                    {QStringLiteral("content"), request.systemPrompt}});
+    for (const auto& turn : request.history) {
+        if (turn.content.trimmed().isEmpty())
+            continue;
+        messages.append(QJsonObject{{QStringLiteral("role"), turn.role == ChatTurn::Role::Assistant
+                                                                 ? QStringLiteral("assistant")
+                                                                 : QStringLiteral("user")},
+                                    {QStringLiteral("content"), turn.content}});
+    }
+    messages.append(QJsonObject{
+        {QStringLiteral("role"), QStringLiteral("user")},
+        {QStringLiteral("content"), chatImageContent(request.prompt.trimmed(), request.images)}});
+    return messages;
+}
+
 struct JsonReply {
     bool ok = false;
     bool timedOut = false;
@@ -1608,12 +1630,7 @@ LocalInferenceResponse LMStudioLocalInferenceClient::infer(const LocalInferenceR
         }
 
         // OpenAI-compatible cloud (OpenAI, DeepSeek, Groq, Mistral).
-        QJsonObject messageObj;
-        messageObj.insert(QStringLiteral("role"), QStringLiteral("user"));
-        messageObj.insert(QStringLiteral("content"),
-                          chatImageContent(request.prompt.trimmed(), request.images));
-        QJsonArray messagesArr;
-        messagesArr.append(messageObj);
+        const auto messagesArr = openAiCompatibleMessages(request);
 
         const auto body = provider::buildOpenAiCompatibleChatBody(
             response.model, messagesArr,
@@ -1689,16 +1706,15 @@ LocalInferenceResponse LMStudioLocalInferenceClient::infer(const LocalInferenceR
         return response;
     }
 
-    QJsonObject messageObj;
-    messageObj.insert(QStringLiteral("role"), QStringLiteral("user"));
-    messageObj.insert(QStringLiteral("content"),
-                      chatImageContent(request.prompt.trimmed(), request.images));
+    const auto messagesArr = openAiCompatibleMessages(request);
 
-    QJsonArray messagesArr;
-    messagesArr.append(messageObj);
-
+    // The user's sampling settings apply to local endpoints too (they were never sent).
     auto body = provider::buildOpenAiCompatibleChatBody(
-        response.model, messagesArr, qMax(1, request.options.maxTokens), false, std::nullopt);
+        response.model, messagesArr, qMax(1, request.options.maxTokens), false,
+        request.options.samplingRequested ? std::optional<double>(request.options.temperature)
+                                          : std::nullopt);
+    if (request.options.samplingRequested)
+        body.insert(QStringLiteral("top_p"), request.options.topP);
     // Reasoning control is expressed in the field name this endpoint documents;
     // a dialect with no documented control keeps its body unchanged.
     const auto reasoningFields = provider::openAiCompatibleReasoningFields(
@@ -1976,12 +1992,10 @@ LocalInferenceStreamResult LMStudioLocalInferenceStreamClient::startStream(
                                         QStringLiteral("Bearer %1").arg(config_.apiKey).toUtf8());
         }
 
-        QJsonObject messageObj;
-        messageObj.insert(QStringLiteral("role"), QStringLiteral("user"));
-        messageObj.insert(QStringLiteral("content"),
-                          chatImageContent(request.prompt.trimmed(), request.images));
-        QJsonArray messagesArr;
-        messagesArr.append(messageObj);
+        const auto messagesArr = openAiCompatibleMessages(request);
+        // Sampling settings go to local servers only, and only when set; some cloud models
+        // reject them.
+        const bool sendSampling = request.options.samplingRequested && config_.isLoopbackHttp();
 
         // Reasoning-capable local models can spend a server's small default
         // generation budget entirely on hidden reasoning tokens, producing a
@@ -1990,7 +2004,10 @@ LocalInferenceStreamResult LMStudioLocalInferenceStreamClient::startStream(
         // for reasoning off/limited when the caller requested it.
         body = provider::buildOpenAiCompatibleChatBody(
             result.model, messagesArr,
-            request.options.maxTokens > 0 ? request.options.maxTokens : 2048, true, std::nullopt);
+            request.options.maxTokens > 0 ? request.options.maxTokens : 2048, true,
+            sendSampling ? std::optional<double>(request.options.temperature) : std::nullopt);
+        if (sendSampling)
+            body.insert(QStringLiteral("top_p"), request.options.topP);
         const auto reasoningFields = provider::openAiCompatibleReasoningFields(
             request.options.reasoning, request.options.reasoningEndpoint);
         for (auto it = reasoningFields.begin(); it != reasoningFields.end(); ++it)
