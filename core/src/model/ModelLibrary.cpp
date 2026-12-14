@@ -313,7 +313,7 @@ ModelLibraryService::localGgufCandidate(const QString& filePath) const {
     entry.source = {QStringLiteral("local-file"), QStringLiteral("Local GGUF"),
                     QStringLiteral("user-selected"), {}};
     entry.id = entryId(entry.provider.id, entry.runtime.id, entry.source.id, path);
-    entry.displayName = info.fileName();
+    entry.displayName = info.fileName().trimmed();
     entry.artifactId = entry.localFile = path;
     entry.format = QStringLiteral("GGUF");
     entry.quantization = ggufQuantization(info.fileName());
@@ -513,7 +513,7 @@ QList<ModelLibraryEntry> ModelLibraryService::entries(const IModelLibrarySourceA
                         QStringLiteral("user-registered"), {}};
         entry.id = entryId(entry.provider.id, entry.runtime.id, entry.source.id,
                            registration.filePath);
-        entry.displayName = file.fileName();
+        entry.displayName = file.fileName().trimmed();
         entry.nativeModelId = registration.runtimeModelId;
         entry.artifactId = registration.filePath;
         entry.localFile = registration.filePath;

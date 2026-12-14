@@ -43,6 +43,7 @@ LocalModelRuntime::LocalModelRuntime(core::ApplicationController& controller, QO
     : LocalModelRuntime(controllerDependencies(controller), parent) {
     const auto changed = [this] {
         attemptedKey_.clear();
+        missingSelection_.clear();
         observeSelection();
         scheduleReconcile();
     };
@@ -301,6 +302,7 @@ void LocalModelRuntime::ensureRunning() {
         dependencies_.terminate(processId_);
         processId_.clear();
         attemptedKey_.clear();
+        missingSelection_.clear();
         scheduleReconcile(1000);
         return;
     }
@@ -312,7 +314,8 @@ void LocalModelRuntime::ensureRunning() {
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                          QNetworkRequest::ManualRedirectPolicy);
     const auto revision = ++selectionRevision_;
-    setReadiness(core::RuntimeReadinessState::Unknown, "Checking llama.cpp model readiness…");
+    if (missingSelection_ != key)
+        setReadiness(core::RuntimeReadinessState::Unknown, "Checking llama.cpp model readiness…");
     probing_ = true;
     auto* reply = dependencies_.get(request);
     probeReply_ = reply;
@@ -337,6 +340,11 @@ void LocalModelRuntime::ensureRunning() {
                 return;
             }
             probing_ = false;
+            // A selection already known to have no file keeps saying so instead of being
+            // overwritten by a generic probe failure on every poll.
+            if (missingSelection_ == key && code == 0 &&
+                error == QNetworkReply::ConnectionRefusedError && processId_.isEmpty())
+                return;
             setReadiness(core::RuntimeReadinessState::Unavailable,
                          "llama.cpp health probe failed; readiness is unavailable.");
             // A loading/other existing listener owns this port. Do not start a competing server.
@@ -347,21 +355,29 @@ void LocalModelRuntime::ensureRunning() {
             attemptedKey_ = key;
             QString file, alias;
             core::ModelLibraryEntry chosen;
+            // Selections are stored trimmed; published file names may carry stray whitespace
+            // (some Hugging Face uploads start with a space), so names are compared trimmed.
+            const auto wanted = selection.trimmed();
             for (const auto& entry : dependencies_.entries()) {
                 if (entry.format != "GGUF" || entry.localFile.isEmpty() ||
                     !QFileInfo::exists(entry.localFile)) {
                     continue;
                 }
-                if (entry.nativeModelId == selection || entry.displayName == selection) {
+                if (entry.nativeModelId.trimmed() == wanted ||
+                    entry.displayName.trimmed() == wanted) {
                     file = entry.localFile;
-                    alias = selection;
+                    alias = wanted;
                     chosen = entry;
                     break;
                 }
             }
             if (file.isEmpty()) {
+                missingSelection_ = key;
                 setReadiness(core::RuntimeReadinessState::MissingModel,
-                             "Download or import a GGUF model to start llama.cpp.");
+                             QStringLiteral("The selected model \"%1\" is not a downloaded GGUF "
+                                            "file. Download or choose a model to start "
+                                            "llama.cpp.")
+                                 .arg(wanted));
                 return;
             }
             const auto plan = planLaunch(

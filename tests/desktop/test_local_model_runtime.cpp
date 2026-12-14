@@ -341,6 +341,35 @@ private slots:
         QVERIFY(f.runtimeStatus.loadedModelId.isEmpty());
     }
     // SEN-RT-001: launch flags are explicit; CPU-only and the default context by default.
+    // Some Hugging Face uploads name their files with a leading space; the selection is stored
+    // trimmed, and the runtime must still find and start that file.
+    void selectionMatchesFileNamesWithStrayWhitespace() {
+        Fixture f;
+        f.entries.first().nativeModelId.clear();
+        f.entries.first().displayName = QStringLiteral(" SmolLM2-360M-Instruct.BF16.gguf");
+        f.selected.model = QStringLiteral("SmolLM2-360M-Instruct.BF16.gguf");
+        f.start();
+        QCOMPARE(f.starts.size(), 1);
+        const auto args = f.starts.first().arguments;
+        QCOMPARE(args.value(args.indexOf("--model") + 1), f.entries.first().localFile);
+        QCOMPARE(args.value(args.indexOf("--alias") + 1),
+                 QStringLiteral("SmolLM2-360M-Instruct.BF16.gguf"));
+    }
+    // A selection without a downloaded file says so, and keeps saying so on later polls
+    // instead of a generic probe failure.
+    void missingSelectionKeepsAnActionableMessage() {
+        Fixture f;
+        f.selected.model = QStringLiteral("not-downloaded");
+        f.start();
+        QCOMPARE(f.starts.size(), 0);
+        QCOMPARE(f.runtime->readiness(), RuntimeReadinessState::MissingModel);
+        QVERIFY2(f.runtime->status().contains(QStringLiteral("not-downloaded")),
+                 qPrintable(f.runtime->status()));
+        f.health(0, QNetworkReply::ConnectionRefusedError);
+        QCOMPARE(f.runtime->readiness(), RuntimeReadinessState::MissingModel);
+        QVERIFY(f.runtime->status().contains(QStringLiteral("not-downloaded")));
+        QCOMPARE(f.starts.size(), 0);
+    }
     void defaultLaunchIsCpuWithDefaultContext() {
         Fixture f;
         f.start();

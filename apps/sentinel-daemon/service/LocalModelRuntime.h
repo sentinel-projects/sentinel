@@ -78,6 +78,8 @@ private:
     QNetworkAccessManager network_;
     QTimer timer_;
     QString processId_, modelId_, attemptedKey_, status_;
+    // The selection key last found to have no downloaded file (see ensureRunning).
+    QString missingSelection_;
     Selection observedSelection_;
     bool selectionObserved_ = false;
     quint64 selectionRevision_ = 0;
