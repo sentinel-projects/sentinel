@@ -2714,6 +2714,9 @@ public:
     Q_INVOKABLE bool renameWorkspace(const QString& workspaceId, const QString& name);
     Q_INVOKABLE bool setWorkspaceRoot(const QString& workspaceId, const QString& rootPath);
     Q_INVOKABLE bool openWorkspaceFolder(const QString& rootPath);
+    // Makes a project folder the agent's working folder: its own workspace, reused when the
+    // same folder is opened again, never re-rooting another workspace.
+    Q_INVOKABLE bool openProjectFolder(const QString& rootPath);
     Q_INVOKABLE bool clearWorkspaceRoot();
     Q_INVOKABLE bool archiveWorkspace(const QString& workspaceId);
     Q_INVOKABLE bool deleteWorkspace(const QString& workspaceId);

@@ -32,6 +32,8 @@ Item {
                                          && sentinelFolder.indexOf(Qt.resolvedUrl("file://" + projectPath + "/.sentinel/Notlar.md")) >= 0
 
     function openFolder(path) {
+        // The agent works in the project folder from now on.
+        project.viewModel.openProjectFolder(path)
         project.projectPath = path
         project.tab = "summary"
         browser.folder = "file://" + path

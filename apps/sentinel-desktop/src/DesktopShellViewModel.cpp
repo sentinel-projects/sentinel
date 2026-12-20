@@ -5236,6 +5236,55 @@ bool DesktopShellViewModel::openWorkspaceFolder(const QString& rootPath) {
     return true;
 }
 
+bool DesktopShellViewModel::openProjectFolder(const QString& rootPath) {
+    const QFileInfo folder(rootPath.trimmed());
+    if (!folder.isDir() || !folder.isReadable()) {
+        workspaceLastActionStatus_ = QStringLiteral("Refused");
+        workspaceLastActionSummary_ =
+            QStringLiteral("Project folder must be an existing readable directory.");
+        emit workspaceChanged();
+        return false;
+    }
+    const auto path = QDir::cleanPath(folder.canonicalFilePath());
+    const auto catalog = settings_.workspaceCatalogJson();
+    for (const auto& workspace : workspaceService_.availableWorkspaces(catalog)) {
+        if (workspace.archived || workspace.rootPath.isEmpty() ||
+            QDir::cleanPath(QFileInfo(workspace.rootPath).canonicalFilePath()) != path)
+            continue;
+        if (workspace.id == selectedWorkspaceId())
+            return true;
+        const bool persisted = settings_.persistWorkspaceState(catalog, workspace.id);
+        workspaceLastActionStatus_ = persisted ? QStringLiteral("Opened") : settings_.storageErrorCode();
+        workspaceLastActionSummary_ =
+            persisted ? QStringLiteral("Opened project: %1").arg(path) : workspaceLastActionStatus_;
+        emit workspaceChanged();
+        return persisted;
+    }
+    const auto name = folder.fileName().trimmed().isEmpty() ? QStringLiteral("Project")
+                                                            : folder.fileName().trimmed();
+    const auto created =
+        workspaceService_.createWorkspace(catalog, name, QStringLiteral("Coding"));
+    if (!created.success) {
+        workspaceLastActionStatus_ = created.status;
+        workspaceLastActionSummary_ = created.summary;
+        emit workspaceChanged();
+        return false;
+    }
+    const auto rooted = workspaceService_.setWorkspaceRoot(created.catalogJson,
+                                                           created.selectedWorkspaceId, path);
+    if (!rooted.success ||
+        !settings_.persistWorkspaceState(rooted.catalogJson, created.selectedWorkspaceId)) {
+        workspaceLastActionStatus_ = rooted.success ? settings_.storageErrorCode() : rooted.status;
+        workspaceLastActionSummary_ = rooted.success ? workspaceLastActionStatus_ : rooted.summary;
+        emit workspaceChanged();
+        return false;
+    }
+    workspaceLastActionStatus_ = QStringLiteral("Opened");
+    workspaceLastActionSummary_ = QStringLiteral("Opened project: %1").arg(path);
+    emit workspaceChanged();
+    return true;
+}
+
 bool DesktopShellViewModel::clearWorkspaceRoot() {
     const auto active = workspaceService_.selectedWorkspace(selectedWorkspaceId(),
                                                             settings_.workspaceCatalogJson());
