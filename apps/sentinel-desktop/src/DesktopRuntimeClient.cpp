@@ -129,7 +129,12 @@ DesktopRuntimeClient::DesktopRuntimeClient(DaemonClient& transport, QObject* par
                         !failed.target.startsWith("extensionSettingsState["))
                         m_settingsQueries.remove(failed.target);
                 }
-                if (failed.name == "voice.action" || failed.name == "voice.audio") {
+                if (m_live && (failed.name == "voice.action" || failed.name == "voice.audio")) {
+                    // A refused live turn (Sentinel is busy) is dropped; listening goes on.
+                    m_livePending.clear();
+                    m_liveSending = false;
+                    m_outboundVoicePcm.clear();
+                } else if (failed.name == "voice.action" || failed.name == "voice.audio") {
                     ++m_voiceGeneration;
                     m_voiceStartPending = false;
                     m_microphonePermissionPending = false;
@@ -228,8 +233,31 @@ DesktopRuntimeClient::DesktopRuntimeClient(DaemonClient& transport, QObject* par
         }
     });
     m_voiceTimer.start();
+    connect(&m_voiceDevices, &core::AudioDeviceService::speechStarted, this, [this] {
+        if (!m_live)
+            return;
+        m_liveSegmentDropped = false;
+        if (daemonListening())
+            return;
+        const auto state = m_voiceState.value("state").toString();
+        if (liveMode() == QLatin1String("full") &&
+            (state == QLatin1String("Speaking") || state == QLatin1String("Synthesizing"))) {
+            // Headphones: the user talks over Sentinel, so Sentinel stops and listens.
+            send(DaemonClient::Command::voice_action, {{"action", "cancel"}}, "cancel");
+            m_voiceState["state"] = QStringLiteral("Cancelled");
+        } else {
+            m_liveSegmentDropped = true;
+        }
+    });
     connect(&m_voiceDevices, &core::AudioDeviceService::speechSegmentReady, this,
             [this](const QByteArray& pcm) {
+                if (m_live) {
+                    const bool drop = m_liveSegmentDropped || !m_liveMicOpen;
+                    m_liveSegmentDropped = false;
+                    if (!drop && !m_liveSending && m_livePending.isEmpty() && daemonListening())
+                        sendLiveSegment(pcm);
+                    return;
+                }
                 if (m_capturedVoiceSegments.size() + pcm.size() > 16000LL * 2 * 60) {
                     voiceAction("cancel");
                     m_localVoiceFailure = "CaptureFailure";
@@ -242,6 +270,8 @@ DesktopRuntimeClient::DesktopRuntimeClient(DaemonClient& transport, QObject* par
     connect(&m_captureLimit, &QTimer::timeout, this, [this] { voiceAction("stop"); });
     connect(&m_voiceDevices, &core::AudioDeviceService::captureFailed, this,
             [this](core::AudioFailure failure) {
+                if (m_live)
+                    liveStop();
                 voiceAction("cancel");
                 m_localVoiceFailure = core::audioFailureName(failure);
                 emit changed();
@@ -276,8 +306,74 @@ void DesktopRuntimeClient::sendVoiceChunk() {
     send(DaemonClient::Command::voice_audio,
          {{"pcm", QString::fromLatin1(chunk.toBase64())},
           {"final", m_voiceOffset == m_outboundVoicePcm.size()},
-          {"speech", m_voiceSpeechDetected}},
+          {"speech", m_voiceSpeechDetected},
+          {"live", m_liveSending}},
          QString::number(m_voiceGeneration));
+}
+QString DesktopRuntimeClient::liveMode() const {
+    const auto mode = m_voiceState.value("plan").toMap().value("live_mode").toString();
+    return mode.isEmpty() ? QStringLiteral("half") : mode;
+}
+bool DesktopRuntimeClient::daemonListening() const {
+    if (m_liveSending || !m_livePending.isEmpty())
+        return false;
+    const auto state = m_voiceState.value("state").toString();
+    return state.isEmpty() || state == QLatin1String("Idle") || state == QLatin1String("Listening") ||
+           state == QLatin1String("Completed") || state == QLatin1String("Cancelled") ||
+           state == QLatin1String("Failed");
+}
+void DesktopRuntimeClient::sendLiveSegment(const QByteArray& pcm) {
+    m_livePending = pcm;
+    send(DaemonClient::Command::voice_action, {{"action", "start"}}, "live");
+    emit changed();
+}
+bool DesktopRuntimeClient::liveStart() {
+    if (!ready() || m_live || m_voiceDevices.isCapturing() ||
+        !m_voiceState.value("available").toBool())
+        return false;
+    if (QCoreApplication::instance()->checkPermission(QMicrophonePermission{}) ==
+        Qt::PermissionStatus::Denied) {
+        m_localVoiceFailure = "MicrophonePermissionDenied";
+        emit changed();
+        return false;
+    }
+    m_localVoiceFailure.clear();
+    m_voiceDevices.setVadEnabled(true);
+    m_voiceDevices.setContinuous(true);
+    m_voiceDevices.selectInput(m_voiceState.value("input_device_id").toString());
+    if (!m_voiceDevices.startCapture()) {
+        m_voiceDevices.setContinuous(false);
+        m_localVoiceFailure = "CaptureFailure";
+        emit changed();
+        return false;
+    }
+    m_live = true;
+    m_liveMicOpen = liveMode() != QLatin1String("push-to-talk");
+    m_liveSegmentDropped = false;
+    m_voiceTimer.setInterval(100);
+    emit changed();
+    return true;
+}
+void DesktopRuntimeClient::liveStop() {
+    if (!m_live)
+        return;
+    m_live = false;
+    m_liveSending = false;
+    m_livePending.clear();
+    m_outboundVoicePcm.clear();
+    ++m_voiceGeneration;
+    m_voiceDevices.cancelCapture();
+    m_voiceDevices.setContinuous(false);
+    if (ready())
+        send(DaemonClient::Command::voice_action, {{"action", "end-live"}}, "cancel");
+    m_voiceTimer.setInterval(2000);
+    emit changed();
+}
+void DesktopRuntimeClient::setLiveMicrophoneOpen(bool open) {
+    if (m_liveMicOpen == open)
+        return;
+    m_liveMicOpen = open;
+    emit changed();
 }
 bool DesktopRuntimeClient::voiceAction(const QString& action) {
     if (!ready()) {
@@ -636,10 +732,23 @@ void DesktopRuntimeClient::onResponse(const QString& id, const QString& name,
     if (name == "voice.state") {
         m_voiceQueryPending = false;
         m_voiceState = payload.toVariantMap();
-        const bool busy = m_voiceDevices.isCapturing() || m_microphonePermissionPending ||
+        const bool busy = m_live || m_voiceDevices.isCapturing() || m_microphonePermissionPending ||
                           m_voiceStartPending || !m_outboundVoicePcm.isEmpty() ||
                           payload.value("state").toString() == "Transcribing";
         m_voiceTimer.setInterval(busy ? 100 : 2000);
+    } else if (name == "voice.action" && request.target == "live") {
+        if (!m_live || m_livePending.isEmpty())
+            return;
+        if (!payload.value("accepted").toBool()) {
+            m_livePending.clear();
+            return;
+        }
+        m_outboundVoicePcm = std::move(m_livePending);
+        m_livePending.clear();
+        m_voiceOffset = 0;
+        m_voiceSpeechDetected = true;
+        m_liveSending = true;
+        sendVoiceChunk();
     } else if (name == "voice.action" && request.target != "cancel") {
         if (request.target != QString::number(m_voiceGeneration)) {
             return;
@@ -661,13 +770,17 @@ void DesktopRuntimeClient::onResponse(const QString& id, const QString& name,
         if (request.target != QString::number(m_voiceGeneration)) {
             return;
         }
-        if (!payload.value("accepted").toBool()) {
+        if (!payload.value("accepted").toBool() && m_live) {
+            m_outboundVoicePcm.clear();
+            m_liveSending = false;
+        } else if (!payload.value("accepted").toBool()) {
             voiceAction("cancel");
             m_localVoiceFailure = "TranscriptionFailure";
         } else if (m_voiceOffset < m_outboundVoicePcm.size()) {
             sendVoiceChunk();
         } else {
             m_outboundVoicePcm.clear();
+            m_liveSending = false;
         }
     } else if (name == "desktop.settings_service") {
         const auto result = payload.value("result").toObject();

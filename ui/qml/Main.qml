@@ -400,13 +400,13 @@ ApplicationWindow {
         id: voiceLive
         anchors.fill: parent
         viewModel: root.viewModel
+        // The conversation lives as long as the overlay is open.
+        onActiveChanged: if (active) root.viewModel.startLiveConversation()
         onCloseRequested: {
-            if (root.viewModel.voiceRecordingActive)
-                root.viewModel.stopVoiceCapture()
+            root.viewModel.stopLiveConversation()
             voiceLive.active = false
         }
-        onMicrophoneToggled: root.viewModel.voiceRecordingActive ? root.viewModel.stopVoiceCapture()
-                                                                 : root.viewModel.startVoiceCapture()
+        onMicrophoneToggled: root.viewModel.setLiveMicrophoneOpen(!root.viewModel.liveMicrophoneOpen)
     }
 
     UserNameSetup {

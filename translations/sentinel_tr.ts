@@ -8311,6 +8311,46 @@ Kimlik bilgileri ve model ikili dosyaları hariç tutulur. Daemon, uygulamadan �
         <source>Thinking…</source>
         <translation>Düşünüyorum…</translation>
     </message>
+    <message>
+        <location filename="../ui/qml/shell/VoiceLiveOverlay.qml" line="+1"/>
+        <source>Voice is not available</source>
+        <translation>Ses kullanılamıyor</translation>
+    </message>
+    <message>
+        <location filename="../ui/qml/shell/VoiceLiveOverlay.qml" line="+1"/>
+        <source>Starting…</source>
+        <translation>Başlıyor…</translation>
+    </message>
+    <message>
+        <location filename="../ui/qml/shell/VoiceLiveOverlay.qml" line="+1"/>
+        <source>Microphone paused</source>
+        <translation>Mikrofon duraklatıldı</translation>
+    </message>
+    <message>
+        <location filename="../ui/qml/shell/VoiceLiveOverlay.qml" line="+1"/>
+        <source>You can talk over Sentinel to interrupt it.</source>
+        <translation>Sentinel konuşurken araya girerek onu durdurabilirsin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/qml/shell/VoiceLiveOverlay.qml" line="+1"/>
+        <source>Tap the microphone while you talk.</source>
+        <translation>Konuşurken mikrofona dokun.</translation>
+    </message>
+    <message>
+        <location filename="../ui/qml/shell/VoiceLiveOverlay.qml" line="+1"/>
+        <source>Sentinel stops listening while it speaks. With headphones you could interrupt it.</source>
+        <translation>Sentinel konuşurken dinlemez. Kulaklıkla araya girebilirsin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/qml/shell/VoiceLiveOverlay.qml" line="+1"/>
+        <source>Pause microphone</source>
+        <translation>Mikrofonu duraklat</translation>
+    </message>
+    <message>
+        <location filename="../ui/qml/shell/VoiceLiveOverlay.qml" line="+1"/>
+        <source>Open microphone</source>
+        <translation>Mikrofonu aç</translation>
+    </message>
 </context>
 <context>
     <name>AgentChecklist</name>

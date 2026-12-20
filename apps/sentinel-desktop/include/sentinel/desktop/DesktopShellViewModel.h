@@ -625,6 +625,13 @@ class DesktopShellViewModel final : public QObject {
                    voiceConfigurationChanged)
     Q_PROPERTY(
         bool voiceRecordingActive READ voiceRecordingActive NOTIFY voiceRecordingActiveChanged)
+    // Spoken conversation (VoiceLiveOverlay): idle | listening | thinking | speaking.
+    Q_PROPERTY(bool liveConversationActive READ liveConversationActive NOTIFY liveConversationChanged)
+    Q_PROPERTY(QString livePhase READ livePhase NOTIFY liveConversationChanged)
+    Q_PROPERTY(QString liveCaption READ liveCaption NOTIFY liveConversationChanged)
+    Q_PROPERTY(QString liveMode READ liveMode NOTIFY liveConversationChanged)
+    Q_PROPERTY(bool liveMicrophoneOpen READ liveMicrophoneOpen NOTIFY liveConversationChanged)
+    Q_PROPERTY(QString liveFailure READ liveFailure NOTIFY liveConversationChanged)
     Q_PROPERTY(QString voiceRuntimeHealth READ voiceRuntimeHealth NOTIFY voiceConfigurationChanged)
     Q_PROPERTY(int voiceRuntimeConfiguredCount READ voiceRuntimeConfiguredCount NOTIFY
                    voiceConfigurationChanged)
@@ -2810,6 +2817,15 @@ public:
     Q_INVOKABLE QString autoDetectVoicePaths();
     Q_INVOKABLE QVariantMap autoDetectVoicePathStatus();
     Q_INVOKABLE void startVoiceCapture(bool testOnly = false);
+    Q_INVOKABLE bool startLiveConversation();
+    Q_INVOKABLE void stopLiveConversation();
+    Q_INVOKABLE void setLiveMicrophoneOpen(bool open);
+    bool liveConversationActive() const { return live_.value("active").toBool(); }
+    QString livePhase() const { return live_.value("phase", QStringLiteral("idle")).toString(); }
+    QString liveCaption() const { return live_.value("caption").toString(); }
+    QString liveMode() const { return live_.value("mode", QStringLiteral("half")).toString(); }
+    bool liveMicrophoneOpen() const { return live_.value("micOpen").toBool(); }
+    QString liveFailure() const { return live_.value("failure").toString(); }
     Q_INVOKABLE void stopVoiceCapture();
     Q_INVOKABLE void transcribeAudioFile(const QString& path);
     QString selectedCloudProvider() const;
@@ -2871,6 +2887,7 @@ signals:
     void conversationSearchChanged();
     void voiceInputChanged();
     void voiceRecordingActiveChanged();
+    void liveConversationChanged();
     void voiceTranscriptionCompleted(const QString& transcript);
     void voiceTestTranscriptionCompleted(const QString& transcript);
     void conversationExportChanged();
@@ -2965,6 +2982,8 @@ private:
     QHash<QString, QString> attachmentPaths_;
     bool attachmentSendPending_ = false;
     bool voiceRecordingActive_ = false;
+    QVariantMap live_;
+    void refreshLiveConversation();
 
     core::WinTaskbarIntegration* taskbar_ = nullptr;
     QSystemTrayIcon* trayIcon_ = nullptr;

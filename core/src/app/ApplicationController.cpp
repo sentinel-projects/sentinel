@@ -1040,7 +1040,18 @@ ApplicationController::ApplicationController(
                            history.last().status == ChatMessageStatus::Completed
                                ? history.last().content : QString{});
             });
-        if (!sendMessage(transcript)) { disconnect(*connection); completion({}); }
+        // A live turn is heard, not read: short, plain sentences in the user's language.
+        if (audioSession_ && audioSession_->live())
+            chatMode_->setNextReplyInstruction(QStringLiteral(
+                "SPOKEN CONVERSATION: your answer will be read aloud by a speech engine. "
+                "Answer in one to three short sentences, in the language the user spoke, like "
+                "in a conversation. No lists, headings, code, tables, links or emoji. If more "
+                "detail would help, offer it in one sentence instead of giving it."));
+        if (!sendMessage(transcript)) {
+            chatMode_->setNextReplyInstruction({});
+            disconnect(*connection);
+            completion({});
+        }
     });
     audioSession_->setAgentBridge([this](const QString& transcript,
                                        std::function<void(QString, bool)> completion) {

@@ -53,6 +53,16 @@ public:
     QVariantMap extensionsHubActionState() const;
     bool voiceAction(const QString& action);
     QVariantMap voiceState() const;
+    // Spoken conversation: the microphone stays open with silence detection and each
+    // finished utterance is one turn. While Sentinel thinks or speaks, what the microphone
+    // hears is dropped (speakers: "half"), or interrupts Sentinel (headphones: "full").
+    // In "push-to-talk" only what is said while the microphone is opened counts.
+    bool liveStart();
+    void liveStop();
+    void setLiveMicrophoneOpen(bool open);
+    bool liveActive() const { return m_live; }
+    bool liveMicrophoneOpen() const { return m_liveMicOpen; }
+    QString liveMode() const;
     bool respondToApproval(bool allow);
     bool respondToQuickApproval(bool allow);
     bool cancelRun();
@@ -115,6 +125,14 @@ private:
     quint64 m_voiceGeneration = 0;
     QVariantMap m_voiceState;
     bool m_voiceQueryPending = false;
+    void sendLiveSegment(const QByteArray& pcm);
+    bool daemonListening() const;
+    bool m_live = false;
+    bool m_liveMicOpen = true;
+    // The utterance began while Sentinel was busy: it is Sentinel's own voice or talk over it.
+    bool m_liveSegmentDropped = false;
+    bool m_liveSending = false;
+    QByteArray m_livePending;
     // The interface language, passed with voice.state so the speech plan speaks it.
     QString m_interfaceLanguage;
     bool m_historyLoaded = false;

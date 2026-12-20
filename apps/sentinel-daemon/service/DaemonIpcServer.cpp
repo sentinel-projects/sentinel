@@ -1289,13 +1289,20 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
                                 : QString{}},
              {"failure", audio ? core::audioFailureName(audio->failure()) : "RuntimeUnavailable"},
              // Which speech engines and live mode suit this machine now, and why (H3).
-             {"plan", m_controller->speechPlanSummary(payload.value("language").toString())}});
+             {"plan", m_controller->speechPlanSummary(payload.value("language").toString())},
+             {"live", audio && audio->live()},
+             // What Sentinel heard in a live turn, for the caption (the dictation
+             // transcript above stays owner- and completion-gated).
+             {"heard", audio && audio->live() ? audio->transcript().finalText : QString{}},
+             {"spoken", audio ? audio->spokenText() : QString{}}});
         return;
     }
     if (name == "voice.action") {
         auto* audio = m_controller->audioSession();
         const auto action = payload.value("action").toString();
-        if (!audio || (action != "start" && action != "cancel")) {
+        // end-live: the spoken conversation is over; stop and go Idle (cancel only
+        // interrupts the current turn).
+        if (!audio || (action != "start" && action != "cancel" && action != "end-live")) {
             error(socket, id, "invalid-voice-action");
             return;
         }
@@ -1321,7 +1328,10 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
         } else {
             m_voiceCaptureReserved = false;
             m_voicePcm.clear();
-            audio->cancel();
+            if (action == "end-live")
+                audio->endLive();
+            else
+                audio->cancel();
             m_voiceOwner.clear();
         }
         reply({{"accepted", true}});
@@ -1356,7 +1366,7 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
             const auto pcm = std::move(m_voicePcm);
             m_voicePcm.clear();
             accepted = m_controller->audioSession()->transcribeCapturedPcm(
-                pcm, payload.value("speech").toBool());
+                pcm, payload.value("speech").toBool(), payload.value("live").toBool());
         }
         reply({{"accepted", accepted}});
         return;

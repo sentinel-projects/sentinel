@@ -116,7 +116,7 @@ VoiceState {#[serde(default)] language: Option<String>},
 #[serde(rename = "voice.action")]
 VoiceAction {action: String},
 #[serde(rename = "voice.audio")]
-VoiceAudio {pcm: String, r#final: bool, speech: bool},
+VoiceAudio {pcm: String, r#final: bool, speech: bool, #[serde(default)] live: Option<bool>},
 #[serde(rename = "agent.history")]
 AgentHistory {run_id: String, before_time: String, before_id: String, #[serde(default)] session_id: Option<String>},
 #[serde(rename = "backup.transfer")]
@@ -192,7 +192,7 @@ ProviderSelect {provider_id: String, model_id: String},
 #[serde(rename = "terminal.attach")]
 TerminalAttach {session_id: String, state: String, output: String, run_id: String, #[serde(default)] server_generation: Option<String>, #[serde(default)] event_sequence: Option<u64>, #[serde(default)] properties: Option<serde_json::Value>, #[serde(default)] run_type: Option<String>, #[serde(default)] provider_id: Option<String>, #[serde(default)] model_id: Option<String>, #[serde(default)] output_truncated: Option<bool>, #[serde(default)] approval_id: Option<String>, #[serde(default)] approval: Option<serde_json::Value>, #[serde(default)] title: Option<String>, #[serde(default)] summary: Option<String>, #[serde(default)] pinned: Option<bool>, #[serde(default)] archived: Option<bool>, #[serde(default)] conversation_id: Option<String>, #[serde(default)] created_at: Option<String>, #[serde(default)] r#type: Option<String>, #[serde(default)] detail: Option<String>},
 #[serde(rename = "voice.state")]
-VoiceState {state: String, available: bool, owned: bool, transcript: String, failure: String, input_device_id: String, vad_enabled: bool, #[serde(default)] plan: Option<serde_json::Value>},
+VoiceState {state: String, available: bool, owned: bool, transcript: String, failure: String, input_device_id: String, vad_enabled: bool, #[serde(default)] plan: Option<serde_json::Value>, #[serde(default)] live: Option<bool>, #[serde(default)] spoken: Option<String>, #[serde(default)] heard: Option<String>},
 #[serde(rename = "voice.action")]
 VoiceAction {accepted: bool},
 #[serde(rename = "voice.audio")]

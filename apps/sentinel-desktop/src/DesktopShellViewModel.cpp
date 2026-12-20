@@ -259,8 +259,10 @@ DesktopShellViewModel::DesktopShellViewModel(DesktopRuntimeClient& client,
                 attachmentSendPending_ = false; clearAttachments();
             } else if (state == "failed") attachmentSendPending_ = false;
         }
+        refreshLiveConversation();
         const auto voice = client.voiceState();
-        const bool recording = systemDictation_.active() || voice.value("state").toString() == "Listening";
+        const bool recording = !client.liveActive() &&
+                               (systemDictation_.active() || voice.value("state").toString() == "Listening");
         if (voiceRecordingActive_ != recording) { voiceRecordingActive_ = recording; emit voiceRecordingActiveChanged(); }
         const auto transcript = voice.value("transcript").toString();
         if (!transcript.isEmpty() && transcript != lastVoiceTranscript_) {
@@ -2378,6 +2380,55 @@ void DesktopShellViewModel::startVoiceCapture(bool testOnly) {
         voiceInputStatus_ = tr("Local voice input is unavailable. Configure Whisper or choose system dictation.");
     }
     emit voiceInputChanged();
+}
+bool DesktopShellViewModel::startLiveConversation() {
+    auto* client = controller_.remote();
+    const bool started = client && client->liveStart();
+    refreshLiveConversation();
+    return started;
+}
+void DesktopShellViewModel::stopLiveConversation() {
+    if (auto* client = controller_.remote())
+        client->liveStop();
+    refreshLiveConversation();
+}
+void DesktopShellViewModel::setLiveMicrophoneOpen(bool open) {
+    if (auto* client = controller_.remote())
+        client->setLiveMicrophoneOpen(open);
+    refreshLiveConversation();
+}
+void DesktopShellViewModel::refreshLiveConversation() {
+    QVariantMap next;
+    if (auto* client = controller_.remote()) {
+        const auto voice = client->voiceState();
+        const auto state = voice.value("state").toString();
+        const bool active = client->liveActive();
+        QString phase = QStringLiteral("idle");
+        QString caption;
+        if (active) {
+            if (state == QLatin1String("Speaking")) {
+                phase = QStringLiteral("speaking");
+                caption = voice.value("spoken").toString();
+            } else if (state == QLatin1String("Transcribing") || state == QLatin1String("Thinking") ||
+                       state == QLatin1String("Synthesizing")) {
+                phase = QStringLiteral("thinking");
+                caption = voice.value("heard").toString();
+            } else {
+                phase = client->liveMicrophoneOpen() ? QStringLiteral("listening") : QStringLiteral("idle");
+            }
+        }
+        const auto failure = voice.value("failure").toString();
+        next = {{"active", active},
+                {"phase", phase},
+                {"caption", caption},
+                {"mode", client->liveMode()},
+                {"micOpen", client->liveMicrophoneOpen()},
+                {"failure", failure == QLatin1String("None") ? QString() : failure}};
+    }
+    if (next != live_) {
+        live_ = next;
+        emit liveConversationChanged();
+    }
 }
 void DesktopShellViewModel::stopVoiceCapture() {
     if (voiceInputSource() == "system" || voiceUsingSystemFallback_) systemDictation_.stop();

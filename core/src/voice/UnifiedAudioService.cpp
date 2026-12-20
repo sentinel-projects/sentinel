@@ -11,6 +11,7 @@
 #include <QFileInfo>
 #include <QFutureWatcher>
 #include <QPointer>
+#include <QRegularExpression>
 #include <QProcessEnvironment>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -804,7 +805,7 @@ void AudioDeviceService::readCapture() {
     if (stride <= 0 || bytes <= 0) {
         return;
     }
-    if (captured_.size() / stride > 120LL * captureFormat_.sampleRate()) {
+    if (!continuous_ && captured_.size() / stride > 120LL * captureFormat_.sampleRate()) {
         cancelCapture();
         failure_ = AudioFailure::Timeout;
         emit captureFailed(failure_);
@@ -854,6 +855,14 @@ void AudioDeviceService::readCapture() {
             qsizetype(captureFormat_.bytesPerFrame()) * captureFormat_.sampleRate() * 15) {
         emit speechSegmentReady(normalizedPcm(segmentStartByte_));
         segmentStartByte_ = captured_.size();
+    }
+    if (continuous_ && !speechDetected_) {
+        const qsizetype keep = qsizetype(stride) * captureFormat_.sampleRate();
+        if (captured_.size() > 2 * keep) {
+            const qsizetype drop = (captured_.size() - keep) / stride * stride;
+            captured_.remove(0, drop);
+            segmentStartByte_ = std::max<qsizetype>(0, segmentStartByte_ - drop);
+        }
     }
 }
 QByteArray AudioDeviceService::normalizedPcm(qsizetype fromByte) const {
@@ -1002,7 +1011,7 @@ VoiceSessionService::VoiceSessionService(QObject* parent)
                 QFile::remove(generatedAudioPath_);
                 generatedAudioPath_.clear();
             }
-            setState(VoiceInteractionState::Completed);
+            playNextSentence(generation_);
         }
     });
 }
@@ -1144,8 +1153,10 @@ void VoiceSessionService::stopPushToTalk() {
     finalSegmentsRequested_ = true;
     processNextSegment(generation_);
 }
-bool VoiceSessionService::transcribeCapturedPcm(const QByteArray& pcm, bool speechDetected) {
+bool VoiceSessionService::transcribeCapturedPcm(const QByteArray& pcm, bool speechDetected,
+                                                bool live) {
     cancel();
+    live_ = live;
     if (!stt_ || stt_->info().readiness != AudioRuntimeReadiness::Ready) {
         fail(AudioFailure::RuntimeUnavailable, QStringLiteral("STT runtime is not ready"));
         return false;
@@ -1155,11 +1166,15 @@ bool VoiceSessionService::transcribeCapturedPcm(const QByteArray& pcm, bool spee
         return false;
     }
     if (!speechDetected) {
+        if (live_) {
+            setState(VoiceInteractionState::Listening);
+            return true;
+        }
         fail(AudioFailure::NoSpeechDetected, QStringLiteral("No speech detected"));
         return false;
     }
-    mode_ = VoiceInteractionMode::Dictation;
-    speakAnswer_ = false;
+    mode_ = live_ ? VoiceInteractionMode::VoiceChat : VoiceInteractionMode::Dictation;
+    speakAnswer_ = live_;
     transcript_ = {};
     transcript_.providerId = stt_->info().id;
     transcript_.modelId = stt_->info().modelId;
@@ -1187,6 +1202,11 @@ void VoiceSessionService::processNextSegment(quint64 generation) {
         transcript_.finalText = segmentTexts_.join(QLatin1Char(' ')).trimmed();
         privacy_.processingRawAudio = false;
         emit privacyChanged(privacy_);
+        if (live_ && isNonSpeechTranscript(transcript_.finalText)) {
+            transcript_.finalText.clear();
+            setState(VoiceInteractionState::Listening);
+            return;
+        }
         if (transcript_.finalText.isEmpty()) {
             fail(AudioFailure::TranscriptionFailure, QStringLiteral("Empty transcript"));
             return;
@@ -1309,6 +1329,10 @@ void VoiceSessionService::transcribeAudioFile(const QString& path, const QString
     processFile(*authorized, language);
 }
 void VoiceSessionService::deliverTranscript(quint64 generation) {
+    if (live_ && isNonSpeechTranscript(transcript_.finalText)) {
+        setState(VoiceInteractionState::Listening);
+        return;
+    }
     if (transcript_.finalText.isEmpty()) {
         fail(AudioFailure::TranscriptionFailure, QStringLiteral("Empty transcript"));
         return;
@@ -1406,13 +1430,32 @@ void VoiceSessionService::speak(const QString& text, const QString& voice, quint
              QStringLiteral("TTS runtime is not ready"));
         return;
     }
+    // Sentence by sentence: the first one plays while the next is synthesized, so the
+    // wait before Sentinel starts talking is one sentence, not the whole answer.
+    discardSpeechQueue();
+    sentenceQueue_ = spokenSentences(text);
+    speechVoice_ = voice;
+    if (sentenceQueue_.isEmpty()) {
+        finishSpeaking();
+        return;
+    }
     setState(VoiceInteractionState::Synthesizing);
+    synthesizeNextSentence(generation);
+}
+
+void VoiceSessionService::synthesizeNextSentence(quint64 generation) {
+    if (generation != generation_ || synthesizing_ || sentenceQueue_.isEmpty())
+        return;
+    const QString sentence = sentenceQueue_.takeFirst();
+    synthesizing_ = true;
     const auto runtime = tts_;
-    operationCancellation_ = std::make_shared<std::atomic_bool>(false);
+    if (!operationCancellation_)
+        operationCancellation_ = std::make_shared<std::atomic_bool>(false);
     const auto cancellation = operationCancellation_;
+    const QString voice = speechVoice_;
     auto* watcher = new QFutureWatcher<SpeechAudio>(this);
-    // Until the session accepts playback ownership, the worker and completion callback
-    // share cleanup ownership. Destroying the session cannot strand a late artifact.
+    // Until the session accepts the file, the worker and completion callback share cleanup
+    // ownership. Destroying the session cannot strand a late artifact.
     auto artifact = std::shared_ptr<QString>(new QString, [](QString* path) {
         if (!path->isEmpty()) {
             QFile::remove(*path);
@@ -1420,7 +1463,7 @@ void VoiceSessionService::speak(const QString& text, const QString& voice, quint
         delete path;
     });
     connect(watcher, &QFutureWatcher<SpeechAudio>::finished, this,
-            [this, watcher, generation, artifact] {
+            [this, watcher, generation, artifact, sentence] {
                 const auto audio = watcher->result();
                 watcher->deleteLater();
                 if (generation != generation_) {
@@ -1429,26 +1472,109 @@ void VoiceSessionService::speak(const QString& text, const QString& voice, quint
                     }
                     return;
                 }
+                synthesizing_ = false;
                 if (audio.failure != AudioFailure::None) {
+                    discardSpeechQueue();
                     fail(audio.failure, audio.detail);
                     return;
                 }
-                generatedAudioPath_ = audio.filePath;
                 artifact->clear();
-                if (!playback_.playFile(audio.filePath)) {
-                    QFile::remove(generatedAudioPath_);
-                    generatedAudioPath_.clear();
-                    fail(playback_.lastFailure(), QStringLiteral("Playback failed"));
-                    return;
-                }
-                setState(VoiceInteractionState::Speaking);
+                readyAudio_.enqueue({audio.filePath, sentence});
+                if (state_ != VoiceInteractionState::Speaking)
+                    playNextSentence(generation);
+                synthesizeNextSentence(generation);
             });
-    watcher->setFuture(QtConcurrent::run([runtime, text, voice, cancellation, artifact] {
+    watcher->setFuture(QtConcurrent::run([runtime, sentence, voice, cancellation, artifact] {
         auto audio =
-            runtime->synthesize(SpeechSynthesisRequest{text, voice, {}, 1.0}, cancellation);
+            runtime->synthesize(SpeechSynthesisRequest{sentence, voice, {}, 1.0}, cancellation);
         *artifact = audio.filePath;
         return audio;
     }));
+}
+
+void VoiceSessionService::playNextSentence(quint64 generation) {
+    if (generation != generation_ || playback_.isPlaying())
+        return;
+    if (readyAudio_.isEmpty()) {
+        if (sentenceQueue_.isEmpty() && !synthesizing_)
+            finishSpeaking();
+        else
+            setState(VoiceInteractionState::Synthesizing);
+        return;
+    }
+    const auto [path, sentence] = readyAudio_.dequeue();
+    generatedAudioPath_ = path;
+    spokenText_ = sentence;
+    if (!playback_.playFile(path)) {
+        QFile::remove(generatedAudioPath_);
+        generatedAudioPath_.clear();
+        discardSpeechQueue();
+        fail(playback_.lastFailure(), QStringLiteral("Playback failed"));
+        return;
+    }
+    setState(VoiceInteractionState::Speaking);
+}
+
+void VoiceSessionService::finishSpeaking() {
+    spokenText_.clear();
+    setState(live_ ? VoiceInteractionState::Listening : VoiceInteractionState::Completed);
+}
+
+void VoiceSessionService::discardSpeechQueue() {
+    sentenceQueue_.clear();
+    synthesizing_ = false;
+    while (!readyAudio_.isEmpty())
+        QFile::remove(readyAudio_.dequeue().first);
+    spokenText_.clear();
+}
+
+void VoiceSessionService::endLive() {
+    live_ = false;
+    cancel();
+    setState(VoiceInteractionState::Idle);
+}
+
+QStringList VoiceSessionService::spokenSentences(const QString& text) {
+    QString plain = text;
+    // Code is read, not spoken; links keep their words.
+    plain.remove(QRegularExpression(QStringLiteral("```[\\s\\S]*?```")));
+    plain.replace(QRegularExpression(QStringLiteral("\\[([^\\]]*)\\]\\([^)]*\\)")), QStringLiteral("\\1"));
+    plain.remove(QRegularExpression(QStringLiteral("https?://\\S+")));
+    plain.remove(QRegularExpression(QStringLiteral("[*_`#>|~]")));
+    plain.replace(QRegularExpression(QStringLiteral("^\\s*([-+]|\\d+[.)])\\s+"),
+                                     QRegularExpression::MultilineOption),
+                  QString());
+    // Emoji and pictographs have no sound.
+    plain.remove(QRegularExpression(QStringLiteral("[\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{FE0F}]")));
+    QStringList pieces;
+    // A sentence ends at . ! ? … or a line break; decimals such as 3.5 do not end one.
+    static const QRegularExpression boundary(
+        QStringLiteral("(?<=[.!?\\x{2026}])\\s+|\\n+"));
+    for (auto piece : plain.split(boundary, Qt::SkipEmptyParts)) {
+        piece = piece.simplified();
+        if (piece.isEmpty() || !piece.contains(QRegularExpression(QStringLiteral("\\w"))))
+            continue;
+        // Join very short pieces ("Evet." "Tamam.") to the one before.
+        if (!pieces.isEmpty() && (pieces.last().size() < 24 || piece.size() < 12) &&
+            pieces.last().size() + piece.size() < 240)
+            pieces.last() += QLatin1Char(' ') + piece;
+        else
+            pieces << piece.left(400);
+    }
+    return pieces;
+}
+
+bool VoiceSessionService::isNonSpeechTranscript(const QString& text) {
+    QString rest = text;
+    rest.remove(QRegularExpression(QStringLiteral("\\[[^\\]]*\\]|\\([^)]*\\)|\\*[^*]*\\*")));
+    rest = rest.simplified();
+    if (!rest.contains(QRegularExpression(QStringLiteral("\\w{2,}"))))
+        return true;
+    // Subtitle credits whisper learned from video captions.
+    static const QRegularExpression credits(
+        QStringLiteral("^(altyaz\\x{0131}|subtitles?|amara\\.org|abone ol)"),
+        QRegularExpression::CaseInsensitiveOption);
+    return credits.match(rest).hasMatch();
 }
 // NOLINTEND(clang-analyzer-cplusplus.NewDeleteLeaks)
 void VoiceSessionService::readAloud(const QString& text, const QString& voice) {
@@ -1495,6 +1621,7 @@ void VoiceSessionService::cancel() {
             cancelAgentBridge_();
         }
     }
+    discardSpeechQueue();
     devices_.cancelCapture();
     playback_.stop();
     if (!generatedAudioPath_.isEmpty()) {

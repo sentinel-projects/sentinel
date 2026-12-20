@@ -19,6 +19,9 @@ constexpr qint64 kSpeechGpuReserve = 256 * kMiB;
 // Live conversation needs transcription well under real time: 1.5 s of speech should be
 // text within about half a second. Slower than this, the next lighter model is chosen.
 constexpr double kMaximumLiveRealTimeFactor = 0.5;
+// Short utterances carry whisper.cpp's fixed start-up (loading the model, ~0.5 s), which
+// says nothing about speed: only a wait the user would notice counts as slow.
+constexpr qint64 kNoticeableTranscriptionMs = 1500;
 constexpr double kLowBatteryPercent = 25.0;
 
 // Lighter step by step: each rung is a whisper model on a device.
@@ -131,6 +134,7 @@ SpeechPlan planSpeech(const SpeechPlanInput& input) {
         const double factor = measured.realTimeFactor();
         if (measured.whisperModel == QLatin1String(kLadder[rung].model) &&
             measured.onGpu == kLadder[rung].gpu && factor > kMaximumLiveRealTimeFactor &&
+            measured.processingMs > kNoticeableTranscriptionMs &&
             rung < kLadderSize - 1) {
             ++rung;
             // Skip a GPU rung the machine cannot use.

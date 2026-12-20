@@ -462,7 +462,10 @@
       "detail": "string"
     },
     "voice.state": {
-      "plan": "object"
+      "plan": "object",
+      "live": "boolean",
+      "spoken": "string",
+      "heard": "string"
     }
   },
   "desktop_projection": {
@@ -5689,6 +5692,9 @@
     },
     "voice.state": {
       "language": "string"
+    },
+    "voice.audio": {
+      "live": "boolean"
     }
   }
 }

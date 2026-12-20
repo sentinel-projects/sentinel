@@ -203,6 +203,9 @@ public:
     void setVadEnabled(bool enabled) { vadEnabled_ = enabled; }
     bool vadEnabled() const { return vadEnabled_; }
     void setSilenceLimitMs(int ms) { silenceLimitMs_ = qBound(250, ms, 3000); }
+    // Open-ended listening (live conversation): no two-minute limit, and between
+    // utterances only the last second is kept for the next one's pre-roll.
+    void setContinuous(bool continuous) { continuous_ = continuous; }
 
 signals:
     void inputDevicesChanged();
@@ -232,6 +235,7 @@ private:
     int silenceMs_{0};
     int voicedMs_{0};
     int silenceLimitMs_{800};
+    bool continuous_{false};
     AudioFailure failure_{AudioFailure::None};
 };
 
@@ -281,7 +285,21 @@ public:
     bool startPushToTalk(VoiceInteractionMode mode, bool speakAnswer = false);
     void stopPushToTalk();
     // GUI-owned, permission-checked mono 16 kHz signed 16-bit capture. No file ingress.
-    bool transcribeCapturedPcm(const QByteArray& pcm, bool speechDetected);
+    // `live`: one turn of a spoken conversation. The transcript goes to chat, the answer
+    // is spoken sentence by sentence, and the session returns to Listening instead of
+    // Completed; silence and noise go back to Listening instead of failing.
+    bool transcribeCapturedPcm(const QByteArray& pcm, bool speechDetected, bool live = false);
+    bool live() const { return live_; }
+    // Ends a spoken conversation: stops whatever is in flight and returns to Idle.
+    void endLive();
+    // The sentence being spoken now, for captions.
+    QString spokenText() const { return spokenText_; }
+    // Speakable sentences of a chat answer: markdown, code and links removed; very short
+    // pieces joined so each synthesis is worth its start-up.
+    static QStringList spokenSentences(const QString& text);
+    // Whisper writes "[Müzik]", "(gülüşmeler)" or subtitle credits for noise; these are
+    // not something the user said.
+    static bool isNonSpeechTranscript(const QString& text);
     void transcribeAudioFile(const QString& path, const QString& language = {});
     void readAloud(const QString& text, const QString& voice = {});
     void updateAgentActivity(VoiceInteractionState state);
@@ -311,6 +329,10 @@ private:
     void processNextSegment(quint64 generation);
     void deliverTranscript(quint64 generation);
     void speak(const QString& text, const QString& voice, quint64 generation);
+    void synthesizeNextSentence(quint64 generation);
+    void playNextSentence(quint64 generation);
+    void finishSpeaking();
+    void discardSpeechQueue();
     void fail(AudioFailure failure, const QString& detail);
     AudioDeviceService devices_;
     AudioPlaybackService playback_;
@@ -338,6 +360,13 @@ private:
     bool speakAnswer_{false};
     QString generatedAudioPath_;
     bool bridgeActive_{false};
+    bool live_{false};
+    // Sentences still to synthesize, and synthesized ones waiting to play (path, text).
+    QStringList sentenceQueue_;
+    QQueue<QPair<QString, QString>> readyAudio_;
+    bool synthesizing_{false};
+    QString speechVoice_;
+    QString spokenText_;
     std::shared_ptr<std::atomic_bool> operationCancellation_;
 };
 

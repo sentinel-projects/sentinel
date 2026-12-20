@@ -139,6 +139,10 @@ private slots:
         input.measurement = SpeechMeasurement{QStringLiteral("small"), false, 2000, 400};
         QCOMPARE(planSpeech(input).whisperModel, QStringLiteral("small"));
 
+        // A short clip dominated by start-up (2.6 s of speech in 1.2 s) is not slow.
+        input.measurement = SpeechMeasurement{QStringLiteral("small"), false, 2000, 1200};
+        QCOMPARE(planSpeech(input).whisperModel, QStringLiteral("small"));
+
         // A measurement of another model says nothing about this one.
         input.measurement = SpeechMeasurement{QStringLiteral("tiny"), false, 2000, 1800};
         QCOMPARE(planSpeech(input).whisperModel, QStringLiteral("small"));
@@ -238,6 +242,29 @@ private slots:
         if (QFileInfo::exists(QStringLiteral("/dev/nvidiactl")))
             QVERIFY(launch.arguments.contains(QStringLiteral("/dev/nvidiactl")));
 #endif
+    }
+
+    // A chat answer becomes speakable sentences: no markdown, code, links or emoji, and
+    // very short pieces ride along with their neighbour.
+    void answersAreSpokenSentenceBySentence() {
+        const auto sentences = VoiceSessionService::spokenSentences(QStringLiteral(
+            "**Merhaba!** Bugün hava 3.5 derece, oldukça soğuk. 😊\n\n"
+            "- Kalın giyin.\n- Şemsiye al.\n\n```bash\nls -la\n```\n"
+            "Ayrıntı için [buraya](https://example.com) bakabilirsin. Tamam."));
+        QCOMPARE(sentences.size(), 3);
+        QCOMPARE(sentences.at(0), QStringLiteral("Merhaba! Bugün hava 3.5 derece, oldukça soğuk."));
+        QCOMPARE(sentences.at(1), QStringLiteral("Kalın giyin. Şemsiye al."));
+        QCOMPARE(sentences.at(2), QStringLiteral("Ayrıntı için buraya bakabilirsin. Tamam."));
+        QVERIFY(VoiceSessionService::spokenSentences(QStringLiteral("```\ncode\n```")).isEmpty());
+    }
+
+    // Whisper's captions for noise are not something the user said.
+    void noiseTranscriptsAreNotSpeech() {
+        QVERIFY(VoiceSessionService::isNonSpeechTranscript(QStringLiteral("[Müzik]")));
+        QVERIFY(VoiceSessionService::isNonSpeechTranscript(QStringLiteral("(gülüşmeler) ...")));
+        QVERIFY(VoiceSessionService::isNonSpeechTranscript(QStringLiteral("Altyazı M.K.")));
+        QVERIFY(VoiceSessionService::isNonSpeechTranscript(QString()));
+        QVERIFY(!VoiceSessionService::isNonSpeechTranscript(QStringLiteral("Naber abi ne yapıyorsun?")));
     }
 };
 

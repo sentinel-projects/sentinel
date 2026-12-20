@@ -186,6 +186,10 @@ ContextBudgetResult ChatModeService::contextFor(const QString& conversationId, i
                                             .toJson(QJsonDocument::Compact))),
              ContextBudgetKind::Instruction, 0, true});
     }
+    if (!nextReplyInstruction_.isEmpty()) {
+        items.append({nextReplyInstruction_, ContextBudgetKind::Instruction, 0, true});
+        nextReplyInstruction_.clear();
+    }
     QSet<int> replaced;
     for (const auto& message : session_.messages()) {
         if (message.replacesMessageId > 0 && (message.status == ChatMessageStatus::Completed ||

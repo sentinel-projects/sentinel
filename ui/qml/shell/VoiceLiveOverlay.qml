@@ -14,9 +14,11 @@ Rectangle {
     objectName: "voiceLiveOverlay"
     required property var viewModel
     property bool active: false
-    // idle | listening | thinking | speaking; driven by the voice pipeline.
-    property string phase: viewModel.voiceRecordingActive ? "listening" : "idle"
-    property string caption: ""
+    // idle | listening | thinking | speaking; driven by the daemon's live conversation.
+    readonly property string phase: viewModel.livePhase
+    readonly property string caption: viewModel.liveCaption
+    readonly property bool microphoneOpen: viewModel.liveMicrophoneOpen
+    readonly property string mode: viewModel.liveMode
     signal closeRequested()
     signal microphoneToggled()
 
@@ -26,10 +28,18 @@ Rectangle {
     Keys.onEscapePressed: live.closeRequested()
     onActiveChanged: if (active) Qt.callLater(function() { endButton.forceActiveFocus() })
 
-    readonly property string stateText: phase === "listening" ? qsTr("Listening…")
+    readonly property string stateText: !viewModel.liveConversationActive
+                                        ? (viewModel.liveFailure.length > 0 ? qsTr("Voice is not available")
+                                                                           : qsTr("Starting…"))
+                                      : phase === "listening" ? qsTr("Listening…")
                                       : phase === "thinking" ? qsTr("Thinking…")
                                       : phase === "speaking" ? qsTr("Speaking")
-                                      : qsTr("Tap the microphone and talk")
+                                      : mode === "push-to-talk" ? qsTr("Tap the microphone and talk")
+                                      : qsTr("Microphone paused")
+    // How this conversation listens, as the hardware plan chose it.
+    readonly property string modeHint: mode === "full" ? qsTr("You can talk over Sentinel to interrupt it.")
+                                     : mode === "push-to-talk" ? qsTr("Tap the microphone while you talk.")
+                                     : qsTr("Sentinel stops listening while it speaks. With headphones you could interrupt it.")
 
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
 
@@ -63,6 +73,16 @@ Rectangle {
             Accessible.name: text
         }
         Label {
+            objectName: "voiceLiveModeHint"
+            Layout.fillWidth: true
+            visible: viewModel.liveConversationActive
+            text: live.modeHint
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            color: SentinelTheme.textMuted
+            font.pixelSize: SentinelTheme.fontSmall
+        }
+        Label {
             objectName: "voiceLiveCaption"
             Layout.fillWidth: true
             Layout.minimumHeight: 44
@@ -84,12 +104,12 @@ Rectangle {
                 Layout.preferredHeight: 60
                 hoverEnabled: true
                 focusPolicy: Qt.StrongFocus
-                Accessible.name: live.phase === "listening" ? qsTr("Stop listening") : qsTr("Start listening")
+                Accessible.name: live.microphoneOpen ? qsTr("Pause microphone") : qsTr("Open microphone")
                 ToolTip.visible: hovered || activeFocus
                 ToolTip.text: Accessible.name
                 onClicked: live.microphoneToggled()
                 contentItem: TablerGlyph {
-                    text: live.phase === "listening" ? "player-pause" : "microphone"
+                    text: live.microphoneOpen ? "microphone" : "microphone-off"
                     color: SentinelTheme.textPrimary
                     font.pixelSize: 24
                 }
