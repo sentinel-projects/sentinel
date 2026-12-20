@@ -8272,4 +8272,37 @@ Kimlik bilgileri ve model ikili dosyaları hariç tutulur. Daemon, uygulamadan �
         <translation>Düşünüyorum…</translation>
     </message>
 </context>
+<context>
+    <name>AgentChecklist</name>
+    <message>
+        <location filename="../ui/qml/components/chat/AgentChecklist.qml" line="+1"/>
+        <source>Plan, %1 of %2 done</source>
+        <translation>Plan, %2 adımın %1 tanesi bitti</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Plan · %1/%2</source>
+        <translation>Plan · %1/%2</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Done: %1</source>
+        <translation>Bitti: %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Working on: %1</source>
+        <translation>Yapılıyor: %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Skipped: %1</source>
+        <translation>Atlandı: %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>To do: %1</source>
+        <translation>Yapılacak: %1</translation>
+    </message>
+</context>
 </TS>

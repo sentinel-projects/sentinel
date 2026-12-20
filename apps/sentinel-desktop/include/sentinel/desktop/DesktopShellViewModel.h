@@ -114,6 +114,9 @@ class DesktopShellViewModel final : public QObject {
     Q_PROPERTY(int agentActivityCount READ agentActivityCount NOTIFY agentActivityChanged)
     Q_PROPERTY(QString latestAgentActivitySummary READ latestAgentActivitySummary NOTIFY
                    agentActivityChanged)
+    // The running agent's plan: [{content, status}], status pending/in_progress/completed/
+    // cancelled. Empty when the run made no checklist.
+    Q_PROPERTY(QVariantList agentChecklist READ agentChecklist NOTIFY agentActivityChanged)
     Q_PROPERTY(QString currentRoutingMode READ currentRoutingMode WRITE setRoutingModeByName NOTIFY
                    modelRoutingChanged)
     Q_PROPERTY(QStringList availableRoutingModes READ availableRoutingModes NOTIFY
@@ -1707,6 +1710,7 @@ public:
     QString conversationRuntimeLastLatencySummary() const;
     int agentActivityCount() const;
     QString latestAgentActivitySummary() const;
+    QVariantList agentChecklist() const;
     QString currentRoutingMode() const;
     Q_INVOKABLE void setRoutingModeByName(const QString& routingModeName);
     QStringList availableRoutingModes() const;
@@ -2668,6 +2672,10 @@ public:
     QStringList controlledTaskSafetyGuarantees() const;
 
     Q_INVOKABLE bool sendMessage(const QString& message);
+    // The single composer of the new shell: `agent` true always runs the agent with every
+    // tool (project work); false sends a chat message, which the daemon runs as a
+    // look-up-only agent turn when the model can call tools.
+    Q_INVOKABLE bool sendComposerMessage(const QString& message, bool agent);
     Q_INVOKABLE bool regenerateChatResponse(int userMessageId);
     Q_INVOKABLE bool regenerateLatestChatResponse();
     Q_INVOKABLE bool retryChatResponse(int assistantMessageId);

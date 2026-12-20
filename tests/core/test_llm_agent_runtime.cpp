@@ -1323,6 +1323,50 @@ private slots:
         QVERIFY(provider->prompts.last().size() < 200);
     }
 
+    void modelLedProjectWorkStartsAndClosesWithAPlan() {
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->structuredConversation = true;
+        ChatProviderReply plan;
+        plan.success = true;
+        plan.toolCalls = {{QStringLiteral("call-1"), QStringLiteral("todo-write"),
+                           QJsonObject{{QStringLiteral("todos"),
+                                        QJsonArray{QJsonObject{{QStringLiteral("content"), QStringLiteral("Fix")},
+                                                   {QStringLiteral("status"), QStringLiteral("in_progress")}}}}},
+                           {}}};
+        ChatProviderReply early{true, QStringLiteral("Fixed."), {}};
+        ChatProviderReply close;
+        close.success = true;
+        close.toolCalls = {{QStringLiteral("call-2"), QStringLiteral("todo-write"),
+                            QJsonObject{{QStringLiteral("todos"),
+                                         QJsonArray{QJsonObject{{QStringLiteral("content"), QStringLiteral("Fix")},
+                                                    {QStringLiteral("status"), QStringLiteral("completed")}}}}},
+                            {}}};
+        ChatProviderReply done{true, QStringLiteral("Fixed it."), {}};
+        provider->scriptedRequests = {plan, early, close, done};
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.capabilities.contextWindow = 32768;
+        binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+        runtime.bindModel(binding, provider);
+        const QString goal = QStringLiteral("Fix calc.py");
+
+        QCOMPARE(runtime.nextStep(goal, {}).kind, AgentStepDecision::Kind::ToolCall);
+        // Work that may change files asks for the plan first.
+        QVERIFY(provider->requestOptions.first().continuationNote.contains(QStringLiteral("todo-write")));
+        auto record = sampleRecord();
+        record.toolId = QStringLiteral("todo-write");
+        record.succeeded = true;
+        // An answer while the plan is open is held once for the closing list.
+        QCOMPARE(runtime.nextStep(goal, {record}).kind, AgentStepDecision::Kind::ToolCall);
+        QVERIFY(provider->requestOptions.at(2).continuationNote.contains(QStringLiteral("open steps")));
+        auto closing = record;
+        closing.index = 2;
+        const auto answer = runtime.nextStep(goal, {record, closing});
+        QCOMPARE(answer.kind, AgentStepDecision::Kind::FinalAnswer);
+        QCOMPARE(answer.answer, done.message);
+        QCOMPARE(provider->requestOptions.size(), 4);
+    }
+
     void modelLedRejectedCallGetsOneCorrection() {
         auto provider = std::make_shared<FakeChatProvider>();
         provider->structuredConversation = true;

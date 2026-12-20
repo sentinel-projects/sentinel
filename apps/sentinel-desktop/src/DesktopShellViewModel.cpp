@@ -896,6 +896,10 @@ QString DesktopShellViewModel::latestAgentActivitySummary() const {
     return controller_.latestAgentActivitySummary();
 }
 
+QVariantList DesktopShellViewModel::agentChecklist() const {
+    return controller_.agentChecklist();
+}
+
 QString DesktopShellViewModel::currentRoutingMode() const {
     return controller_.currentRoutingMode();
 }
@@ -6254,6 +6258,10 @@ bool DesktopShellViewModel::exportControlledAgentTask(const QString& taskId,
 }
 
 bool DesktopShellViewModel::sendMessage(const QString& message) {
+    return sendComposerMessage(message, currentModeName() == "Agent");
+}
+
+bool DesktopShellViewModel::sendComposerMessage(const QString& message, bool agent) {
     QStringList paths;
     for (const auto& attachment : attachments_) {
         const auto path = attachmentPaths_.value(attachment.id);
@@ -6264,12 +6272,12 @@ bool DesktopShellViewModel::sendMessage(const QString& message) {
     if (auto* remote = controller_.remote()) {
         QVariantList values;
         for (const auto& path : paths) values.append(path);
-        accepted = paths.isEmpty() ? (currentModeName() == "Agent" ? runAgentRequest(message) : controller_.sendMessage(message))
-            : remote->dispatch(currentModeName() == "Agent" ? "runAgentRequestWithAttachments" : "sendMessageWithAttachments", {message, QVariant(values)}).toBool();
+        accepted = paths.isEmpty() ? (agent ? runAgentRequest(message) : controller_.sendMessage(message))
+            : remote->dispatch(agent ? "runAgentRequestWithAttachments" : "sendMessageWithAttachments", {message, QVariant(values)}).toBool();
     } else {
         const auto loaded = core::loadChatAttachments(paths);
         if (!loaded.ok()) { attachmentError_ = loaded.error; emit attachmentChanged(); return false; }
-        accepted = currentModeName() == "Agent" ? controller_.local()->runAgentRequestWithAttachments(message, loaded.attachments)
+        accepted = agent ? controller_.local()->runAgentRequestWithAttachments(message, loaded.attachments)
             : controller_.local()->sendMessageWithAttachments(message, loaded.attachments);
     }
     if (accepted && controller_.isRemote() && !paths.isEmpty()) attachmentSendPending_ = true;

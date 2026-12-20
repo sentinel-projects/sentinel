@@ -1872,7 +1872,16 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
     m_runId = uuid();
     if (m_titleCancellation)
         m_titleCancellation->store(true);
-    m_kind = name == "agent.start" ? "agent" : "chat";
+    // One composer: a chat message to a model that can call tools runs as an agent turn
+    // limited to tools that only look things up, so the model decides whether to use them.
+    // Models without native tool calls keep the plain chat path.
+    const bool unifiedAgent = name == "chat.send" &&
+                              resolution.binding.capabilities.nativeToolCalling ==
+                                  core::CapabilitySupport::Supported &&
+                              resolution.provider->supportsStructuredConversation();
+    m_kind = name == "agent.start" || unifiedAgent ? "agent" : "chat";
+    if (unifiedAgent)
+        m_controller->setNextAgentRunToolScope(core::ApplicationController::lookupToolIds());
     if (m_kind == "agent") {
         captureChangeBaseline(sid);
     }
@@ -2178,6 +2187,8 @@ void DaemonIpcServer::onAgentEvent(const core::AgentEvent& e) {
             data.insert("timestamp", e.timestamp.toString(Qt::ISODateWithMs));
             if (!tool->commandPreview.isEmpty())
                 data.insert("command", tool->commandPreview);
+            if (!tool->checklist.isEmpty())
+                data.insert("checklist", tool->checklist);
             if (e.type == AgentEventType::ToolExecutionStarted) {
                 m_toolStarts.insert(e.toolCallId, e.timestamp);
             }

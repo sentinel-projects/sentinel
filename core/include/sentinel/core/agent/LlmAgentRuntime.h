@@ -136,6 +136,12 @@ private:
     mutable qsizetype nativeHistoryCursor_ = 0;
     mutable QList<ChatRequestOptions::ToolRound> toolRounds_;
     mutable QString pendingAssistantText_;
+    // Tool rounds since the model last wrote its checklist (-1: no checklist this run).
+    mutable int roundsSinceChecklist_ = -1;
+    // Whether the latest checklist has unfinished steps, and whether the model was already
+    // asked to close it before answering.
+    mutable bool checklistOpen_ = false;
+    mutable bool checklistClosingAsked_ = false;
     QList<ChatMessage> conversation_;
     QString workspaceRoot_;
     QString responseProfile_;

@@ -28,6 +28,12 @@
 #include <QTimer>
 #include <QUuid>
 
+#include <QJsonArray>
+
+#include <QJsonDocument>
+
+#include <QJsonObject>
+
 namespace sentinel::core {
 
 namespace {
@@ -39,6 +45,30 @@ QString commandPreviewFor(const PlannedToolInvocation& invocation) {
     for (const auto& argument : invocation.arguments)
         if (argument.id == QLatin1String("command"))
             return argument.value.left(500);
+    return {};
+}
+
+// The items of a todo-write invocation, bounded for display.
+QJsonArray checklistFor(const PlannedToolInvocation& invocation) {
+    if (invocation.toolId != QLatin1String("todo-write"))
+        return {};
+    for (const auto& argument : invocation.arguments) {
+        if (argument.id != QLatin1String("todos"))
+            continue;
+        QJsonArray items;
+        for (const auto& value : QJsonDocument::fromJson(argument.value.toUtf8()).array()) {
+            const auto item = value.toObject();
+            const auto content = item.value(QStringLiteral("content")).toString().trimmed();
+            if (content.isEmpty())
+                continue;
+            items.append(QJsonObject{{QStringLiteral("content"), content.left(200)},
+                                     {QStringLiteral("status"),
+                                      item.value(QStringLiteral("status")).toString()}});
+            if (items.size() == 50)
+                break;
+        }
+        return items;
+    }
     return {};
 }
 
@@ -1289,6 +1319,7 @@ void AgentRuntime::configureLoop(AgentLoop& loop, const QString& sessionId,
                                invocation.toolName};
         payload.batchId = plan.batchId;
         payload.commandPreview = commandPreviewFor(invocation);
+        payload.checklist = checklistFor(invocation);
         const auto registration = toolRegistry_.findRegistration(invocation.toolId);
         const auto* descriptor = invocation.descriptorSnapshot
                                      ? invocation.descriptorSnapshot.get()

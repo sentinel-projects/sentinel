@@ -58,6 +58,10 @@ ShellPanel {
     // The chat screen always lists past conversations; the model is chosen in the top bar.
     property bool keepConversationSidebar: false
     property bool showModelSelectors: true
+    // The new shell has one composer and no Chat/Agent switch: the chat screen sends chat
+    // (the model may still look things up), the project screen always runs the agent.
+    property bool showModeSwitch: true
+    property bool forceAgent: false
     property string conversationFilter: ""
     property string sidebarView: "recent"
     property string deleteRequestError: ""
@@ -197,7 +201,8 @@ ShellPanel {
             accepted = homeChat.viewModel.editAndResendChatMessage(
                 homeChat.editTargetMessageId, promptInput.text) !== ""
         } else {
-            accepted = homeChat.viewModel.sendMessage(promptInput.text)
+            accepted = homeChat.showModeSwitch ? homeChat.viewModel.sendMessage(promptInput.text)
+                                               : homeChat.viewModel.sendComposerMessage(promptInput.text, homeChat.forceAgent)
         }
         if (accepted) {
             promptInput.clear()
@@ -1405,6 +1410,15 @@ if (homeChat.compact)
             }
         }
 
+        // The agent's plan, ticked off as it works.
+        AgentChecklist {
+            Layout.fillWidth: true
+            Layout.maximumWidth: 800
+            Layout.alignment: Qt.AlignHCenter
+            items: homeChat.inChatMode ? homeChat.viewModel.agentChecklist : []
+            accent: homeChat.modeAccent
+        }
+
         // What Sentinel is doing right now; it lives outside the greeting block above, which
         // is hidden as soon as a conversation has messages.
         RuntimeStateStrip {
@@ -1501,7 +1515,9 @@ if (homeChat.compact)
                         }
                     }
                     Repeater {
-                        model: [{mode: "Chat", icon: "message-circle", label: qsTr("Chat")}, {mode: "Agent", icon: "robot", label: qsTr("Agent")}]
+                        model: homeChat.showModeSwitch
+                               ? [{mode: "Chat", icon: "message-circle", label: qsTr("Chat")}, {mode: "Agent", icon: "robot", label: qsTr("Agent")}]
+                               : []
                         delegate: Button {
                             id: modeButton
                             objectName: "chatMode" + modelData.mode

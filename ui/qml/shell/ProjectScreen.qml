@@ -446,6 +446,8 @@ Item {
                     viewModel: project.viewModel
                     conversationSidebarOpen: false
                     showModelSelectors: false
+                    showModeSwitch: false
+                    forceAgent: true
                 }
             }
         }

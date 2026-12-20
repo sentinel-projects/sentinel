@@ -1194,6 +1194,17 @@ public:
     QString conversationRuntimeLastLatencySummary() const;
     int agentActivityCount() const;
     QString latestAgentActivitySummary() const;
+    // The checklist of the running agent, as the daemon projects it to the desktop.
+    QVariantList agentChecklist() const {
+        return {};
+    }
+    // Tools for an agent turn started from plain chat: reading, searching, the web, time,
+    // memory and the plan. No writes, deletions or commands.
+    static QStringList lookupToolIds();
+    // Restricts the next agent run to these tools (empty: no restriction). Used once.
+    void setNextAgentRunToolScope(QStringList toolIds) {
+        nextAgentRunToolScope_ = std::move(toolIds);
+    }
     QString currentRoutingMode() const;
     void setRoutingModeByName(const QString& routingModeName);
     QString modelRoutingStatus() const;
@@ -2030,6 +2041,7 @@ signals:
     void promptContextInjectionChanged();
 
 private:
+    QStringList nextAgentRunToolScope_;
     bool startAgentLoopRun(const QString& goal, const QList<ChatAttachment>& attachments = {});
     void resumeAgentLoopWithApproval(bool approved, bool alwaysAllow = false);
     AgentLoopState currentAgentSessionState() const;

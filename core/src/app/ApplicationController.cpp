@@ -1259,6 +1259,15 @@ int ApplicationController::agentActivityCount() const {
     return agentActivityLog_.count();
 }
 
+QStringList ApplicationController::lookupToolIds() {
+    return {QStringLiteral("read-file"),     QStringLiteral("list-directory"),
+            QStringLiteral("stat-path"),     QStringLiteral("glob"),
+            QStringLiteral("grep"),          QStringLiteral("web-search"),
+            QStringLiteral("web-fetch"),     QStringLiteral("current-time"),
+            QStringLiteral("system-info"),   QStringLiteral("memory-search"),
+            QStringLiteral("todo-write"),    QStringLiteral("todo-read")};
+}
+
 QString ApplicationController::latestAgentActivitySummary() const {
     return agentActivityLog_.latestSummary();
 }
@@ -9392,6 +9401,10 @@ bool ApplicationController::startAgentLoopRun(const QString& goal, const QList<C
     for (const auto& attachment : attachments)
         if (!attachment.imageBytes.isEmpty()) options.inputImages.append({attachment.mimeType, attachment.imageBytes});
     options.autonomousMode = agentAutonomousMode_;
+    if (!nextAgentRunToolScope_.isEmpty()) {
+        options.availableToolIds = std::exchange(nextAgentRunToolScope_, {});
+        options.restrictAvailableTools = true;
+    }
     // The agent sees this conversation's earlier turns, not other conversations'. The goal
     // was appended just before the run starts and reaches the planner separately.
     {

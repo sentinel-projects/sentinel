@@ -300,8 +300,10 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
     P606_CHECK(persisted.loadMessages(firstSession).last().content == "p606_delta completed");
     record("chat-cancel",
            {{"state", "cancelled"}, {"other_session_unchanged", true}, {"visible_notice", true}});
-    P606_CHECK(activate("chatModeAgent"));
-    P606_CHECK(vm.currentModeName() == "Agent");
+    // The shell has no Chat/Agent switch; the project composer always runs the agent. This
+    // scripted provider has no native tools, so drive the same composer in its agent role.
+    P606_CHECK(item("dashboardChatSurface"));
+    item("dashboardChatSurface")->setProperty("forceAgent", true);
     script->decisions = 0;
     P606_CHECK(type("update allowed.txt and read back its content"));
     P606_CHECK(submit());

@@ -167,6 +167,9 @@ void LlmAgentRuntime::bindModel(ModelBinding binding, std::shared_ptr<IChatProvi
     nativeResults_.clear();
     toolRounds_.clear();
     pendingAssistantText_.clear();
+    roundsSinceChecklist_ = -1;
+    checklistOpen_ = false;
+    checklistClosingAsked_ = false;
     boundProvider_ = std::move(provider);
     providerFactory_ = std::move(providerFactory);
     providerSerialization_ = std::make_shared<std::mutex>();
@@ -196,6 +199,9 @@ const char* const kModelLedSystemPrompt =
     "- If a tool is denied or fails, do not pretend it worked: try another way or explain what "
     "blocked you.\n"
     "- For questions that need no tools, just answer.\n"
+    "- For a task with three or more steps, first call todo-write with the plan as a short "
+    "checklist, then keep it current: one item in_progress at a time, completed once done. "
+    "The user watches this list while you work. Skip it for small tasks.\n"
     "- When the task is done, stop calling tools and reply to the user in plain text, in the "
     "user's language: what you did, where, and the result. Keep it short.";
 
@@ -233,6 +239,27 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
         request += QStringLiteral("\n\n(Working folder: %1)").arg(workspaceRoot_);
     options.toolRounds = toolRounds_;
     options.continuationNote = feedback;
+    // Project work starts with a plan the user can watch: when the run may change files,
+    // the first request asks for the checklist before any other tool.
+    const bool mayChangeFiles =
+        std::any_of(options.tools.cbegin(), options.tools.cend(), [](const auto& tool) {
+            return tool.id == QLatin1String("write-file") || tool.id == QLatin1String("edit-file");
+        }) &&
+        std::any_of(options.tools.cbegin(), options.tools.cend(),
+                    [](const auto& tool) { return tool.id == QLatin1String("todo-write"); });
+    if (options.continuationNote.isEmpty() && mayChangeFiles && toolRounds_.isEmpty() &&
+        roundsSinceChecklist_ < 0 && history.isEmpty())
+        options.continuationNote = QStringLiteral(
+            "Before doing anything else, call todo-write with your plan for this task: one "
+            "short line per step in the user's language, the first step in_progress. If the "
+            "message needs no work (a greeting or a question), just answer instead.");
+    // Small models write a plan and then forget it. After work that did not touch the plan,
+    // remind them once per round so the list the user watches stays true.
+    if (options.continuationNote.isEmpty() && roundsSinceChecklist_ > 0)
+        options.continuationNote = QStringLiteral(
+            "If that finished a step of your checklist, call todo-write with the updated list "
+            "(the step completed, the next one in_progress) before you continue. When "
+            "everything is done, mark all steps completed, then answer.");
 
     // Fit the request into the model's window: the oldest tool output shrinks first, then
     // the oldest conversation turns go. The task, the instructions and the latest tool
@@ -345,6 +372,15 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
                 repairReason = QStringLiteral("Your reply was empty. Call a tool or answer the "
                                               "user in plain text.");
                 options.continuationNote = repairReason;
+                continue;
+            }
+            // A plan with open steps is closed before the answer, once, so the list the
+            // user watched does not end half-ticked.
+            if (checklistOpen_ && !checklistClosingAsked_) {
+                checklistClosingAsked_ = true;
+                options.continuationNote = QStringLiteral(
+                    "Your checklist still has open steps. Call todo-write with the final list "
+                    "(finished steps completed, skipped ones cancelled), then answer.");
                 continue;
             }
             // A reply without tool calls is the answer. It is grounded in this run's
@@ -560,6 +596,27 @@ AgentStepDecision LlmAgentRuntime::nextStep(const QString& goal,
             }
             awaitingNativeResults_ = 0;
             if (modelLed()) {
+                const bool wroteChecklist =
+                    std::any_of(nativeCalls_.cbegin(), nativeCalls_.cend(), [](const auto& call) {
+                        return call.toolId == QLatin1String("todo-write");
+                    });
+                for (const auto& call : nativeCalls_) {
+                    if (call.toolId != QLatin1String("todo-write"))
+                        continue;
+                    const auto todos = call.arguments.value(QStringLiteral("todos"));
+                    const auto items = todos.isArray()
+                                           ? todos.toArray()
+                                           : QJsonDocument::fromJson(todos.toString().toUtf8()).array();
+                    checklistOpen_ = std::any_of(items.cbegin(), items.cend(), [](const auto& item) {
+                        const auto status = item.toObject().value(QStringLiteral("status")).toString();
+                        return status == QLatin1String("pending") ||
+                               status == QLatin1String("in_progress");
+                    });
+                }
+                if (wroteChecklist)
+                    roundsSinceChecklist_ = 0;
+                else if (roundsSinceChecklist_ >= 0)
+                    ++roundsSinceChecklist_;
                 toolRounds_.append({std::exchange(pendingAssistantText_, QString{}), nativeCalls_,
                                     nativeResults_});
                 nativeCalls_.clear();

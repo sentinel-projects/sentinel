@@ -519,6 +519,7 @@ QVariant DesktopRuntimeClient::dispatch(const QString& name, const QVariantList&
         m_approval = {};
         m_values.remove("latestToolExecutionSummary");
         m_values.remove("latestAgentActivitySummary");
+        m_values.remove("agentChecklist");
         m_activeAssistantId = 0;
         m_kind = name.startsWith("runAgentRequest") ? "agent" : "chat";
         send(m_kind == "agent" ? DaemonClient::Command::agent_start
@@ -982,6 +983,8 @@ void DesktopRuntimeClient::onEvent(const QString& name, const QJsonObject& paylo
         m_approval = payload;
         m_state = "approval";
     } else if (name == "tool.requested" || name == "tool.result") {
+        if (payload.contains("checklist"))
+            m_values["agentChecklist"] = payload.value("checklist").toArray().toVariantList();
         m_values["latestToolExecutionSummary"] =
             payload.value("tool").toString() + ": " + payload.value("detail").toString();
         m_values["latestAgentActivitySummary"] = m_values["latestToolExecutionSummary"];

@@ -286,6 +286,7 @@ set(SENTINEL_DESKTOP_QML_FILES
     ${CMAKE_SOURCE_DIR}/ui/qml/components/base/TablerGlyph.qml
     ${CMAKE_SOURCE_DIR}/ui/qml/components/chat/HomeChatSurface.qml
     ${CMAKE_SOURCE_DIR}/ui/qml/components/chat/RuntimeStateStrip.qml
+    ${CMAKE_SOURCE_DIR}/ui/qml/components/chat/AgentChecklist.qml
     ${CMAKE_SOURCE_DIR}/ui/qml/components/chat/ActiveAgentsPanel.qml
     ${CMAKE_SOURCE_DIR}/ui/qml/components/chat/CognitionStreamPanel.qml
     ${CMAKE_SOURCE_DIR}/ui/qml/components/dialogs/ModelDetailPopup.qml

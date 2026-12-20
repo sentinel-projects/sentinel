@@ -10,10 +10,12 @@ Item {
     function restoreDraft(text) { homeChatSurface.restoreDraft(text) }
     HomeChatSurface {
         id: homeChatSurface
+        objectName: "dashboardChatSurface"
         anchors.fill: parent
         viewModel: dashboardPage.viewModel
         keepConversationSidebar: true
         showModelSelectors: false
+        showModeSwitch: false
         onVoiceSettingsRequested: dashboardPage.voiceSettingsRequested()
     }
 }

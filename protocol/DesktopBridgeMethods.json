@@ -129,6 +129,11 @@
     "arguments": [],
     "const": true
   },
+  "agentChecklist": {
+    "return": "QVariantList",
+    "arguments": [],
+    "const": true
+  },
   "agentLoopActive": {
     "return": "bool",
     "arguments": [],

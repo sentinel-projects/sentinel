@@ -8,6 +8,7 @@
 #include "sentinel/core/runtime/ProcessExecutor.h"
 
 #include <QDateTime>
+#include <QJsonArray>
 #include <QString>
 #include <variant>
 
@@ -74,6 +75,9 @@ struct AgentToolEvent {
     // The command a run-command call will execute, bounded, so the person approving it
     // sees exactly what runs (empty for every other tool).
     QString commandPreview;
+    // The checklist a todo-write call records, so the user can follow the plan live
+    // (empty for every other tool).
+    QJsonArray checklist;
 };
 
 struct AgentStepEvent {
