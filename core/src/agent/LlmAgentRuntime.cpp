@@ -16,7 +16,9 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QLoggingCategory>
+#include <QRegularExpression>
 #include <QSet>
 
 #include <algorithm>
@@ -226,6 +228,12 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
     options.completeToolResults = true;
     options.reasoning = ReasoningControl::Low;
     options.systemPrompt = QString::fromUtf8(kModelLedSystemPrompt);
+    // Small models drift into English; name the user's language outright. The system
+    // locale is often English on Turkish desktops, so the message itself decides.
+    static const QRegularExpression turkishLetters(QStringLiteral("[ğĞşŞıİçÇöÖüÜ]"));
+    if (goal.contains(turkishLetters))
+        options.systemPrompt += QStringLiteral(
+            "\n- The user writes Turkish. Write your answers and checklist items in Turkish.");
     if (!responseProfile_.trimmed().isEmpty())
         options.systemPrompt += QStringLiteral("\n\nUser preferences:\n") + responseProfile_;
     for (const auto& message : conversation_) {
