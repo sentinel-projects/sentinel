@@ -556,19 +556,27 @@ DesktopShellViewModel::DesktopShellViewModel(DesktopControllerBridge::Source sou
     });
     connect(&settings_, &core::AppSettings::localInferenceTimeoutMsChanged, this, [this]() {
         controller_.setLocalInferenceTimeoutMs(settings_.localInferenceTimeoutMs());
-        emit localInferenceChanged();
+        // A daemon projection has no sampling fields and never signals their change.
+        if (controller_.remote())
+            emit localInferenceChanged();
     });
     connect(&settings_, &core::AppSettings::localInferenceTemperatureChanged, this, [this]() {
         controller_.setLocalInferenceTemperature(settings_.localInferenceTemperature());
-        emit localInferenceChanged();
+        // A daemon projection has no sampling fields and never signals their change.
+        if (controller_.remote())
+            emit localInferenceChanged();
     });
     connect(&settings_, &core::AppSettings::localInferenceTopPChanged, this, [this]() {
         controller_.setLocalInferenceTopP(settings_.localInferenceTopP());
-        emit localInferenceChanged();
+        // A daemon projection has no sampling fields and never signals their change.
+        if (controller_.remote())
+            emit localInferenceChanged();
     });
     connect(&settings_, &core::AppSettings::localInferenceMaxTokensChanged, this, [this]() {
         controller_.setLocalInferenceMaxTokens(settings_.localInferenceMaxTokens());
-        emit localInferenceChanged();
+        // A daemon projection has no sampling fields and never signals their change.
+        if (controller_.remote())
+            emit localInferenceChanged();
     });
     connect(&settings_, &core::AppSettings::promptContextInjectionEnabledChanged, this, [this]() {
         controller_.setPromptContextInjectionEnabled(settings_.promptContextInjectionEnabled());
