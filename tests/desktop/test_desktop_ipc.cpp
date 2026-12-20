@@ -1483,6 +1483,44 @@ private slots:
         QTRY_COMPARE(inspector.selectedRun().value("answer").toString(), QString("Confirmed answer"));
         QVERIFY(inspector.errorMessage().isEmpty());
     }
+    void importedGgufDoesNotTakeTheSelectedModelName() {
+        // Importing a file from disk must not label it with whatever model happens to be
+        // selected; that alias would then start this file instead of the selected model.
+        QTemporaryDir directory{shortSocketDirTemplate("profile")};
+        sentinel::test::DeterministicModelServiceFixture models;
+        sentinel::core::ApplicationControllerBuilder builder;
+        auto controller = builder.withModelService(models.takeModelService())
+                              .withMemoryStore(std::make_unique<sentinel::core::InMemoryStore>())
+                              .build();
+        controller->setSelectedRuntimeProvider("llama-cpp-server");
+        controller->setSelectedLocalModel("external-served-model");
+        const auto path = directory.filePath("imported.gguf");
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        QByteArray header(24, '\0');
+        header.replace(0, 4, "GGUF");
+        header[4] = 3;
+        header[8] = 1;
+        QCOMPARE(file.write(header), qint64(24));
+        file.close();
+        const auto id = sentinel::core::ModelLibraryService::entryId(
+            "llama-cpp-server", "llama-cpp-server", "local-file",
+            QFileInfo(path).canonicalFilePath());
+        const auto cleanup =
+            qScopeGuard([&] { controller->modelLibrary()->removeLocalGgufRegistration(id); });
+        sentinel::daemon::DaemonModelHelpers helper(controller.get());
+        QVERIFY(helper.action("ggufLibraryFetcher", "import", QUrl::fromLocalFile(path).toString(),
+                              {}));
+        sentinel::core::ModelLibraryEntry imported;
+        QTRY_VERIFY(([&] {
+            for (const auto& entry : controller->modelLibrary()->entries())
+                if (entry.id == id)
+                    imported = entry;
+            return !imported.id.isEmpty();
+        })());
+        QVERIFY(imported.nativeModelId != QString("external-served-model"));
+        QCOMPARE(controller->selectedLocalModel(), QString("external-served-model"));
+    }
     void modelRowsUseAuthoritativeInstallation_data() {
         QTest::addColumn<bool>("missing");
         QTest::newRow("installed-runtime-unverified") << false;

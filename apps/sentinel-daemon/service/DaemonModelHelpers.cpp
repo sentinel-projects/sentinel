@@ -333,11 +333,10 @@ bool DaemonModelHelpers::action(const QString& component, const QString& action,
         } else if (action == "fetchDetails")
             operations->huggingFaceSource()->fetchRepository(value);
         else if (action == "import")
+            // The file keeps its own name as its model id; borrowing the selected model's
+            // name would make that selection start this file instead.
             activeOperation_ = operations->importGguf(
-                QUrl(value).isLocalFile() ? QUrl(value).toLocalFile() : value,
-                controller_->selectedRuntimeProvider() == "llama-cpp-server"
-                    ? controller_->selectedLocalModel()
-                    : QString{});
+                QUrl(value).isLocalFile() ? QUrl(value).toLocalFile() : value);
         else if (action == "cancel")
             return operations->cancel(activeOperation_);
         else if (action == "download" || action == "downloadFile" || action == "select") {
