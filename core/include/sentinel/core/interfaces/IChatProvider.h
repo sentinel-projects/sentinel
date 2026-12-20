@@ -183,6 +183,18 @@ struct ChatRequestOptions {
         QString content;
     };
     QList<ToolResult> toolResults;
+    // Earlier completed tool exchanges of the same run, oldest first. They are sent before
+    // priorToolCalls/toolResults, so the model sees everything it already did. Only the
+    // OpenAI-compatible request path supports them.
+    struct ToolRound {
+        QString assistantText;
+        QList<ChatProviderReply::ToolCall> calls;
+        QList<ToolResult> results;
+    };
+    QList<ToolRound> toolRounds;
+    // Text from the caller after the latest tool results (for example a correction), sent as
+    // a final user message. OpenAI-compatible request path only.
+    QString continuationNote;
     // Budgeted production continuations preserve complete result units. Legacy/direct
     // callers retain the existing protocol preview limit unless they explicitly opt in.
     bool completeToolResults = false;

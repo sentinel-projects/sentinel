@@ -48,6 +48,7 @@ class OpenAiCompatibleProtocolTest final : public QObject {
 private slots:
     void nativeValueNormalization();
     void nativeContinuationValidation();
+    void nativeConversationCarriesEveryToolRound();
     void nativeResponseMetadata();
     void objectOnlyDecoding_data();
     void objectOnlyDecoding();
@@ -133,6 +134,42 @@ void OpenAiCompatibleProtocolTest::nativeContinuationValidation() {
     request = buildOpenAiCompatibleNativeRequest("model", "prompt", options);
     QVERIFY(request.error.isEmpty()); // Preserve legacy orphan-result behavior.
     QCOMPARE(request.body.value("messages").toArray().size(), 1);
+}
+
+void OpenAiCompatibleProtocolTest::nativeConversationCarriesEveryToolRound() {
+    using namespace sentinel::core;
+    using namespace sentinel::core::provider;
+    ChatRequestOptions options;
+    options.systemPrompt = "rules";
+    options.history = {{ChatTurn::Role::User, "earlier question"},
+                       {ChatTurn::Role::Assistant, "earlier answer"}};
+    ChatRequestOptions::ToolRound round;
+    round.assistantText = "looking";
+    round.calls = {{"c1", "read-file", QJsonObject{{"path", "a"}}, {}}};
+    round.results = {{"c1", "first result"}};
+    options.toolRounds = {round};
+    options.priorToolCalls = {{"c2", "read-file", QJsonObject{{"path", "b"}}, {}}};
+    options.toolResults = {{"c2", "second result"}};
+    options.continuationNote = "that call was rejected";
+    const auto request = buildOpenAiCompatibleNativeRequest("model", "task", options);
+    QVERIFY(request.error.isEmpty());
+    const auto messages = request.body.value("messages").toArray();
+    QStringList roles;
+    for (const auto& message : messages)
+        roles.append(message.toObject().value("role").toString());
+    QCOMPARE(roles, QStringList({"system", "user", "assistant", "user", "assistant", "tool",
+                                 "assistant", "tool", "user"}));
+    QCOMPARE(messages.at(0).toObject().value("content").toString(), QString("rules"));
+    QCOMPARE(messages.at(3).toObject().value("content").toString(), QString("task"));
+    QCOMPARE(messages.at(4).toObject().value("content").toString(), QString("looking"));
+    QCOMPARE(messages.at(5).toObject().value("tool_call_id").toString(), QString("c1"));
+    QCOMPARE(messages.at(7).toObject().value("content").toString(), QString("second result"));
+    QCOMPARE(messages.at(8).toObject().value("content").toString(),
+             QString("that call was rejected"));
+
+    options.toolRounds[0].results.clear();
+    QCOMPARE(buildOpenAiCompatibleNativeRequest("model", "task", options).error,
+             QString("Native tool results are incomplete."));
 }
 
 void OpenAiCompatibleProtocolTest::nativeResponseMetadata() {

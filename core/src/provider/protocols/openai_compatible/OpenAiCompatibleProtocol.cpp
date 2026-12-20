@@ -116,13 +116,28 @@ QJsonObject openAiCompatibleToolDefinition(const ToolDescriptor& tool) {
 OpenAiCompatibleNativeRequest
 buildOpenAiCompatibleNativeRequest(const QString& model, const QJsonValue& content,
                                    const ChatRequestOptions& options) {
-    QJsonArray messages{QJsonObject{{QStringLiteral("role"), QStringLiteral("user")},
-                                    {QStringLiteral("content"), content}}};
-    if (!options.priorToolCalls.isEmpty()) {
-        if (options.priorToolCalls.size() != options.toolResults.size())
-            return {{}, QStringLiteral("Native tool results are incomplete.")};
+    QJsonArray messages;
+    if (!options.systemPrompt.trimmed().isEmpty())
+        messages.append(QJsonObject{{QStringLiteral("role"), QStringLiteral("system")},
+                                    {QStringLiteral("content"), options.systemPrompt}});
+    for (const auto& turn : options.history) {
+        if (turn.content.trimmed().isEmpty())
+            continue;
+        messages.append(QJsonObject{{QStringLiteral("role"), turn.role == ChatTurn::Role::Assistant
+                                                                 ? QStringLiteral("assistant")
+                                                                 : QStringLiteral("user")},
+                                    {QStringLiteral("content"), turn.content}});
+    }
+    messages.append(QJsonObject{{QStringLiteral("role"), QStringLiteral("user")},
+                                {QStringLiteral("content"), content}});
+    // One assistant tool-call message followed by one tool message per result.
+    const auto appendRound = [&](const QString& assistantText,
+                                 const QList<ChatProviderReply::ToolCall>& roundCalls,
+                                 const QList<ChatRequestOptions::ToolResult>& results) -> QString {
+        if (roundCalls.size() != results.size())
+            return QStringLiteral("Native tool results are incomplete.");
         QJsonArray calls;
-        for (const auto& call : options.priorToolCalls) {
+        for (const auto& call : roundCalls) {
             calls.append(QJsonObject{
                 {QStringLiteral("id"), call.callId},
                 {QStringLiteral("type"), QStringLiteral("function")},
@@ -132,19 +147,34 @@ buildOpenAiCompatibleNativeRequest(const QString& model, const QJsonValue& conte
                               QString::fromUtf8(QJsonDocument(call.arguments)
                                                     .toJson(QJsonDocument::Compact))}}}});
         }
-        messages.append(QJsonObject{{QStringLiteral("role"), QStringLiteral("assistant")},
-                                    {QStringLiteral("tool_calls"), calls}});
-        for (int i = 0; i < options.toolResults.size(); ++i) {
-            const auto& result = options.toolResults.at(i);
-            if (result.callId != options.priorToolCalls.at(i).callId)
-                return {{}, QStringLiteral("Native tool result IDs do not match.")};
+        QJsonObject assistant{{QStringLiteral("role"), QStringLiteral("assistant")},
+                              {QStringLiteral("tool_calls"), calls}};
+        if (!assistantText.trimmed().isEmpty())
+            assistant.insert(QStringLiteral("content"), assistantText);
+        messages.append(assistant);
+        for (int i = 0; i < results.size(); ++i) {
+            const auto& result = results.at(i);
+            if (result.callId != roundCalls.at(i).callId)
+                return QStringLiteral("Native tool result IDs do not match.");
             messages.append(QJsonObject{
                 {QStringLiteral("role"), QStringLiteral("tool")},
                 {QStringLiteral("tool_call_id"), result.callId},
                 {QStringLiteral("content"),
                  options.completeToolResults ? result.content : result.content.left(6800)}});
         }
-    }
+        return {};
+    };
+    for (const auto& round : options.toolRounds)
+        if (const auto error = appendRound(round.assistantText, round.calls, round.results);
+            !error.isEmpty())
+            return {{}, error};
+    if (!options.priorToolCalls.isEmpty())
+        if (const auto error = appendRound({}, options.priorToolCalls, options.toolResults);
+            !error.isEmpty())
+            return {{}, error};
+    if (!options.continuationNote.trimmed().isEmpty())
+        messages.append(QJsonObject{{QStringLiteral("role"), QStringLiteral("user")},
+                                    {QStringLiteral("content"), options.continuationNote}});
     QJsonObject body{{QStringLiteral("model"), model},
                      {QStringLiteral("messages"), messages},
                      {QStringLiteral("stream"), false}};
