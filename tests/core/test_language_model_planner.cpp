@@ -189,6 +189,35 @@ private slots:
         plan = planLanguageModel(input);
         QCOMPARE(plan.gpuLayers, -1);
     }
+
+    // macOS: the budget sampler reads nothing (no /proc, no sysfs) and Apple Silicon's Metal
+    // GPU has no PCI address or dedicated memory. The planner must not trip on the empty
+    // budget and keeps the static plan: the whole model on Metal.
+    void appleSiliconWithEmptyBudgetKeepsTheStaticPlan() {
+        LanguageModelPlanInput input;
+        input.weightsBytes = qint64(2.5 * kGiB);
+        input.shape = fourBillion();
+        input.hardware.operatingSystem = QStringLiteral("macOS");
+        input.hardware.cpuArchitecture = QStringLiteral("arm64");
+        input.hardware.systemRamBytes = 16 * kGiB;
+        GpuDeviceFacts metal;
+        metal.name = QStringLiteral("Apple M1");
+        metal.backend = QStringLiteral("Metal");
+        metal.backends = {QStringLiteral("Metal")};
+        input.hardware.gpus = {metal};
+        input.budget = ResourceBudget{};
+        const auto plan = planLanguageModel(input);
+        QCOMPARE(plan.gpuLayers, -1);
+        input.budget.reset();
+        QCOMPARE(planLanguageModel(input).gpuLayers, -1);
+        // The macOS probe may list no GPU device, only the Metal backend.
+        input.hardware.gpus.clear();
+        input.hardware.availableBackends = {QStringLiteral("Metal")};
+        input.budget = ResourceBudget{};
+        QCOMPARE(planLanguageModel(input).gpuLayers, -1);
+        input.hardware = {};
+        planLanguageModel(input); // nothing known at all: still a plan, no crash
+    }
 };
 
 QTEST_GUILESS_MAIN(TestLanguageModelPlanner)

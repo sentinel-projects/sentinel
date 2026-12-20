@@ -614,7 +614,8 @@ void ProviderContractsTest::capabilityDefaultsAreNotHealth() {
         QCOMPARE(caps.streaming, CapabilitySupport::Supported);
         // llama.cpp is started with --jinja, so its adapter declares native tool calls.
         QCOMPARE(caps.nativeToolCalling,
-                 id == "claude" || id == "gemini" || id == "llama-cpp-server"
+                 id == "claude" || id == "gemini" || id == "llama-cpp-server" ||
+                         id == "lm-studio"
                      ? CapabilitySupport::Supported
                      : CapabilitySupport::Unsupported);
         if (id != "ollama")

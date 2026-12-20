@@ -99,6 +99,17 @@ LanguageModelPlan planLanguageModel(const LanguageModelPlanInput& input) {
         return staticPlan(input);
 
     const auto& budget = *input.budget;
+    // The sampler sees no GPU, but the hardware profile has a usable one: the budget is
+    // blind here (macOS reads no /proc or sysfs; Apple Silicon's Metal GPU has no PCI
+    // address), not proof of a GPU-less machine. Keep the static plan instead of forcing
+    // the model onto the processor.
+    if (budget.gpus.isEmpty()) {
+        if (input.hardware.availableBackends.contains(QStringLiteral("Metal")))
+            return staticPlan(input);
+        for (const auto& gpu : input.hardware.gpus)
+            if (!gpu.backends.isEmpty())
+                return staticPlan(input);
+    }
     const qint64 weights = *input.weightsBytes;
     const auto perToken = kvBytesPerToken(input.shape);
     const bool fixedContext = input.contextOverride && *input.contextOverride > 0;

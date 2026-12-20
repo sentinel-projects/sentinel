@@ -156,6 +156,7 @@ add_library(sentinel_core STATIC
     include/sentinel/core/sharing/ISharingService.h
     include/sentinel/core/sharing/SharingService.h
     include/sentinel/core/platform/DefaultPlatformService.h
+    include/sentinel/core/platform/ExecutableSearchPath.h
     include/sentinel/core/platform/DpapiEncryptedSettingsStore.h
     include/sentinel/core/platform/INotificationService.h
     include/sentinel/core/platform/IPathProvider.h
@@ -341,6 +342,7 @@ add_library(sentinel_core STATIC
     include/sentinel/core/resource/ResourceTelemetry.h
     include/sentinel/core/resource/ResourceBudget.h
     include/sentinel/core/sentinel/SentinelContract.h
+    include/sentinel/core/diagnostics/SystemDoctor.h
     include/sentinel/core/resource/IResourceMonitorAdapter.h
     include/sentinel/core/resource/ResourceMonitor.h
     src/agent/AgentActivityLog.cpp
@@ -438,9 +440,11 @@ add_library(sentinel_core STATIC
     src/memory/SqlitePragmas.cpp
     src/memory/StaticMemoryCatalog.cpp
     src/platform/DefaultPlatformService.cpp
+    src/platform/ExecutableSearchPath.cpp
     src/resource/ResourceTelemetry.cpp
     src/resource/ResourceBudget.cpp
     src/sentinel/SentinelContract.cpp
+    src/diagnostics/SystemDoctor.cpp
     src/resource/ResourceMonitor.cpp
     src/resource/NativeResourceMonitorAdapter.cpp
     src/model/ModelManagement.cpp

@@ -43,6 +43,7 @@ pub const COMMANDS: &[(&str, &[(&str, &str)])] = &[
 ("agent.history", &[("run_id", "string"), ("before_time", "string"), ("before_id", "string")]),
 ("backup.transfer", &[("action", "string"), ("value", "object")]),
 ("resources.sample", &[]),
+("daemon.doctor", &[]),
 ];
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "name", content = "payload")]
@@ -123,6 +124,8 @@ AgentHistory {run_id: String, before_time: String, before_id: String, #[serde(de
 BackupTransfer {action: String, value: serde_json::Value},
 #[serde(rename = "resources.sample")]
 ResourcesSample {},
+#[serde(rename = "daemon.doctor")]
+DaemonDoctor {},
 }
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "name", content = "payload")]
@@ -203,6 +206,8 @@ AgentHistory {history: serde_json::Value},
 BackupTransfer {result: serde_json::Value},
 #[serde(rename = "resources.sample")]
 ResourcesSample {cpu: serde_json::Value, memory: serde_json::Value, power: serde_json::Value, disk: serde_json::Value, gpus: Vec<serde_json::Value>, compute_gpu: f64},
+#[serde(rename = "daemon.doctor")]
+DaemonDoctor {system: serde_json::Value, programs: Vec<serde_json::Value>, sandbox: serde_json::Value, provider: serde_json::Value, path: String, recent_errors: Vec<serde_json::Value>, problems: Vec<serde_json::Value>, healthy: bool},
 }
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "name", content = "payload")]

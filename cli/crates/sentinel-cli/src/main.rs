@@ -416,6 +416,36 @@ fn emit(value: Value, output: Output, name: &str) {
                     }
                 }
             }
+            "doctor" => {
+                let machine = &value["machine"];
+                for program in machine["programs"].as_array().into_iter().flatten() {
+                    println!(
+                        "{:<14} {}",
+                        program["name"].as_str().unwrap_or("?"),
+                        program["path"].as_str().unwrap_or("NOT FOUND")
+                    );
+                }
+                println!(
+                    "sandbox        {} ({})",
+                    machine["sandbox"]["backend"].as_str().unwrap_or("-"),
+                    machine["sandbox"]["enforcement"].as_str().unwrap_or("-")
+                );
+                println!(
+                    "provider       {} / {} · agent {}",
+                    machine["provider"]["provider_id"].as_str().unwrap_or("-"),
+                    machine["provider"]["model_id"].as_str().unwrap_or("-"),
+                    machine["provider"]["agent_path"].as_str().unwrap_or("-")
+                );
+                let problems = machine["problems"].as_array().cloned().unwrap_or_default();
+                if problems.is_empty() {
+                    println!("No problems found.");
+                }
+                for problem in problems {
+                    println!("PROBLEM: {}", problem.as_str().unwrap_or(""));
+                }
+                println!("\nFull report (send this when asking for help):");
+                println!("{}", serde_json::to_string_pretty(&value).unwrap());
+            }
             _ => println!("{}", serde_json::to_string_pretty(&value).unwrap()),
         },
     }
@@ -687,6 +717,10 @@ fn run(cli: Cli) -> Result<(), Error> {
     if matches!(command, Commands::Doctor) {
         let status = client.request("daemon.status", json!({}))?;
         let state = client.request("terminal.state", json!({}))?;
+        // Programs, sandbox and provider as the daemon sees them; older daemons lack it.
+        let machine = client
+            .request("daemon.doctor", json!({}))
+            .unwrap_or_else(|e| json!({"error": e.to_string()}));
         let executable = std::env::current_exe().ok();
         let on_path = std::env::var_os("PATH").is_some_and(|paths| {
             std::env::split_paths(&paths).any(|p| {
@@ -696,7 +730,7 @@ fn run(cli: Cli) -> Result<(), Error> {
             })
         });
         emit(
-            json!({"schema_version":1,"connection":"connected","daemon":status,"terminal":state,"installation":{"executable":executable,"executable_directory_on_path":on_path},"unsupported":["context compaction","safe revert"]}),
+            json!({"schema_version":1,"connection":"connected","daemon":status,"machine":machine,"terminal":state,"installation":{"executable":executable,"executable_directory_on_path":on_path},"unsupported":["context compaction","safe revert"]}),
             output,
             "doctor",
         );

@@ -125,7 +125,8 @@
       "action": "string",
       "value": "object"
     },
-    "resources.sample": {}
+    "resources.sample": {},
+    "daemon.doctor": {}
   },
   "events": {
     "run.started": {
@@ -371,6 +372,16 @@
       "disk": "object",
       "gpus": "array",
       "compute_gpu": "number"
+    },
+    "daemon.doctor": {
+      "system": "object",
+      "programs": "array",
+      "sandbox": "object",
+      "provider": "object",
+      "path": "string",
+      "recent_errors": "array",
+      "problems": "array",
+      "healthy": "boolean"
     }
   },
   "capabilities": [

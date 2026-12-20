@@ -254,7 +254,8 @@ void EndpointSecurityCapabilityTest::capabilityDisclosure() {
     QCOMPARE(capability.streaming, CapabilitySupport::Supported);
     // llama.cpp is started with --jinja, so its adapter declares native tool calls.
     const bool native =
-        provider == "claude" || provider == "gemini" || provider == "llama-cpp-server";
+        provider == "claude" || provider == "gemini" || provider == "llama-cpp-server" ||
+        provider == "lm-studio";
     QCOMPARE(capability.nativeToolCalling,
              native ? CapabilitySupport::Supported : CapabilitySupport::Unsupported);
     QCOMPARE(capability.structuredOutput,

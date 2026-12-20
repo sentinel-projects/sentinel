@@ -1,4 +1,5 @@
 void qml_register_types_Sentinel_Warden();
+#include "sentinel/core/platform/ExecutableSearchPath.h"
 #include "sentinel/desktop/RemoteAgentInspectorService.h"
 // SPDX-FileCopyrightText: 2026 Sopwit <sopwith.osdev@gmail.com>
 //
@@ -144,6 +145,9 @@ ApplicationBootstrapper::ApplicationBootstrapper(int argc, char* argv[], QObject
     QGuiApplication::setOrganizationName(sentinel::core::AppMetadata::organizationName());
     QGuiApplication::setApplicationVersion(sentinel::core::AppMetadata::version());
     QGuiApplication::setDesktopFileName(sentinel::core::AppMetadata::appId());
+    // Started from Finder or a launcher, the app lacks the shell's PATH (Homebrew); the
+    // daemon it starts inherits the completed one.
+    sentinel::core::ExecutableSearchPath::augmentProcessPath();
     QGuiApplication::setWindowIcon(QIcon(QStringLiteral(":/icons/dev.sentinel.Sentinel.png")));
     QGuiApplication::setDesktopFileName(QStringLiteral("dev.sentinel.Sentinel"));
 

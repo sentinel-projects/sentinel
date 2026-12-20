@@ -1,3 +1,4 @@
+#include "sentinel/core/diagnostics/SystemDoctor.h"
 #include "sentinel/core/agent/AgentHistoryCodec.h"
 #include "sentinel/core/app/AgentInspectorService.h"
 #include "sentinel/core/context/ContextBudgetManager.h"
@@ -1259,6 +1260,28 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
             m_controller->configureMcpServers(m_settings->mcpServersJson());
         }
         reply({{"accepted", accepted}});
+        return;
+    }
+    if (name == "daemon.doctor") {
+        // What this machine has and lacks (programs, sandbox, provider), for remote triage.
+        auto input = core::SystemDoctor::localInput();
+        if (m_controller) {
+            input.providerId = m_controller->activeChatProviderId();
+            input.modelId = m_controller->activeChatModelId();
+            if (auto* models = m_controller->modelService()) {
+                // Declared capabilities answer even before the model is loaded; a resolved
+                // provider tells whether it takes a system message and earlier turns.
+                const auto selection = models->selectedModel();
+                input.nativeToolCalling =
+                    models->capabilities(selection.providerId, selection.modelId)
+                        .nativeToolCalling == core::CapabilitySupport::Supported;
+                const auto resolved = models->resolve(selection);
+                input.structuredConversation =
+                    resolved.ok() ? resolved.provider && resolved.provider->supportsStructuredConversation()
+                                  : input.nativeToolCalling;
+            }
+        }
+        reply(core::SystemDoctor::report(input));
         return;
     }
     if (name == "resources.sample") {

@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "sentinel/core/diagnostics/SystemDoctor.h"
+#include "sentinel/core/platform/ExecutableSearchPath.h"
 #include "service/DaemonService.h"
 
 #include "sentinel/core/app/AppMetadata.h"
@@ -41,6 +43,11 @@ int main(int argc, char* argv[]) {
                                          QStringLiteral(" Daemon"));
     QCoreApplication::setOrganizationName(sentinel::core::AppMetadata::organizationName());
     QCoreApplication::setApplicationVersion(sentinel::core::AppMetadata::version());
+    // The doctor report carries the last warnings and errors of this process.
+    sentinel::core::RecentErrorLog::install();
+    // Started from Finder or a launcher, the daemon lacks the shell's PATH (Homebrew).
+    for (const auto& folder : sentinel::core::ExecutableSearchPath::augmentProcessPath())
+        qInfo().noquote() << "Added to PATH:" << folder;
 
     QCommandLineParser parser;
     parser.addHelpOption();

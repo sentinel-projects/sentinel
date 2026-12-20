@@ -62,7 +62,9 @@ const ProviderRegistry& ProviderRegistry::builtins() {
          Adapter::SelectedEndpoint,
          Discovery::OpenAiLocalModels,
          {},
-         declaredCapabilities(false)},
+         // LM Studio serves OpenAI tool calls on /v1/chat/completions, through the same
+         // adapter as llama.cpp: without this the agent fell back to the legacy JSON path.
+         declaredCapabilities(true)},
         {"openai-compatible-local", "OpenAI-compatible local endpoint", Kind::Local,
          Protocol::OpenAiCompatible, Endpoint::FixedLocal, Adapter::SelectedEndpoint,
          Discovery::OpenAiLocalModels, "http://127.0.0.1:8000", declaredCapabilities(false)},

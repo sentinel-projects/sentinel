@@ -488,6 +488,8 @@ set_tests_properties(test_core_warden PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=of
 
 add_sentinel_core_test(test_resource_budget core/test_resource_budget.cpp)
 add_sentinel_core_test(test_sentinel_contract core/test_sentinel_contract.cpp)
+add_sentinel_core_test(test_system_doctor core/test_system_doctor.cpp)
+add_sentinel_core_test(test_executable_search_path core/test_executable_search_path.cpp)
 add_sentinel_core_test(test_language_model_planner core/test_language_model_planner.cpp)
 add_sentinel_core_test(test_speech_planner core/test_speech_planner.cpp)
 target_link_libraries(test_speech_planner PRIVATE Qt6::Network Qt6::Concurrent)

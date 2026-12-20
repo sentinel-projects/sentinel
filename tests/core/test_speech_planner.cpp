@@ -70,6 +70,30 @@ class TestSpeechPlanner : public QObject {
     Q_OBJECT
 
 private slots:
+    // macOS: an empty budget and a Metal GPU without PCI facts still give a usable plan.
+    void appleSiliconWithEmptyBudgetStillPlans() {
+        SpeechPlanInput input;
+        input.hardware.operatingSystem = QStringLiteral("macOS");
+        input.hardware.physicalCpuCount = 8;
+        input.hardware.logicalCpuCount = 8;
+        input.hardware.systemRamBytes = 16 * kGiB;
+        GpuDeviceFacts metal;
+        metal.backend = QStringLiteral("Metal");
+        metal.backends = {QStringLiteral("Metal")};
+        input.hardware.gpus = {metal};
+        input.budget = ResourceBudget{};
+        auto plan = planSpeech(input);
+        QVERIFY(!plan.whisperModel.isEmpty());
+        QVERIFY(plan.whisperThreads > 0);
+        input.budget.reset();
+        plan = planSpeech(input);
+        QVERIFY(!plan.whisperModel.isEmpty());
+        input.hardware = {};
+        plan = planSpeech(input);
+        QVERIFY(!plan.whisperModel.isEmpty());
+        QVERIFY(plan.whisperThreads > 0);
+    }
+
     void roomyGpuGetsTheTurboModel() {
         const auto plan = planSpeech(laptop(2 * kGiB));
         QCOMPARE(plan.tier, SpeechTier::A);
