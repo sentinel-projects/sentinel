@@ -597,6 +597,12 @@ void ModelLibraryService::setRuntimeStatus(const ModelRuntimeStatus& status) {
 
 const HardwareFacts& ModelLibraryService::hardwareFacts() const { return hardware_.facts(); }
 void ModelLibraryService::refreshHardwareFacts() { hardware_.refresh(); }
+ResourceBudgetSampler& ModelLibraryService::resourceBudget() const {
+    // Created on first use: a daemon nobody asks never measures.
+    if (!budget_)
+        budget_ = std::make_unique<ResourceBudgetSampler>();
+    return *budget_;
+}
 
 QList<ModelLibraryEntry> ModelLibraryService::query(const ModelLibraryQuery& filter) const {
     QList<ModelLibraryEntry> result;

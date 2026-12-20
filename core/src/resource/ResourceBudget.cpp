@@ -354,15 +354,17 @@ void ResourceBudgetSampler::enumerateGpus() {
     }
 }
 
-GpuBudget ResourceBudgetSampler::readGpu(const Card& card) {
+GpuBudget ResourceBudgetSampler::readGpu(const Card& card, bool wake) {
     GpuBudget gpu = card.identity;
     const QString& device = card.devicePath;
     gpu.asleep = readSmall(device + QStringLiteral("/power/runtime_status")).trimmed() == "suspended";
 
     if (gpu.vendorId == QLatin1String("0x10de")) {
-        if (!gpu.asleep && nvidia_) {
-            if (auto reading = nvidia_->read(gpu.pciAddress))
+        if ((!gpu.asleep || wake) && nvidia_) {
+            if (auto reading = nvidia_->read(gpu.pciAddress)) {
                 nvidiaCache_.insert(gpu.pciAddress, *reading);
+                gpu.asleep = false;
+            }
         }
         if (nvidiaCache_.contains(gpu.pciAddress)) {
             const auto& reading = nvidiaCache_.value(gpu.pciAddress);
@@ -404,7 +406,14 @@ GpuBudget ResourceBudgetSampler::readGpu(const Card& card) {
 ResourceBudget ResourceBudgetSampler::sample() {
     if (last_ && sinceSample_.isValid() && sinceSample_.elapsed() < minimumIntervalMs_)
         return *last_;
+    return measure(false);
+}
 
+ResourceBudget ResourceBudgetSampler::sampleForLaunch() {
+    return measure(true);
+}
+
+ResourceBudget ResourceBudgetSampler::measure(bool wake) {
     ResourceBudget result;
 
     if (const auto now = budget::parseProcStat(readSmall(roots_.procRoot + QStringLiteral("/stat")))) {
@@ -437,7 +446,7 @@ ResourceBudget ResourceBudgetSampler::sample() {
     if (!cards_)
         enumerateGpus();
     for (const Card& card : *cards_)
-        result.gpus.append(readGpu(card));
+        result.gpus.append(readGpu(card, wake));
 
     last_ = result;
     sinceSample_.start();

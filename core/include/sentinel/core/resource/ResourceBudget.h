@@ -125,6 +125,9 @@ public:
     void setMinimumIntervalMs(int ms) { minimumIntervalMs_ = ms; }
 
     ResourceBudget sample();
+    // A fresh reading right before a model is loaded. A sleeping GPU is read too: the load
+    // wakes it anyway, and its real free memory decides how much of the model it gets.
+    ResourceBudget sampleForLaunch();
 
 private:
     struct Card {
@@ -132,7 +135,8 @@ private:
         GpuBudget identity;
     };
     void enumerateGpus();
-    GpuBudget readGpu(const Card& card);
+    GpuBudget readGpu(const Card& card, bool wake);
+    ResourceBudget measure(bool wake);
 
     Roots roots_;
     std::unique_ptr<INvidiaManagement> nvidia_;

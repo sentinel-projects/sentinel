@@ -6,6 +6,9 @@
 
 #include "sentinel/core/model/ModelService.h"
 #include "sentinel/core/model/HardwareCapabilityService.h"
+#include "sentinel/core/resource/ResourceBudget.h"
+
+#include <memory>
 
 #include <QByteArray>
 #include <QHash>
@@ -203,6 +206,8 @@ public:
     static QList<ModelLibraryAction> availableActions(const ModelLibraryEntry& entry);
     const HardwareFacts& hardwareFacts() const;
     void refreshHardwareFacts();
+    // What is free on the machine now; shared by the IPC sample and model launches.
+    ResourceBudgetSampler& resourceBudget() const;
     static QString entryId(const QString& providerId, const QString& runtimeId,
                            const QString& sourceId, const QString& nativeModelId);
 
@@ -221,6 +226,7 @@ private:
     QList<LocalGgufRegistration> registrations_;
     QList<const IModelLibrarySourceAdapter*> adapters_;
     HardwareCapabilityService hardware_;
+    mutable std::unique_ptr<ResourceBudgetSampler> budget_;
     const class ModelStorageManager* storage_ = nullptr;
     QHash<QString, ModelRuntimeStatus> runtimeStatuses_;
 };

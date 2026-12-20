@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "LocalModelRuntime.h"
+#include "sentinel/core/model/LanguageModelPlanner.h"
 #include "sentinel/core/app/ApplicationController.h"
 #include "sentinel/core/model/ModelLibrary.h"
 #include "sentinel/core/network/NetworkPolicyService.h"
@@ -28,6 +29,9 @@ LocalModelRuntime::Dependencies controllerDependencies(core::ApplicationControll
     };
     dependencies.refreshDiscovery = [&controller] { controller.refreshModelDiscovery(); };
     dependencies.hardware = [&controller] { return controller.modelLibrary()->hardwareFacts(); };
+    dependencies.budget = [&controller]() -> std::optional<core::ResourceBudget> {
+        return controller.modelLibrary()->resourceBudget().sampleForLaunch();
+    };
     dependencies.publishRuntime = [&controller](const core::ModelRuntimeStatus& status) {
         controller.modelLibrary()->setRuntimeStatus(status);
     };
@@ -132,35 +136,22 @@ void LocalModelRuntime::setStatus(const QString& status) {
 }
 LocalModelRuntime::LaunchPlan LocalModelRuntime::planLaunch(
     const core::ModelLibraryEntry& entry, const core::HardwareFacts& hardware,
-    std::optional<int> contextOverride, const std::optional<core::GgufModelShape>& shape) {
+    std::optional<int> contextOverride, const std::optional<core::GgufModelShape>& shape,
+    const std::optional<core::ResourceBudget>& budget) {
+    core::LanguageModelPlanInput input;
+    input.weightsBytes = entry.sizeBytes ? entry.sizeBytes : entry.diskBytes;
+    input.fit = entry.fit.state;
+    input.hardware = hardware;
+    input.budget = budget;
+    input.shape = shape;
+    input.contextOverride = contextOverride;
+    const auto decided = core::planLanguageModel(input);
     LaunchPlan plan;
-    // Full offload when the model is known to fit a GPU, or when a usable GPU's memory is not
-    // reported (e.g. NVIDIA) so trying is the only way to know; a GPU whose reported memory is
-    // too small would only fail and fall back.
-    bool unknownGpuMemory = hardware.availableBackends.contains(QStringLiteral("Metal"));
-    for (const auto& gpu : hardware.gpus)
-        unknownGpuMemory = unknownGpuMemory || (!gpu.backends.isEmpty() && !gpu.reportedVramBytes);
-    plan.gpuOffload = entry.fit.state != core::ModelCompatibility::Incompatible &&
-                      (entry.fit.state == core::ModelCompatibility::Compatible || unknownGpuMemory);
-    if (contextOverride && *contextOverride > 0) {
-        plan.contextSize = qBound(512, *contextOverride, 1048576);
-        return plan;
-    }
-    // A fixed 8K window is too small for agent work (its instructions and tool list alone
-    // take about 10K tokens), while a model's full trained window can exhaust memory.
-    if (shape && shape->trainedContextLength && *shape->trainedContextLength > 0) {
-        qint64 context = qMin<qint64>(*shape->trainedContextLength, kMaximumAutomaticContextSize);
-        // The runtime is launched with a q8_0 cache: 34 bytes per 32 values instead of 64.
-        const auto f16PerToken = shape->kvCacheBytesPerToken();
-        const std::optional<qint64> perToken =
-            f16PerToken ? std::optional<qint64>(*f16PerToken * 17 / 32) : std::nullopt;
-        if (perToken && hardware.systemRamBytes && *hardware.systemRamBytes > 0) {
-            const qint64 budget = *hardware.systemRamBytes / 4;
-            while (context > kDefaultContextSize && context * *perToken > budget)
-                context /= 2;
-        }
-        plan.contextSize = int(qMax<qint64>(512, context));
-    }
+    plan.gpuLayers = decided.gpuLayers;
+    plan.gpuOffload = decided.gpuLayers != 0;
+    plan.contextSize = decided.contextSize;
+    plan.summary = core::languageModelPlanSummary(decided, shape);
+    plan.reasons = decided.reasons;
     return plan;
 }
 void LocalModelRuntime::setReadiness(core::RuntimeReadinessState state, const QString& status) {
@@ -400,12 +391,16 @@ void LocalModelRuntime::ensureRunning() {
             const auto plan = planLaunch(
                 chosen, dependencies_.hardware ? dependencies_.hardware() : core::HardwareFacts{},
                 dependencies_.contextWindow ? dependencies_.contextWindow(selection) : std::nullopt,
-                core::readGgufModelShape(chosen.localFile));
-            launch(endpoint, file, alias, plan.gpuOffload, plan.contextSize);
+                core::readGgufModelShape(chosen.localFile),
+                dependencies_.budget ? dependencies_.budget() : std::nullopt);
+            qInfo().noquote() << "llama.cpp plan for" << alias << ":" << plan.summary << "—"
+                              << plan.reasons.join(QLatin1Char(' '));
+            launch(endpoint, file, alias, plan.gpuLayers, plan.contextSize, plan.summary);
         });
 }
 void LocalModelRuntime::launch(const QUrl& endpoint, const QString& file, const QString& alias,
-                               bool gpuOffload, int contextSize) {
+                               int gpuLayers, int contextSize, const QString& summary) {
+    const bool gpuOffload = gpuLayers != 0;
     const auto binary = dependencies_.findExecutable();
     if (binary.isEmpty()) {
         setStatus("llama-server is not installed or not on PATH.");
@@ -419,7 +414,7 @@ void LocalModelRuntime::launch(const QUrl& endpoint, const QString& file, const 
                          "--host",         endpoint.host(),
                          "--port",         QString::number(endpoint.port(8080)),
                          "--ctx-size",     QString::number(contextSize),
-                         "--n-gpu-layers", gpuOffload ? "999" : "0",
+                         "--n-gpu-layers", gpuLayers < 0 ? QStringLiteral("999") : QString::number(gpuLayers),
                          "--parallel",     "1",
                          // An 8-bit key/value cache holds twice the context in the same
                          // memory with no visible quality loss; it needs flash attention.
@@ -441,8 +436,10 @@ void LocalModelRuntime::launch(const QUrl& endpoint, const QString& file, const 
     launchEndpoint_ = endpoint;
     launchContextSize_ = contextSize;
     setReadiness(core::RuntimeReadinessState::Unknown,
-                 gpuOffload ? "Starting llama.cpp with GPU offload; loading the selected model…"
-                            : "Starting llama.cpp; loading the selected model…");
+                 summary.isEmpty()
+                     ? (gpuOffload ? QStringLiteral("Starting llama.cpp with GPU offload; loading the selected model…")
+                                   : QStringLiteral("Starting llama.cpp; loading the selected model…"))
+                     : QStringLiteral("Starting llama.cpp %1; loading the selected model…").arg(summary));
     const auto generation = ++launchGeneration_;
     processId_ = dependencies_.start(request, [this,
                                                generation](const core::ProcessRecord& record) {
@@ -464,7 +461,7 @@ void LocalModelRuntime::launch(const QUrl& endpoint, const QString& file, const 
                 // Deferred: the callback may run inside start() before processId_ is set.
                 QTimer::singleShot(0, this, [this] {
                     if (!shuttingDown_ && processId_.isEmpty())
-                        launch(launchEndpoint_, launchFile_, launchAlias_, false,
+                        launch(launchEndpoint_, launchFile_, launchAlias_, 0,
                                launchContextSize_);
                 });
                 return;

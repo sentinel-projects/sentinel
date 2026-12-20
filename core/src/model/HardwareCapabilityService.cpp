@@ -4,6 +4,7 @@
 
 #include "sentinel/core/model/HardwareCapabilityService.h"
 #include "sentinel/core/model/LinuxHardwareProbe.h"
+#include "sentinel/core/resource/ResourceBudget.h"
 
 #include <QDir>
 #include <QFile>
@@ -60,7 +61,8 @@ public:
         }
         if (!cores.isEmpty())
             facts.physicalCpuCount = static_cast<int>(cores.size());
-        facts.gpus = probeLinuxGpus(LinuxProbeRoots::defaults());
+        const auto nvidia = makeNvidiaManagement();
+        facts.gpus = probeLinuxGpus(LinuxProbeRoots::defaults(), nvidia.get());
         facts.availableBackends = acceleratorBackends(facts.gpus);
 #elif defined(Q_OS_WIN)
         MEMORYSTATUSEX memory{};

@@ -872,7 +872,7 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
         return;
     }
     if (!m_controller) {
-        error(socket, id, "runtime-unavailable");
+        error(socket, id, "invalid-state");
         return;
     }
     if (name == "agent.history") {
@@ -1262,9 +1262,11 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
         return;
     }
     if (name == "resources.sample") {
-        if (!m_resourceBudget)
-            m_resourceBudget = std::make_unique<core::ResourceBudgetSampler>();
-        reply(core::resourceBudgetJson(m_resourceBudget->sample()));
+        if (!m_controller || !m_controller->modelLibrary()) {
+            error(socket, id, "invalid-state");
+            return;
+        }
+        reply(core::resourceBudgetJson(m_controller->modelLibrary()->resourceBudget().sample()));
         return;
     }
     if (name == "voice.state") {
@@ -1492,7 +1494,7 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
     }
     if (name == "workspace.create") {
         if (!m_settings) {
-            error(socket, id, "runtime-unavailable");
+            error(socket, id, "invalid-state");
             return;
         }
         if (m_state == "running" || m_state == "approval") {
@@ -1521,7 +1523,7 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
     }
     if (name == "workspace.select" || name == "workspace.root") {
         if (!m_settings) {
-            error(socket, id, "runtime-unavailable");
+            error(socket, id, "invalid-state");
             return;
         }
         if (m_loadingAttachments || m_state == "running" || m_state == "approval" ||
@@ -1573,7 +1575,7 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
         }
         auto* runtime = dynamic_cast<core::AgentRuntime*>(m_controller->agentRuntime());
         if (!runtime || !m_settings) {
-            error(socket, id, "runtime-unavailable");
+            error(socket, id, "invalid-state");
             return;
         }
         const auto workspace = core::WorkspaceService{}.selectedWorkspace(

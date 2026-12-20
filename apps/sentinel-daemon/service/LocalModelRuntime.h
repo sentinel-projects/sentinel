@@ -2,6 +2,7 @@
 #pragma once
 #include "sentinel/core/model/GgufMetadata.h"
 #include "sentinel/core/model/ModelLibrary.h"
+#include "sentinel/core/resource/ResourceBudget.h"
 #include "sentinel/core/runtime/ProcessExecutor.h"
 #include "sentinel/core/runtime/RuntimeProvider.h"
 #include <QNetworkAccessManager>
@@ -37,6 +38,9 @@ public:
         // Omitted: no GPU offload and the default context size.
         std::function<core::HardwareFacts()> hardware;
         std::function<std::optional<int>(const QString& model)> contextWindow;
+        // What is free on the machine right now (H2): enables partial GPU offload and a
+        // context sized to the GPU. Omitted: the plan follows the static facts only.
+        std::function<std::optional<core::ResourceBudget>()> budget;
         // Ownership and loaded-model identity for the library and run gate (#43).
         std::function<void(const core::ModelRuntimeStatus&)> publishRuntime;
         bool automaticPolling = true;
@@ -46,7 +50,11 @@ public:
     // How llama-server is launched for a model on this machine.
     struct LaunchPlan {
         bool gpuOffload = false;
+        // Layers on the GPU: -1 for all, 0 for none (see core::planLanguageModel).
+        int gpuLayers = 0;
         int contextSize = kDefaultContextSize;
+        QString summary;
+        QStringList reasons;
     };
     // Offload all layers when the model fits a GPU, or a usable GPU's memory is unreported,
     // and the model is not known to be too large. The context size is the user's override
@@ -55,7 +63,8 @@ public:
     static LaunchPlan planLaunch(const core::ModelLibraryEntry& entry,
                                  const core::HardwareFacts& hardware,
                                  std::optional<int> contextOverride,
-                                 const std::optional<core::GgufModelShape>& shape = std::nullopt);
+                                 const std::optional<core::GgufModelShape>& shape = std::nullopt,
+                                 const std::optional<core::ResourceBudget>& budget = std::nullopt);
 
     explicit LocalModelRuntime(core::ApplicationController& controller, QObject* parent = nullptr);
     explicit LocalModelRuntime(Dependencies dependencies, QObject* parent = nullptr);
@@ -77,8 +86,8 @@ private:
     bool acceptsObservation(quint64 revision);
     void verifyIdentity(const QUrl& endpoint, const QString& model, quint64 revision);
     void scheduleReconcile(int delayMs = 0);
-    void launch(const QUrl& endpoint, const QString& file, const QString& alias, bool gpuOffload,
-                int contextSize);
+    void launch(const QUrl& endpoint, const QString& file, const QString& alias, int gpuLayers,
+                int contextSize, const QString& summary = {});
     Dependencies dependencies_;
     core::ProcessExecutor processes_;
     QNetworkAccessManager network_;

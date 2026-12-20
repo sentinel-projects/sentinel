@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "sentinel/core/model/LinuxHardwareProbe.h"
+#include "sentinel/core/resource/ResourceBudget.h"
 
 #include <QDir>
 #include <QFile>
@@ -140,7 +141,7 @@ LinuxProbeRoots LinuxProbeRoots::defaults() {
     return roots;
 }
 
-QList<GpuDeviceFacts> probeLinuxGpus(const LinuxProbeRoots& roots) {
+QList<GpuDeviceFacts> probeLinuxGpus(const LinuxProbeRoots& roots, INvidiaManagement* nvidia) {
     QList<GpuDeviceFacts> gpus;
     QSet<QString> seen;
     static const QRegularExpression cardPattern(QStringLiteral("^card\\d+$"));
@@ -180,6 +181,12 @@ QList<GpuDeviceFacts> probeLinuxGpus(const LinuxProbeRoots& roots) {
             for (const auto& line : info.split(QLatin1Char('\n')))
                 if (line.startsWith(QLatin1String("Model:")))
                     gpu.name = line.mid(6).trimmed();
+            const bool asleep = readTrimmed(device.filePath(QStringLiteral("power/runtime_status"))) ==
+                                QLatin1String("suspended");
+            if (nvidia && !asleep) {
+                if (const auto reading = nvidia->read(gpu.pciAddress); reading && reading->vramTotalBytes)
+                    gpu.reportedVramBytes = reading->vramTotalBytes;
+            }
         }
         if (gpu.name.isEmpty())
             gpu.name = pciName(roots.pciIdsFiles, gpu.vendorId, gpu.deviceId);
