@@ -336,6 +336,7 @@ add_library(sentinel_core STATIC
     include/sentinel/core/util/Lazy.h
     include/sentinel/core/util/MemoMap.h
     include/sentinel/core/resource/ResourceTelemetry.h
+    include/sentinel/core/resource/ResourceBudget.h
     include/sentinel/core/resource/IResourceMonitorAdapter.h
     include/sentinel/core/resource/ResourceMonitor.h
     src/agent/AgentActivityLog.cpp
@@ -434,6 +435,7 @@ add_library(sentinel_core STATIC
     src/memory/StaticMemoryCatalog.cpp
     src/platform/DefaultPlatformService.cpp
     src/resource/ResourceTelemetry.cpp
+    src/resource/ResourceBudget.cpp
     src/resource/ResourceMonitor.cpp
     src/resource/NativeResourceMonitorAdapter.cpp
     src/model/ModelManagement.cpp

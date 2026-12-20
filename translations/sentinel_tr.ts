@@ -8192,6 +8192,36 @@ Kimlik bilgileri ve model ikili dosyaları hariç tutulur. Daemon, uygulamadan �
     </message>
     <message>
         <location line="+1"/>
+        <source>Shared</source>
+        <translation>Paylaşımlı</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This GPU uses system memory.</source>
+        <translation>Bu ekran kartı sistem belleğini kullanır.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Power</source>
+        <translation>Güç</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Battery · %1%</source>
+        <translation>Pil · %%1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Battery</source>
+        <translation>Pil</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Plugged in</source>
+        <translation>Prizde</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Powered down to save energy; it wakes when a model needs it.</source>
         <translation>Enerji tasarrufu için kapalı; bir model ihtiyaç duyunca uyanır.</translation>
     </message>

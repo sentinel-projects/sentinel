@@ -42,6 +42,7 @@ pub const COMMANDS: &[(&str, &[(&str, &str)])] = &[
 ("voice.audio", &[("pcm", "string"), ("final", "boolean"), ("speech", "boolean")]),
 ("agent.history", &[("run_id", "string"), ("before_time", "string"), ("before_id", "string")]),
 ("backup.transfer", &[("action", "string"), ("value", "object")]),
+("resources.sample", &[]),
 ];
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "name", content = "payload")]
@@ -120,6 +121,8 @@ VoiceAudio {pcm: String, r#final: bool, speech: bool},
 AgentHistory {run_id: String, before_time: String, before_id: String, #[serde(default)] session_id: Option<String>},
 #[serde(rename = "backup.transfer")]
 BackupTransfer {action: String, value: serde_json::Value},
+#[serde(rename = "resources.sample")]
+ResourcesSample {},
 }
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "name", content = "payload")]
@@ -198,6 +201,8 @@ VoiceAudio {accepted: bool},
 AgentHistory {history: serde_json::Value},
 #[serde(rename = "backup.transfer")]
 BackupTransfer {result: serde_json::Value},
+#[serde(rename = "resources.sample")]
+ResourcesSample {cpu: serde_json::Value, memory: serde_json::Value, power: serde_json::Value, disk: serde_json::Value, gpus: Vec<serde_json::Value>, compute_gpu: f64},
 }
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "name", content = "payload")]

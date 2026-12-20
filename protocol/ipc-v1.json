@@ -124,7 +124,8 @@
     "backup.transfer": {
       "action": "string",
       "value": "object"
-    }
+    },
+    "resources.sample": {}
   },
   "events": {
     "run.started": {
@@ -362,6 +363,14 @@
     },
     "backup.transfer": {
       "result": "object"
+    },
+    "resources.sample": {
+      "cpu": "object",
+      "memory": "object",
+      "power": "object",
+      "disk": "object",
+      "gpus": "array",
+      "compute_gpu": "number"
     }
   },
   "capabilities": [

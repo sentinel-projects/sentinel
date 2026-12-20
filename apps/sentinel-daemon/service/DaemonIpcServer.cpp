@@ -1261,6 +1261,12 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
         reply({{"accepted", accepted}});
         return;
     }
+    if (name == "resources.sample") {
+        if (!m_resourceBudget)
+            m_resourceBudget = std::make_unique<core::ResourceBudgetSampler>();
+        reply(core::resourceBudgetJson(m_resourceBudget->sample()));
+        return;
+    }
     if (name == "voice.state") {
         auto* audio = m_controller->audioSession();
         const bool busy = m_voiceCaptureReserved ||

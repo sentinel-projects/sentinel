@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "sentinel/core/resource/ResourceBudget.h"
+
 #include <QDateTime>
 #include <QElapsedTimer>
 #include <QHash>
@@ -82,6 +84,8 @@ private:
     QElapsedTimer m_shutdownClock;
     std::chrono::milliseconds m_shutdownDeadline{20000};
     QPointer<QLocalSocket> m_voiceOwner;
+    // Created on the first resources.sample: a daemon nobody asks never measures.
+    std::unique_ptr<sentinel::core::ResourceBudgetSampler> m_resourceBudget;
     QByteArray m_voicePcm;
     bool m_voiceCaptureReserved = false;
     quint64 m_voiceSttRevision = 0;

@@ -10,7 +10,7 @@ import Sentinel.Desktop
 // Right-hand panel: what the machine spends on the model. `metrics` is a plain object
 // (gpuPercent, vramUsedGb, vramTotalGb, ramUsedGb, ramTotalGb, cpuPercent, diskUsedGb,
 // diskTotalGb, gpuTemperatureC, cpuTemperatureC, tokensPerSecond, contextUsed,
-// contextTotal, gpuName, gpuAsleep, engine); a missing value shows as a dash, never as zero.
+// contextTotal, gpuName, gpuAsleep, gpuSharedMemory, onBattery, batteryPercent, engine); a missing value shows as a dash, never as zero.
 Rectangle {
     id: panel
     objectName: "resourcesPanel"
@@ -113,7 +113,8 @@ Rectangle {
             }
             Meter {
                 label: qsTr("Video memory")
-                valueText: panel.used("vramUsedGb", "vramTotalGb", qsTr("GB"))
+                valueText: panel.metrics.gpuSharedMemory ? qsTr("Shared") : panel.used("vramUsedGb", "vramTotalGb", qsTr("GB"))
+                hint: panel.metrics.gpuSharedMemory ? qsTr("This GPU uses system memory.") : ""
                 fraction: panel.share("vramUsedGb", "vramTotalGb")
             }
             Meter {
@@ -151,6 +152,9 @@ Rectangle {
                             [qsTr("CPU temperature"), panel.has("cpuTemperatureC") ? panel.number("cpuTemperatureC", 0) + " °C" : "—"],
                             [qsTr("Speed"), panel.has("tokensPerSecond") ? qsTr("%1 tokens/s").arg(panel.number("tokensPerSecond", 0)) : "—"],
                             [qsTr("Context"), panel.has("contextUsed") && panel.has("contextTotal") ? panel.metrics.contextUsed + " / " + panel.metrics.contextTotal : "—"],
+                            [qsTr("Power"), !panel.has("onBattery") ? "—"
+                                            : panel.metrics.onBattery ? (panel.has("batteryPercent") ? qsTr("Battery · %1%").arg(panel.number("batteryPercent", 0)) : qsTr("Battery"))
+                                            : qsTr("Plugged in")],
                             [qsTr("Engine"), panel.has("engine") ? panel.metrics.engine : panel.viewModel.activeRuntimeProviderLabel || "—"]
                         ]
                         delegate: RowLayout {
