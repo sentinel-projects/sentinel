@@ -74,7 +74,9 @@ const ProviderRegistry& ProviderRegistry::builtins() {
          Adapter::SelectedEndpoint,
          Discovery::LlamaCppModels,
          {},
-         declaredCapabilities(false)},
+         // Sentinel starts llama-server with --jinja, which serves OpenAI tool calls; the
+         // agent must not lose its tools merely because the model is still loading.
+         declaredCapabilities(true)},
         {"cloud-api",
          "Cloud API",
          Kind::Cloud,

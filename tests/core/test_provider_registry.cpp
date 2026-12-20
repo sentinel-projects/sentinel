@@ -173,12 +173,12 @@ private slots:
             const auto caps = service.capabilities(id, "fixture");
             QCOMPARE(caps.streaming, CapabilitySupport::Supported);
             QCOMPARE(caps.provenance.streaming, ModelMetadataSource::ProviderDefault);
-            QCOMPARE(caps.nativeToolCalling, id == "claude" || id == "gemini"
-                                                 ? CapabilitySupport::Supported
-                                                 : CapabilitySupport::Unsupported);
-            QCOMPARE(caps.structuredOutput, id == "claude" || id == "gemini"
-                                                ? CapabilitySupport::Unknown
-                                                : CapabilitySupport::Unsupported);
+            // llama.cpp is started with --jinja, so its adapter declares native tool calls.
+            const bool native = id == "claude" || id == "gemini" || id == "llama-cpp-server";
+            QCOMPARE(caps.nativeToolCalling,
+                     native ? CapabilitySupport::Supported : CapabilitySupport::Unsupported);
+            QCOMPARE(caps.structuredOutput,
+                     native ? CapabilitySupport::Unknown : CapabilitySupport::Unsupported);
             QCOMPARE(caps.visionInput, CapabilitySupport::Unknown);
             QCOMPARE(caps.provenance.visionInput, ModelMetadataSource::Unknown);
         }
