@@ -78,6 +78,8 @@ public:
 signals:
     void messagesChanged();
     void requestStateChanged();
+    // Text of the active answer as it streams in (spoken conversation speaks it at once).
+    void answerDelta(const QString& delta);
 
 private:
     bool runTurn(const QString& conversationId, int userMessageId, int replacesMessageId,

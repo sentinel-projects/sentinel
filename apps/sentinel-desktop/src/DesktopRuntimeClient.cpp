@@ -340,6 +340,8 @@ bool DesktopRuntimeClient::liveStart() {
     m_localVoiceFailure.clear();
     m_voiceDevices.setVadEnabled(true);
     m_voiceDevices.setContinuous(true);
+    // A conversational pause, not a dictation pause: half a second ends the turn.
+    m_voiceDevices.setSilenceLimitMs(500);
     m_voiceDevices.selectInput(m_voiceState.value("input_device_id").toString());
     if (!m_voiceDevices.startCapture()) {
         m_voiceDevices.setContinuous(false);
@@ -349,6 +351,8 @@ bool DesktopRuntimeClient::liveStart() {
     }
     m_live = true;
     m_liveMicOpen = liveMode() != QLatin1String("push-to-talk");
+    // The daemon loads its resident engines now, while the user starts talking.
+    send(DaemonClient::Command::voice_action, {{"action", "live-start"}}, "cancel");
     m_liveSegmentDropped = false;
     m_voiceTimer.setInterval(100);
     emit changed();
@@ -364,6 +368,7 @@ void DesktopRuntimeClient::liveStop() {
     ++m_voiceGeneration;
     m_voiceDevices.cancelCapture();
     m_voiceDevices.setContinuous(false);
+    m_voiceDevices.setSilenceLimitMs(800);
     if (ready())
         send(DaemonClient::Command::voice_action, {{"action", "end-live"}}, "cancel");
     m_voiceTimer.setInterval(2000);

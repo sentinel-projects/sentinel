@@ -370,9 +370,33 @@ SpeechTranscript WhisperSttRuntime::transcribeFile(const QString& path, const QS
         return output;
     }
     const auto placement = placement_ ? placement_() : WhisperPlacement{};
-    const auto arguments = this->arguments(path, language, placement);
     QElapsedTimer elapsed;
     elapsed.start();
+    // The resident server answers in 0.1-0.3 s; the process below first loads the model.
+    if (const auto socket = resident_ ? resident_->readySocket() : std::nullopt) {
+        const auto served = transcribeThroughSocket(*socket, path, language,
+                                                    std::clamp(config_.budget.timeoutMs, 1000, 120000));
+        if (served.error.isEmpty()) {
+            if (cancellation && cancellation->load()) {
+                output.failure = AudioFailure::Cancelled;
+                return output;
+            }
+            // Silence or noise is an empty answer, not a failure: a live turn listens on.
+            output.finalText = served.text;
+            const qint64 audioMs = wavDurationMs(path);
+            if (sink_ && audioMs >= 1000 && !served.text.isEmpty()) {
+                bool onGpu = false;
+                {
+                    const std::lock_guard lock(resident_->mutex);
+                    onGpu = resident_->onGpu;
+                }
+                sink_(SpeechMeasurement{whisperModelSizeFromPath(config_.model.expectedPath), onGpu,
+                                        audioMs, elapsed.elapsed()});
+            }
+            return output;
+        }
+    }
+    const auto arguments = this->arguments(path, language, placement);
     const auto run =
         executeSpeechProcess(config_.binary.expectedPath, arguments, {},
                              {config_.binary.expectedPath, config_.model.expectedPath, path}, {},
@@ -1004,6 +1028,24 @@ VoiceSessionService::VoiceSessionService(QObject* parent)
     });
     connect(&playback_, &AudioPlaybackService::playbackFailed, this,
             [this](AudioFailure error) { fail(error, QStringLiteral("Audio playback failed")); });
+    connect(&residentPiper_, &ResidentPiper::soundStarted, this, [this] {
+        if (live_ && bridgeActive_)
+            setState(VoiceInteractionState::Speaking);
+    });
+    connect(&residentPiper_, &ResidentPiper::finished, this, [this] {
+        if (!live_)
+            return;
+        if (answerComplete_) {
+            bridgeActive_ = false;
+            finishSpeaking();
+        } else {
+            setState(VoiceInteractionState::Thinking);
+        }
+    });
+    connect(&residentPiper_, &ResidentPiper::failed, this, [this](const QString& detail) {
+        if (live_ && bridgeActive_)
+            fail(AudioFailure::SynthesisFailure, detail);
+    });
     connect(&playback_, &AudioPlaybackService::playbackChanged, this, [this] {
         if (state_ == VoiceInteractionState::Speaking && !playback_.isPlaying() &&
             !playback_.isPaused()) {
@@ -1344,6 +1386,10 @@ void VoiceSessionService::deliverTranscript(quint64 generation) {
     }
     if (mode_ == VoiceInteractionMode::VoiceChat) {
         setState(VoiceInteractionState::Thinking);
+        answerBuffer_.clear();
+        answerStreamed_ = false;
+        answerComplete_ = false;
+        answerSaidAny_ = false;
         if (!chatBridge_) {
             fail(AudioFailure::RuntimeUnavailable, QStringLiteral("Chat bridge unavailable"));
             return;
@@ -1362,13 +1408,26 @@ void VoiceSessionService::deliverTranscript(quint64 generation) {
                 if (generation != service->generation_) {
                     return;
                 }
-                service->bridgeActive_ = false;
                 if (answer.isEmpty()) {
+                    service->bridgeActive_ = false;
                     service->fail(AudioFailure::ProviderFailure,
                                   QStringLiteral("Chat response unavailable"));
                     return;
                 }
                 emit service->answerReady(answer);
+                if (service->residentSpeaking()) {
+                    // Whatever did not stream in is said now; the turn ends when it is heard.
+                    if (!service->answerStreamed_)
+                        service->answerBuffer_ = answer;
+                    service->answerComplete_ = true;
+                    service->sayCompleteSentences(true);
+                    if (!service->answerSaidAny_ || !service->residentPiper_.speaking()) {
+                        service->bridgeActive_ = false;
+                        service->finishSpeaking();
+                    }
+                    return;
+                }
+                service->bridgeActive_ = false;
                 if (service->speakAnswer_) {
                     service->speak(answer, {}, generation);
                 } else {
@@ -1531,7 +1590,84 @@ void VoiceSessionService::discardSpeechQueue() {
 void VoiceSessionService::endLive() {
     live_ = false;
     cancel();
+    residentPiper_.stop();
+    residentWhisper_.stop();
+    if (auto* whisper = dynamic_cast<WhisperSttRuntime*>(stt_.get()))
+        whisper->setResidentEndpoint({});
     setState(VoiceInteractionState::Idle);
+}
+
+void VoiceSessionService::setResidentSpeech(ResidentSpeechConfig config,
+                                            std::function<WhisperPlacement()> placement) {
+    residentConfig_ = std::move(config);
+    residentPlacement_ = std::move(placement);
+}
+
+bool VoiceSessionService::beginLive() {
+    if (!stt_ || stt_->info().readiness != AudioRuntimeReadiness::Ready)
+        return false;
+    cancel();
+    live_ = true;
+    mode_ = VoiceInteractionMode::VoiceChat;
+    speakAnswer_ = true;
+    // Resident engines: each is optional; without one, its one-shot process is used.
+    const auto placement = residentPlacement_ ? residentPlacement_() : WhisperPlacement{};
+    const QString server = ResidentWhisper::serverBesideCli(residentConfig_.whisperCli);
+    if (!server.isEmpty() &&
+        residentWhisper_.start(server, residentConfig_.whisperModel, placement.threads, placement.useGpu)) {
+        if (auto* whisper = dynamic_cast<WhisperSttRuntime*>(stt_.get()))
+            whisper->setResidentEndpoint(residentWhisper_.endpoint());
+    }
+    if (tts_ && tts_->info().readiness == AudioRuntimeReadiness::Ready &&
+        !residentConfig_.piperBinary.isEmpty()) {
+        const auto output = devices_.selectedOutputId().isEmpty()
+                                ? QMediaDevices::defaultAudioOutput()
+                                : [&] {
+                                      for (const auto& device : QMediaDevices::audioOutputs())
+                                          if (QString::fromUtf8(device.id()) == devices_.selectedOutputId())
+                                              return device;
+                                      return QMediaDevices::defaultAudioOutput();
+                                  }();
+        residentPiper_.start(residentConfig_.piperBinary, residentConfig_.piperModel,
+                             residentConfig_.piperSpeaker, output);
+    }
+    setState(VoiceInteractionState::Listening);
+    return true;
+}
+
+void VoiceSessionService::acceptAnswerDelta(const QString& delta) {
+    if (!residentSpeaking() || !bridgeActive_ || delta.isEmpty())
+        return;
+    answerStreamed_ = true;
+    answerBuffer_ += delta;
+    sayCompleteSentences(false);
+}
+
+void VoiceSessionService::sayCompleteSentences(bool final) {
+    qsizetype end = answerBuffer_.size();
+    if (!final) {
+        // Up to the last finished sentence; the rest may still grow.
+        static const QRegularExpression boundary(QStringLiteral("[.!?\\x{2026}](\\s|$)|\\n"));
+        end = -1;
+        for (auto it = boundary.globalMatch(answerBuffer_); it.hasNext();) {
+            const auto match = it.next();
+            // A boundary at the very end may be "3." of "3.5": wait for what follows.
+            if (match.capturedEnd() < answerBuffer_.size())
+                end = match.capturedEnd();
+        }
+        if (end <= 0)
+            return;
+    }
+    const QString ready = answerBuffer_.left(end);
+    answerBuffer_.remove(0, end);
+    for (const auto& sentence : spokenSentences(ready)) {
+        if (residentPiper_.say(sentence)) {
+            if (!answerSaidAny_)
+                setState(VoiceInteractionState::Synthesizing);
+            answerSaidAny_ = true;
+            spokenText_ = sentence;
+        }
+    }
 }
 
 QStringList VoiceSessionService::spokenSentences(const QString& text) {
@@ -1599,6 +1735,10 @@ void VoiceSessionService::updateAgentActivity(VoiceInteractionState state) {
     setState(state);
 }
 void VoiceSessionService::cancel() {
+    if (residentPiper_.speaking())
+        residentPiper_.interrupt();
+    answerBuffer_.clear();
+    answerComplete_ = false;
     if (operationCancellation_) {
         operationCancellation_->store(true);
     }

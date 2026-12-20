@@ -5,6 +5,7 @@
 #include "sentinel/core/voice/Voice.h"
 #include "sentinel/core/voice/WhisperTranscription.h"
 #include "sentinel/core/voice/SpeechPlanner.h"
+#include "sentinel/core/voice/ResidentSpeech.h"
 #include "sentinel/core/voice/PiperTts.h"
 #include "sentinel/core/model/HardwareCapabilityService.h"
 #include "sentinel/core/runtime/IFileSystemService.h"
@@ -151,12 +152,16 @@ public:
     void setPlacement(std::function<WhisperPlacement()> placement) { placement_ = std::move(placement); }
     // Told how fast each successful transcription ran; may be called on a worker thread.
     void setMeasurementSink(std::function<void(const SpeechMeasurement&)> sink) { sink_ = std::move(sink); }
+    // A resident whisper-server to use while it is ready; the one-shot process otherwise.
+    void setResidentEndpoint(std::shared_ptr<ResidentWhisperEndpoint> endpoint) { resident_ = std::move(endpoint); }
+    const WhisperTranscriptionConfig& config() const { return config_; }
     // The arguments a transcription runs with (exposed for tests).
     QStringList arguments(const QString& path, const QString& language, const WhisperPlacement& placement) const;
 private:
     WhisperTranscriptionConfig config_;
     std::function<WhisperPlacement()> placement_;
     std::function<void(const SpeechMeasurement&)> sink_;
+    std::shared_ptr<ResidentWhisperEndpoint> resident_;
 };
 class PiperTtsRuntime final : public ITextToSpeechRuntime {
 public:
@@ -290,8 +295,23 @@ public:
     // Completed; silence and noise go back to Listening instead of failing.
     bool transcribeCapturedPcm(const QByteArray& pcm, bool speechDetected, bool live = false);
     bool live() const { return live_; }
-    // Ends a spoken conversation: stops whatever is in flight and returns to Idle.
+    // Starts a spoken conversation: loads the resident engines (whisper-server, Piper) so
+    // every turn skips their start-up, and listens. False when speech is not ready.
+    bool beginLive();
+    // Ends a spoken conversation: stops whatever is in flight, frees the resident engines
+    // (their memory, the GPU's included) and returns to Idle.
     void endLive();
+    // Engines a live conversation keeps loaded; empty paths leave the one-shot ones.
+    struct ResidentSpeechConfig {
+        QString whisperCli;
+        QString whisperModel;
+        QString piperBinary;
+        QString piperModel;
+        QString piperSpeaker;
+    };
+    void setResidentSpeech(ResidentSpeechConfig config, std::function<WhisperPlacement()> placement);
+    // A piece of the chat answer as it streams in; complete sentences start sounding now.
+    void acceptAnswerDelta(const QString& delta);
     // The sentence being spoken now, for captions.
     QString spokenText() const { return spokenText_; }
     // Speakable sentences of a chat answer: markdown, code and links removed; very short
@@ -333,6 +353,8 @@ private:
     void playNextSentence(quint64 generation);
     void finishSpeaking();
     void discardSpeechQueue();
+    void sayCompleteSentences(bool final);
+    bool residentSpeaking() const { return live_ && residentPiper_.running(); }
     void fail(AudioFailure failure, const QString& detail);
     AudioDeviceService devices_;
     AudioPlaybackService playback_;
@@ -367,6 +389,15 @@ private:
     bool synthesizing_{false};
     QString speechVoice_;
     QString spokenText_;
+    ResidentWhisper residentWhisper_;
+    ResidentPiper residentPiper_;
+    ResidentSpeechConfig residentConfig_;
+    std::function<WhisperPlacement()> residentPlacement_;
+    // The streamed answer not yet spoken, and whether the whole answer has arrived.
+    QString answerBuffer_;
+    bool answerStreamed_ = false;
+    bool answerComplete_ = false;
+    bool answerSaidAny_ = false;
     std::shared_ptr<std::atomic_bool> operationCancellation_;
 };
 

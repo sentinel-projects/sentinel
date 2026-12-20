@@ -2217,6 +2217,8 @@ private:
     ILocalInferenceWorker* routedLocalInferenceWorker(const QString& model, QString* refusal);
     void updatePiperTtsProviderConfig();
     void updateWhisperSttProviderConfig();
+    // The engines a spoken conversation keeps loaded, from the speech settings.
+    void updateResidentSpeech();
     SpeechPlan currentSpeechPlan(const QString& language = {}) const;
     // Shared with worker threads that transcribe; guarded by speechMeasurementMutex_.
     std::shared_ptr<std::optional<SpeechMeasurement>> lastSpeechMeasurement_ =

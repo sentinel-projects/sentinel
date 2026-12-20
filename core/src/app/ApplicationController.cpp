@@ -1076,6 +1076,13 @@ ApplicationController::ApplicationController(
     });
     audioSession_->setBridgeCancellation([this] { stopChatGeneration(); },
                                          [this] { cancelAgentRun(); });
+    // A spoken turn starts talking at the answer's first finished sentence.
+    if (chatMode_)
+        connect(chatMode_.get(), &ChatModeService::answerDelta, audioSession_,
+                [this](const QString& delta) {
+                    if (audioSession_->live())
+                        audioSession_->acceptAnswerDelta(delta);
+                });
 }
 
 ApplicationController::~ApplicationController() {
@@ -3291,6 +3298,7 @@ void ApplicationController::updatePiperTtsProviderConfig() {
             : QStringLiteral("Piper TTS file output exposes readiness metadata; execution is "
                              "disabled.");
     piperTextToSpeechProvider_->setConfig(std::move(config));
+    updateResidentSpeech();
     if (auto* executor = dynamic_cast<RealToolExecutor*>(toolExecutor_.get()))
         executor->setTtsRuntime(std::make_shared<PiperTtsRuntime>(piperTextToSpeechProvider_->config()));
     if (speechAssetCatalog_)
@@ -3333,6 +3341,28 @@ void ApplicationController::updateWhisperSttProviderConfig() {
         speechAssetCatalog_->setAsset(QStringLiteral("whisper.cpp"), whisperProvider->config().model.expectedPath);
     if (audioSession_)
         audioSession_->setSttRuntime(makeRuntime());
+    updateResidentSpeech();
+}
+
+void ApplicationController::updateResidentSpeech() {
+    if (!audioSession_)
+        return;
+    VoiceSessionService::ResidentSpeechConfig config;
+    if (whisperTranscriptionExecutionEnabled_) {
+        config.whisperCli = whisperBinaryPath_;
+        config.whisperModel = whisperModelPath_;
+    }
+    if (piperFileOutputExecutionEnabled_ && selectedSpeechTtsEngine_ != QLatin1String("Kokoro")) {
+        config.piperBinary = piperBinaryPath_;
+        config.piperModel = piperModelPath_;
+    }
+    QPointer<ApplicationController> self(this);
+    audioSession_->setResidentSpeech(config, [self]() -> WhisperPlacement {
+        if (!self)
+            return {};
+        const auto plan = self->currentSpeechPlan();
+        return WhisperPlacement{plan.whisperThreads, plan.whisperOnGpu};
+    });
 }
 
 SpeechPlan ApplicationController::currentSpeechPlan(const QString& language) const {

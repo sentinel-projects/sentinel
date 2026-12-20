@@ -479,6 +479,7 @@ void ChatModeService::acceptDelta(const QString& conversationId, int messageId,
     message.status = ChatMessageStatus::Streaming;
     message.partial = true;
     session_.updateMessage(message);
+    emit answerDelta(delta);
     const auto now = QDateTime::currentMSecsSinceEpoch();
     if (now - lastPersistMs_ >= 250) {
         if (!persist(conversationId, message)) {

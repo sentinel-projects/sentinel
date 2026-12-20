@@ -5,6 +5,12 @@
 #include "sentinel/core/voice/SpeechPlanner.h"
 #include "sentinel/core/voice/UnifiedAudioService.h"
 #include "sentinel/core/runtime/ProcessSandbox.h"
+#include "sentinel/core/voice/ResidentSpeech.h"
+
+#include <QLocalServer>
+#include <QLocalSocket>
+#include <QThread>
+#include <QtConcurrent>
 
 #include <QTemporaryDir>
 #include <QtEndian>
@@ -265,6 +271,57 @@ private slots:
         QVERIFY(VoiceSessionService::isNonSpeechTranscript(QStringLiteral("Altyazı M.K.")));
         QVERIFY(VoiceSessionService::isNonSpeechTranscript(QString()));
         QVERIFY(!VoiceSessionService::isNonSpeechTranscript(QStringLiteral("Naber abi ne yapıyorsun?")));
+    }
+
+    // The resident whisper-server is spoken to over its Unix socket: a multipart upload
+    // with the language (auto when none), a JSON answer back.
+    void residentWhisperAnswersOverItsSocket() {
+        QTemporaryDir dir;
+        const QString socketPath = dir.filePath(QStringLiteral("whisper.sock"));
+        QLocalServer server;
+        QVERIFY(server.listen(socketPath));
+        QByteArray received;
+        connect(&server, &QLocalServer::newConnection, this, [&] {
+            auto* client = server.nextPendingConnection();
+            connect(client, &QLocalSocket::readyRead, client, [&, client] {
+                received += client->readAll();
+                if (!received.contains("--\r\n") || !received.endsWith("--\r\n"))
+                    return;
+                const QByteArray body = R"({"text":" Merhaba Sentinel.\n"})";
+                client->write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " +
+                              QByteArray::number(body.size()) + "\r\n\r\n" + body);
+                client->flush();
+                client->disconnectFromServer();
+            });
+        });
+        const QString wav = dir.filePath(QStringLiteral("a.wav"));
+        QFile file(wav);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("RIFF....WAVEdata");
+        file.close();
+        auto future = QtConcurrent::run([&] { return transcribeThroughSocket(socketPath, wav, {}, 5000); });
+        QTRY_VERIFY_WITH_TIMEOUT(future.isFinished(), 5000);
+        const auto result = future.result();
+        QVERIFY2(result.error.isEmpty(), qPrintable(result.error));
+        QCOMPARE(result.text, QStringLiteral("Merhaba Sentinel."));
+        QVERIFY(received.startsWith("POST /inference HTTP/1.1"));
+        QVERIFY(received.contains("name=\"language\"\r\n\r\nauto"));
+        QVERIFY(received.contains("name=\"file\"; filename=\"speech.wav\""));
+
+        const auto unreachable = transcribeThroughSocket(dir.filePath(QStringLiteral("none.sock")), wav, {}, 500);
+        QVERIFY(!unreachable.error.isEmpty());
+        QVERIFY(unreachable.text.isEmpty());
+    }
+
+    void piperVoiceSampleRateComesFromItsConfig() {
+        QTemporaryDir dir;
+        const QString model = dir.filePath(QStringLiteral("tr_TR-dfki-medium.onnx"));
+        QFile config(model + QStringLiteral(".json"));
+        QVERIFY(config.open(QIODevice::WriteOnly));
+        config.write(R"({"audio":{"sample_rate":22050,"quality":"medium"}})");
+        config.close();
+        QCOMPARE(ResidentPiper::voiceSampleRate(model), 22050);
+        QCOMPARE(ResidentPiper::voiceSampleRate(dir.filePath(QStringLiteral("missing.onnx"))), 0);
     }
 };
 

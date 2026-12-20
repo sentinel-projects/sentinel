@@ -1302,7 +1302,9 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
         const auto action = payload.value("action").toString();
         // end-live: the spoken conversation is over; stop and go Idle (cancel only
         // interrupts the current turn).
-        if (!audio || (action != "start" && action != "cancel" && action != "end-live")) {
+        // live-start: load the resident speech engines and listen.
+        if (!audio || (action != "start" && action != "cancel" && action != "end-live" &&
+                       action != "live-start")) {
             error(socket, id, "invalid-voice-action");
             return;
         }
@@ -1328,10 +1330,16 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
         } else {
             m_voiceCaptureReserved = false;
             m_voicePcm.clear();
-            if (action == "end-live")
+            if (action == "end-live") {
                 audio->endLive();
-            else
+            } else if (action == "live-start") {
+                if (!audio->beginLive()) {
+                    error(socket, id, "voice-unavailable");
+                    return;
+                }
+            } else {
                 audio->cancel();
+            }
             m_voiceOwner.clear();
         }
         reply({{"accepted", true}});
