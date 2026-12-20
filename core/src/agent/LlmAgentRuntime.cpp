@@ -12,6 +12,7 @@
 #include "sentinel/core/runtime/ProviderRequestRuntime.h"
 #include "sentinel/core/runtime/ToolArgumentValidator.h"
 #include "sentinel/core/security/AuthorizationResolver.h"
+#include "sentinel/core/sentinel/SentinelContract.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -191,7 +192,7 @@ namespace {
 // Kept short on purpose: local models follow a few plain rules better than a long contract,
 // and every token here is repeated on every step of the run.
 const char* const kModelLedSystemPrompt =
-    "You are Sentinel, an assistant that works on the user's own computer through tools.\n"
+    "Working rules:\n"
     "- Work in the working folder unless the user names another path. Use absolute paths.\n"
     "- Use tools to look at files, change them and run commands. Never invent file contents, "
     "command output or results you did not observe.\n"
@@ -227,7 +228,6 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
     options.tools = availableTools();
     options.completeToolResults = true;
     options.reasoning = ReasoningControl::Low;
-    options.systemPrompt = QString::fromUtf8(kModelLedSystemPrompt);
     // Small models drift into English, and follow earlier English answers in the history
     // over a rule at the end of the instructions. Name the user's language outright, and
     // repeat it right where the model starts writing. The system locale is often English on
@@ -240,6 +240,20 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
             continue;
         ++seen;
         turkish = conversation_.at(i).content.contains(turkishLetters);
+    }
+    {
+        auto contract = contractContext_ ? contractContext_() : SentinelContract::localDefaults();
+        contract.modelId = modelBinding_.modelId;
+        contract.mode = SentinelInteractionMode::Agent;
+        if (turkish && contract.language.isEmpty())
+            contract.language = QStringLiteral("Turkish");
+        for (const auto& tool : options.tools)
+            contract.capabilities.append(tool.id);
+        const int budget = modelBinding_.contextWindowTokens > 0
+                               ? std::max(200, modelBinding_.contextWindowTokens / 8)
+                               : 0;
+        options.systemPrompt = SentinelContract::build(contract, budget) + QStringLiteral("\n\n") +
+                               QString::fromUtf8(kModelLedSystemPrompt);
     }
     if (turkish)
         options.systemPrompt += QStringLiteral(

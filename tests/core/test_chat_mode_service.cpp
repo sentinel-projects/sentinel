@@ -404,7 +404,12 @@ void ChatModeServiceTest::shortPromptCharacterization() {
     ChatModeService service(h.models, h.session, h.store);
     QVERIFY(service.send(h.conversationId, "Explain recursion", {}, {"ollama", "fixture"}));
     QTRY_VERIFY(!service.busy());
-    QCOMPARE(h.session.messages().last().content, QString("User: Explain recursion"));
+    // The Sentinel contract leads every request, then the conversation.
+    const auto prompt = h.session.messages().last().content;
+    QVERIFY(prompt.startsWith("You are Sentinel"));
+    QVERIFY(prompt.contains("\"fixture\""));
+    QVERIFY(prompt.contains("Mode: written chat"));
+    QVERIFY(prompt.endsWith("User: Explain recursion"));
 }
 
 void ChatModeServiceTest::managedCorrectionsAndDeletionAffectSubsequentRequests() {
@@ -454,7 +459,8 @@ void ChatModeServiceTest::managedCorrectionsAndDeletionAffectSubsequentRequests(
     QCOMPARE(memory.mutateManagedMemory({remove}, authority).status, MemoryManagementStatus::Ready);
     QVERIFY(service.send(h.conversationId, "Recall orchid once more", {}, {"ollama", "fixture"}));
     QTRY_VERIFY(!service.busy());
-    QVERIFY(h.session.messages().last().content.startsWith("User:"));
+    QVERIFY(h.session.messages().last().content.startsWith("You are Sentinel"));
+    QVERIFY(h.session.messages().last().content.contains("\nUser:"));
     for (const auto& item : ContextEngine{}.build(input).items) {
         QVERIFY(item.kind != AgentContextKind::Memory);
     }
@@ -569,7 +575,11 @@ void ChatModeServiceTest::responseProfileChangesRequestWithoutChangingUserMessag
     QVERIFY(service.send(harness.conversationId, "Next question", {}, {"ollama", "fixture"}));
     QTRY_VERIFY(!service.busy());
     // The prior assistant may quote its request, but no active profile block is prepended.
-    QVERIFY(harness.session.messages().last().content.startsWith("User: Explain recursion"));
+    const auto prompt = harness.session.messages().last().content;
+    const auto firstTurn = prompt.indexOf("User: ");
+    QVERIFY(firstTurn > 0);
+    QVERIFY(!prompt.left(firstTurn).contains("USER RESPONSE PROFILE"));
+    QVERIFY(prompt.mid(firstTurn).startsWith("User: Explain recursion"));
 }
 
 // A provider that supports it receives a system message, the earlier turns and the latest user

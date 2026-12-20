@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "sentinel/core/sentinel/SentinelContract.h"
+
 #include "sentinel/core/agent/ContextEngine.h"
 #include "sentinel/core/agent/IAgentRuntime.h"
 #include "sentinel/core/agent/IAgentStepPlanner.h"
@@ -97,6 +99,11 @@ public:
         workspaceRoot_ = std::move(workspaceRoot);
         responseProfile_ = std::move(responseProfile);
     }
+    // Who the user is and what this machine is, for the Sentinel contract; unset uses
+    // SentinelContract::localDefaults().
+    void setContractContext(std::function<SentinelContractInput()> provider) {
+        contractContext_ = std::move(provider);
+    }
     void setOperationClockForTesting(OperationDeadline::Clock clock) {
         operationClock_ = std::move(clock);
     }
@@ -146,6 +153,7 @@ private:
     QList<ChatMessage> conversation_;
     QString workspaceRoot_;
     QString responseProfile_;
+    std::function<SentinelContractInput()> contractContext_;
     mutable bool lastDecisionUsedLlm_ = false;
     mutable int lastProviderRecoveryAttempts_ = 0;
     mutable std::function<void(const QString&)> streamObserver_;

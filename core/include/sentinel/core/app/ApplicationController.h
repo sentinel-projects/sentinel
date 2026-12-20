@@ -1941,6 +1941,10 @@ public:
     Q_INVOKABLE bool sendMessage(const QString& message);
     Q_INVOKABLE bool stopChatGeneration();
     bool tryShutdownRuntime();
+    // Spoken conversations live in their own conversation ("Sesli konuşma").
+    static QString voiceConversationTitle();
+    void enterVoiceConversation();
+    void leaveVoiceConversation();
     Q_INVOKABLE bool regenerateChatResponse(int userMessageId);
     Q_INVOKABLE bool retryChatResponse(int assistantMessageId);
     Q_INVOKABLE QString editAndResendChatMessage(int userMessageId, const QString& text);
@@ -2348,6 +2352,7 @@ private:
 
     void pollOllama();
     void initializeOllamaCache() const;
+    QString voiceReturnConversationId_;
 };
 
 } // namespace sentinel::core

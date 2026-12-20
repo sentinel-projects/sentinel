@@ -1588,13 +1588,15 @@ void VoiceSessionService::discardSpeechQueue() {
 }
 
 void VoiceSessionService::endLive() {
-    live_ = false;
+    const bool wasLive = std::exchange(live_, false);
     cancel();
     residentPiper_.stop();
     residentWhisper_.stop();
     if (auto* whisper = dynamic_cast<WhisperSttRuntime*>(stt_.get()))
         whisper->setResidentEndpoint({});
     setState(VoiceInteractionState::Idle);
+    if (wasLive)
+        emit liveChanged(false);
 }
 
 void VoiceSessionService::setResidentSpeech(ResidentSpeechConfig config,
@@ -1607,7 +1609,9 @@ bool VoiceSessionService::beginLive() {
     if (!stt_ || stt_->info().readiness != AudioRuntimeReadiness::Ready)
         return false;
     cancel();
-    live_ = true;
+    const bool wasLive = std::exchange(live_, true);
+    if (!wasLive)
+        emit liveChanged(true);
     mode_ = VoiceInteractionMode::VoiceChat;
     speakAnswer_ = true;
     // Resident engines: each is optional; without one, its one-shot process is used.

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "sentinel/core/app/ApplicationController.h"
+#include "sentinel/core/sentinel/SentinelContract.h"
 #include "sentinel/core/chat/ChatContentRepresentation.h"
 
 #include "sentinel/core/agent/AgentRuntime.h"
@@ -1016,7 +1017,31 @@ ApplicationController::ApplicationController(
     ollamaPollTimer_ = new QTimer(this);
     connect(ollamaPollTimer_, &QTimer::timeout, this, &ApplicationController::pollOllama);
     ollamaPollTimer_->start(5000);
+    {
+        // One Sentinel contract for chat, agent and voice: who the user is, this machine.
+        auto contractContext = [this] {
+            auto input = SentinelContract::localDefaults();
+            if (modelLibrary_)
+                input.machineSummary = SentinelContract::machineSummary(modelLibrary_->hardwareFacts());
+            return input;
+        };
+        if (chatMode_)
+            chatMode_->setContractContext(contractContext);
+        if (auto* planner = dynamic_cast<LlmAgentRuntime*>(agentStepPlanner_.get()))
+            planner->setContractContext(contractContext);
+    }
     audioSession_ = new VoiceSessionService(this);
+    // A spoken conversation keeps its own transcript: it never lands in the written chat
+    // the user had open, which comes back when the conversation ends.
+    connect(audioSession_, &VoiceSessionService::liveChanged, this, [this](bool live) {
+        if (live) {
+            enterVoiceConversation();
+        } else {
+            if (chatMode_)
+                chatMode_->setInteractionMode(SentinelInteractionMode::TextChat);
+            leaveVoiceConversation();
+        }
+    });
     if (auto* executor = dynamic_cast<RealToolExecutor*>(toolExecutor_.get())) {
         audioSession_->setFileSystemService(executor->fileSystemService());
         const auto cwd = QDir::currentPath();
@@ -1040,15 +1065,11 @@ ApplicationController::ApplicationController(
                            history.last().status == ChatMessageStatus::Completed
                                ? history.last().content : QString{});
             });
-        // A live turn is heard, not read: short, plain sentences in the user's language.
-        if (audioSession_ && audioSession_->live())
-            chatMode_->setNextReplyInstruction(QStringLiteral(
-                "SPOKEN CONVERSATION: your answer will be read aloud by a speech engine. "
-                "Answer in one to three short sentences, in the language the user spoke, like "
-                "in a conversation. No lists, headings, code, tables, links or emoji. If more "
-                "detail would help, offer it in one sentence instead of giving it."));
+        // A live turn is heard, not read: the contract's spoken mode says so.
+        chatMode_->setInteractionMode(audioSession_ && audioSession_->live()
+                                          ? SentinelInteractionMode::Voice
+                                          : SentinelInteractionMode::TextChat);
         if (!sendMessage(transcript)) {
-            chatMode_->setNextReplyInstruction({});
             disconnect(*connection);
             completion({});
         }
@@ -7937,6 +7958,34 @@ bool ApplicationController::requestPermanentDeleteConversation(const QString& co
     emit contextAssemblyChanged();
     emit conversationDeleteChanged();
     return true;
+}
+
+QString ApplicationController::voiceConversationTitle() {
+    return QStringLiteral("Sesli konuşma");
+}
+
+void ApplicationController::enterVoiceConversation() {
+    if (!conversationStore_ || conversationStore_->status() != ConversationStoreStatus::Ready)
+        return;
+    QString voiceId;
+    for (const auto& record : conversationStore_->listConversations())
+        if (!record.deleted && record.title == voiceConversationTitle() && !record.archived) {
+            voiceId = record.id;
+            break;
+        }
+    if (voiceId == activeConversationId_)
+        return;
+    const auto previous = activeConversationId_;
+    const bool switched = voiceId.isEmpty() ? !createConversation(voiceConversationTitle()).isEmpty()
+                                            : switchConversation(voiceId);
+    if (switched)
+        voiceReturnConversationId_ = previous;
+}
+
+void ApplicationController::leaveVoiceConversation() {
+    const auto previous = std::exchange(voiceReturnConversationId_, QString{});
+    if (!previous.isEmpty())
+        switchConversation(previous);
 }
 
 QString ApplicationController::createConversation(const QString& title) {

@@ -335,6 +335,8 @@ public:
 
 signals:
     void providersChanged();
+    // A spoken conversation started (true) or ended (false).
+    void liveChanged(bool live);
     void stateChanged(VoiceInteractionState state);
     void privacyChanged(AudioPrivacyState state);
     void partialTranscriptChanged(const QString& text);

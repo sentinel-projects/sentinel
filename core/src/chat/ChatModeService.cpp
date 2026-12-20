@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "sentinel/core/chat/ChatModeService.h"
+
+#include <QRegularExpression>
 #include <QDeadlineTimer>
 
 #include <QDateTime>
@@ -177,6 +179,8 @@ ContextBudgetResult ChatModeService::contextFor(const QString& conversationId, i
             }
         }
     }
+    // The Sentinel contract (identity, user, time, mode) comes first and is never dropped.
+    items.append({contractInstruction(binding, query), ContextBudgetKind::Instruction, 0, true});
     if (!profileInstructions_.isEmpty()) {
         items.append(
             {QStringLiteral(
@@ -250,7 +254,7 @@ ContextBudgetResult ChatModeService::contextFor(const QString& conversationId, i
     if (structured && result.accepted()) {
         // The same budgeted selection, as separate messages: instructions and memory form the
         // system message, earlier turns the history, and the current user message the request.
-        QStringList system{sentinelIdentityInstruction(binding)};
+        QStringList system;
         for (const auto& decision : result.decisions) {
             if (!decision.included || decision.index < 0 || decision.index >= items.size())
                 continue;
@@ -272,12 +276,30 @@ ContextBudgetResult ChatModeService::contextFor(const QString& conversationId, i
     return result;
 }
 
-QString ChatModeService::sentinelIdentityInstruction(const ModelBinding& binding) {
-    return QStringLiteral(
-               "You are Sentinel, a private AI assistant running on the user's own computer. "
-               "The language model answering is \"%1\". Reply in the language the user writes "
-               "in, and be accurate and concise. Do not invent facts about the user.")
-        .arg(binding.modelId.left(128));
+QString ChatModeService::contractInstruction(const ModelBinding& binding,
+                                             const QString& userText) const {
+    auto input = contractContext_ ? contractContext_() : SentinelContract::localDefaults();
+    input.modelId = binding.modelId;
+    input.mode = interactionMode_;
+    if (input.language.isEmpty()) {
+        // The system locale is often English on Turkish desktops: the user's words decide.
+        static const QRegularExpression turkishLetters(QStringLiteral("[ğĞşŞıİçÇöÖüÜ]"));
+        bool turkish = userText.contains(turkishLetters);
+        const auto& messages = session_.messages();
+        for (int i = int(messages.size()) - 1, seen = 0; !turkish && i >= 0 && seen < 3; --i) {
+            if (messages.at(i).role != ChatRole::User)
+                continue;
+            ++seen;
+            turkish = messages.at(i).content.contains(turkishLetters);
+        }
+        if (turkish)
+            input.language = QStringLiteral("Turkish");
+    }
+    // A sixth of the context window at most, so small models keep room for the dialogue.
+    const int budget = binding.contextWindowTokens > 0
+                           ? std::max(160, binding.contextWindowTokens / 6)
+                           : 0;
+    return SentinelContract::build(input, budget);
 }
 
 bool ChatModeService::runTurn(const QString& conversationId, int userMessageId,
