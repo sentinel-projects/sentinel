@@ -25,6 +25,7 @@
 #include <QJsonDocument>
 #include <QLoggingCategory>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QScopedValueRollback>
 #include <QSqlDatabase>
 #include <QSqlQuery>
@@ -586,7 +587,12 @@ DaemonIpcServer::OutgoingFrame DaemonIpcServer::frameFor(const QJsonObject& mess
     return {QJsonDocument(failure).toJson(QJsonDocument::Compact) + '\n', code};
 }
 void DaemonIpcServer::error(QLocalSocket* socket, const QString& id, const QString& code) {
-    qWarning().noquote() << "IPC protocol error:" << code;
+    const QString request = m_handlingRequest.isEmpty() ? QStringLiteral("-") : m_handlingRequest;
+    if (code == QLatin1String("runtime-busy"))
+        // An expected refusal while a run is active, not a protocol fault.
+        qInfo().noquote() << "IPC request refused while busy:" << request;
+    else
+        qWarning().noquote() << "IPC protocol error:" << code << "request:" << request;
     send(socket, envelope("error", id, "ProtocolError", {{"code", code}}));
 }
 #if defined(Q_OS_UNIX)
@@ -759,6 +765,12 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
     const auto name = message.value("name").toString();
     const auto payload = message.value("payload").toObject();
     const auto version = message.value("version").toObject();
+    m_handlingRequest = name;
+    if (payload.value("action").isString())
+        m_handlingRequest += QLatin1Char(' ') + payload.value("action").toString();
+    if (payload.value("key").isString())
+        m_handlingRequest += QLatin1Char(' ') + payload.value("key").toString();
+    const auto clearHandling = qScopeGuard([this] { m_handlingRequest.clear(); });
     if (message.value("type") != "request" || id.isEmpty() || id.size() > 128 ||
         !message.value("payload").isObject() || !version.value("major").isDouble() ||
         !version.value("minor").isDouble() ||

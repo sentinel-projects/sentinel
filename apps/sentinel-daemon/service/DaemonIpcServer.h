@@ -109,6 +109,8 @@ private:
     void handleRequest(const QJsonObject& message, QLocalSocket* socket);
     void send(QLocalSocket* socket, const QJsonObject& message);
     void error(QLocalSocket* socket, const QString& id, const QString& code);
+    // Name of the request being handled, so refusals in the log say what was refused.
+    QString m_handlingRequest;
     void publishEvent(const QString& name, const QJsonObject& payload = {});
     void onChatChanged();
     void scheduleConversationTitle();
