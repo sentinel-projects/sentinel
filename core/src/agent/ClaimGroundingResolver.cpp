@@ -359,6 +359,14 @@ ClaimGroundingResolver::filesystemExplanation(const ObservationIntent& intent,
         rendered.join(QStringLiteral("\n\n"))};
 }
 
+bool ClaimGroundingResolver::operationOnlyGoal(const ObservationIntent& intent) {
+    return !intent.indeterminate && !intent.requirements.isEmpty() &&
+           std::all_of(intent.requirements.cbegin(), intent.requirements.cend(),
+                       [](const ObservationRequirement& requirement) {
+                           return requirement.purpose == ObservationPurpose::Operate;
+                       });
+}
+
 bool ClaimGroundingResolver::canonicalObservationRequired(const QList<EvidenceRecord>& evidence) {
     for (const auto& item : evidence) {
         if (!item.structuredObservation)

@@ -675,8 +675,9 @@ AgentStepDecision LlmAgentRuntime::nextStep(const QString& goal,
                 }
             }
         } else {
-            nativeCalls_.clear();
-            nativeResults_.clear();
+            // A reply without tool calls keeps the latest tool exchange: if the loop rejects
+            // this final and asks for a repair, the next request must still show the model
+            // what it already did (for example the write receipt), or it starts over.
             if (options.structuredOutput) {
                 if (!reply.structuredResult) {
                     decision.reason =
@@ -705,8 +706,24 @@ AgentStepDecision LlmAgentRuntime::nextStep(const QString& goal,
                     decision.groundingDeclared = true;
                 } else {
                     decision = decisionFromLlmOutput(reply.message);
-                    if (options.nativeToolCalling &&
-                        decision.kind == AgentStepDecision::Kind::ToolCall) {
+                    // Plain prose without any JSON decision after tool use is the model
+                    // finishing, as in other tool-calling agents. It is offered as a verified
+                    // final; the evidence gate still checks it against what was observed and
+                    // sends the usual repair when it is not supported.
+                    const bool prose = decision.kind == AgentStepDecision::Kind::GiveUp &&
+                                       decision.reason.isEmpty() &&
+                                       extractJsonObject(reply.message).isEmpty();
+                    // Only after successful work: prose after a denied or failed step is
+                    // a blocker report and keeps the explicit giveup contract.
+                    if (options.nativeToolCalling && prose && !history.isEmpty() &&
+                        history.last().succeeded && !reply.message.trimmed().isEmpty()) {
+                        decision = {};
+                        decision.kind = AgentStepDecision::Kind::FinalAnswer;
+                        decision.answer = reply.message.trimmed();
+                        decision.grounding = GroundingMode::Verified;
+                        decision.groundingDeclared = true;
+                    } else if (options.nativeToolCalling &&
+                               decision.kind == AgentStepDecision::Kind::ToolCall) {
                         protocolValid = false; // Text cannot manufacture a native call.
                         repairReason = QStringLiteral("Use native functions for tools, or an "
                                                       "explicit final/giveup JSON decision.");
@@ -804,7 +821,8 @@ AgentStepDecision LlmAgentRuntime::nextStep(const QString& goal,
             // is mandatory when the observation scope cannot support the
             // conclusion (or when the model produced no answer at all).
             const bool canonicalRequired =
-                ClaimGroundingResolver::canonicalObservationRequired(activeEvidence_);
+                ClaimGroundingResolver::canonicalObservationRequired(activeEvidence_) &&
+                !ClaimGroundingResolver::operationOnlyGoal(activeIntent_);
             if (canonicalRequired) {
                 if (const auto canonical = ClaimGroundingResolver::filesystemFinalAnswer(
                         activeIntent_, activeEvidence_, decision.answer)) {
@@ -1170,7 +1188,10 @@ QString LlmAgentRuntime::buildPlannerPrompt(const QString& goal,
                    "shell. Resolve named user folders through system-info knownDirectories before "
                    "using them; never invent /Desktop or /Documents. Directory metadata does not "
                    "authorize access. Copy claim IDs from context exactly; never invent them. "
-                   "After tool results, declare the final decision explicitly in visible JSON: "
+                   "When the task is done, stop calling tools and reply to the user in plain "
+                   "text: a short summary of what you did and found. Do not re-check a result "
+                   "you already observed. Only when the context lists required claim IDs, reply "
+                   "instead with visible JSON: "
                    "{\"action\":\"final\",\"grounding\":\"verified\",\"claims\":[],\"answer\":"
                    "\"specific answer\"}. "
                    "Use only observed evidence and the exact required claim IDs/assertions. "

@@ -10,6 +10,7 @@
 
 #include "sentinel/core/agent/LlmAgentRuntime.h"
 #include "sentinel/core/agent/NullAgentRuntime.h"
+#include "sentinel/core/chat/IChatHistoryStore.h"
 #include "sentinel/core/model/ModelLibrary.h"
 #include "sentinel/core/runtime/BuiltInToolProvider.h"
 #include "sentinel/core/runtime/IToolHandler.h"
@@ -83,6 +84,27 @@ public:
     bool failNext = false;
     bool bounded = false;
     std::function<void(const ChatRequestOptions&)> onRequest;
+};
+
+// A shared history holding another conversation's messages.
+class OtherConversationsStore final : public IChatHistoryStore {
+public:
+    QList<ChatMessage> loadMessages() const override {
+        return messages;
+    }
+    QList<ChatMessage> recentMessages(int) const override {
+        return messages;
+    }
+    QList<ChatMessage> searchMessages(const QString&, int, int) const override {
+        return messages;
+    }
+    void appendMessage(const ChatMessage& message) override {
+        messages.append(message);
+    }
+    void clear() override {
+        messages.clear();
+    }
+    QList<ChatMessage> messages;
 };
 
 AgentStepRecord sampleRecord() {
@@ -828,6 +850,62 @@ private slots:
         QVERIFY(failed.fullOutputPath.isEmpty());
         QVERIFY(!failed.artifactError.isEmpty());
     }
+    void workspaceReadsAreNotExternalDirectories() {
+        QTemporaryDir workspace;
+        QTemporaryDir outside;
+        QVERIFY(QDir(workspace.path()).mkpath(QStringLiteral("src")));
+        ExternalDirectoryGate gate;
+        QVERIFY(gate.isInsideWorkspace(workspace.filePath(QStringLiteral("src/main.cpp")),
+                                       workspace.path()));
+        QVERIFY(gate.isInsideWorkspace(QStringLiteral("src"), workspace.path()));
+        QVERIFY(
+            !gate.isInsideWorkspace(outside.filePath(QStringLiteral("x.txt")), workspace.path()));
+        QVERIFY(!gate.isInsideWorkspace(workspace.filePath(QStringLiteral("../escape")),
+                                        workspace.path()));
+        // A workspace bound to the home directory or "/" does not open everything.
+        QVERIFY(!gate.isInsideWorkspace(QDir::home().filePath(QStringLiteral("notes.txt")),
+                                        QDir::homePath()));
+        QVERIFY(!gate.isInsideWorkspace(QStringLiteral("/etc/hosts"), QStringLiteral("/")));
+        QVERIFY(!gate.isInsideWorkspace(workspace.filePath(QStringLiteral("a")), QString()));
+    }
+    void agentContextUsesOnlyItsOwnConversation() {
+        OtherConversationsStore shared;
+        ChatMessage foreign;
+        foreign.id = 7;
+        foreign.role = ChatRole::User;
+        foreign.content = QStringLiteral("secret from another chat");
+        shared.messages = {foreign};
+        ChatMessage earlier;
+        earlier.id = 1;
+        earlier.role = ChatRole::User;
+        earlier.content = QStringLiteral("my name is Semih");
+        ChatMessage reply;
+        reply.id = 2;
+        reply.role = ChatRole::Assistant;
+        reply.content = QStringLiteral("Nice to meet you, Semih");
+
+        AgentContextInput input;
+        input.goal = QStringLiteral("Write my name into name.md");
+        input.chatHistoryStore = &shared;
+        input.conversation = QList<ChatMessage>{earlier, reply};
+        input.workspaceContext.id = QStringLiteral("w");
+        input.workspaceContext.rootPath = QStringLiteral("/tmp/project");
+        const auto context = ContextEngine{}.build(input);
+        QString all;
+        for (const auto& item : context.items)
+            all += item.content + QLatin1Char('\n');
+        QVERIFY(all.contains(QStringLiteral("my name is Semih")));
+        QVERIFY(all.contains(QStringLiteral("Nice to meet you, Semih")));
+        QVERIFY(!all.contains(QStringLiteral("secret from another chat")));
+        QVERIFY(all.contains(QStringLiteral("Working folder: /tmp/project")));
+
+        // Without a conversation (older callers) the shared store is still used.
+        input.conversation.reset();
+        QString legacy;
+        for (const auto& item : ContextEngine{}.build(input).items)
+            legacy += item.content;
+        QVERIFY(legacy.contains(QStringLiteral("secret from another chat")));
+    }
     void processObservationRetainsFailureTailInPlanningContext() {
         AgentContextInput input;
         input.goal = QStringLiteral("Diagnose the failed build");
@@ -1165,13 +1243,10 @@ private slots:
                  AgentStepDecision::Kind::FinalAnswer);
     }
 
-    void nativeProseFinalRequiresExplicitDecision_data() {
-        QTest::addColumn<bool>("recover");
-        QTest::newRow("bounded-repair") << true;
-        QTest::newRow("indeterminate") << false;
-    }
-    void nativeProseFinalRequiresExplicitDecision() {
-        QFETCH(bool, recover);
+    void nativeProseAfterSuccessfulToolUseIsTheFinalAnswer() {
+        // As in other tool-calling agents, a plain reply without tool calls after successful
+        // work ends the run. It is offered as a verified final, so the loop's evidence gate
+        // still checks it; no extra JSON round trip is needed.
         auto provider = std::make_shared<FakeChatProvider>();
         ChatProviderReply call;
         call.success = true;
@@ -1182,10 +1257,7 @@ private slots:
         ChatProviderReply final;
         final.success = true;
         final.message = QStringLiteral("The audit file contains a greeting.");
-        auto explicitFinal = final;
-        explicitFinal.message =
-            R"({"action":"final","grounding":"verified","claims":[],"answer":"The audit file contains a greeting."})";
-        provider->scriptedRequests = {call, final, recover ? explicitFinal : final};
+        provider->scriptedRequests = {call, final};
         LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
         ModelBinding binding;
         binding.capabilities.contextWindow = 131072;
@@ -1212,20 +1284,15 @@ private slots:
         auto record = sampleRecord();
         record.toolId = QStringLiteral("read-file");
         record.observation = QStringLiteral("hello audit");
+        record.succeeded = true;
         const auto answer = runtime.nextStep(QStringLiteral("Read audit.txt"), {record});
-        QCOMPARE(provider->requestOptions.size(), 3);
-        QVERIFY(provider->prompts.last().contains(
-            QStringLiteral("Plain prose is not a valid final/giveup decision after tool use.")));
-        QVERIFY(provider->prompts.last().contains(
-            QStringLiteral("{\"action\":\"giveup\",\"reason\":\"specific blocker\"}")));
-        if (!recover) {
-            QCOMPARE(answer.kind, AgentStepDecision::Kind::GiveUp);
-            QCOMPARE(answer.failure, AgentStepFailure::CompletionIndeterminate);
-            return;
-        }
+        QCOMPARE(provider->requestOptions.size(), 2);
         QCOMPARE(answer.kind, AgentStepDecision::Kind::FinalAnswer);
         QCOMPARE(answer.answer, final.message);
-        QVERIFY(!answer.answer.contains(QStringLiteral("observed_text")));
+        QCOMPARE(answer.grounding, GroundingMode::Verified);
+        QVERIFY(answer.groundingDeclared);
+        // The instructions ask for plain text when done, not a mandatory JSON decision.
+        QVERIFY(provider->prompts.first().contains(QStringLiteral("reply to the user in plain")));
     }
 
     void malformedNativeBlockerPreservesDenialContext() {

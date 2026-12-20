@@ -11,6 +11,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <optional>
+
 namespace sentinel::core {
 class IChatHistoryStore;
 
@@ -61,6 +63,10 @@ struct AgentContextInput {
     QString goal;
     QString workspace;
     const IChatHistoryStore* chatHistoryStore = nullptr;
+    // Earlier turns of the conversation this run belongs to. When set, recent chat comes
+    // from here instead of the store shared by all conversations, and other conversations
+    // are not searched, so one chat never leaks into another.
+    std::optional<QList<ChatMessage>> conversation;
     const IMemoryStore* memoryStore = nullptr;
     QList<AgentStepRecord> steps;
     QList<EvidenceRecord> evidence;

@@ -58,6 +58,16 @@ bool ExternalDirectoryGate::canRequestPermission(const QString& path,
     return false;
 }
 
+bool ExternalDirectoryGate::isInsideWorkspace(const QString& path,
+                                              const QString& workspaceRoot) const {
+    const QString root = PathGuard::canonicalPath(workspaceRoot);
+    const QString home = PathGuard::canonicalPath(QDir::homePath());
+    if (root.isEmpty() || root == home || root == QStringLiteral("/"))
+        return false;
+    const QString canonical = resolvePath(path, root);
+    return !canonical.isEmpty() && isWithinDirectory(canonical, root) && !isSensitive(canonical);
+}
+
 void ExternalDirectoryGate::allowArtifactReads(const QString& sessionId, const QString& directory) {
     const QString canonical = PathGuard::canonicalPath(directory);
     std::lock_guard lock(m_mutex);

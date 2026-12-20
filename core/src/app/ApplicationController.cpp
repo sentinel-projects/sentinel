@@ -9392,6 +9392,15 @@ bool ApplicationController::startAgentLoopRun(const QString& goal, const QList<C
     for (const auto& attachment : attachments)
         if (!attachment.imageBytes.isEmpty()) options.inputImages.append({attachment.mimeType, attachment.imageBytes});
     options.autonomousMode = agentAutonomousMode_;
+    // The agent sees this conversation's earlier turns, not other conversations'. The goal
+    // was appended just before the run starts and reaches the planner separately.
+    {
+        auto turns = chatSession_->messages();
+        if (!turns.isEmpty() && turns.last().role == ChatRole::User &&
+            turns.last().content.trimmed() == goal.trimmed())
+            turns.removeLast();
+        options.conversation = turns;
+    }
     if (workspaceSettings_) {
         const WorkspaceService workspaces;
         const auto id = workspaces.normalizedWorkspaceId(

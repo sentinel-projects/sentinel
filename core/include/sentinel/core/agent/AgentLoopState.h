@@ -11,6 +11,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <optional>
+
 namespace sentinel::core {
 
 enum class AgentLoopPhase {
@@ -176,6 +178,10 @@ struct AgentLoopState {
     // read-back in this run. A mutation is never read back twice and never
     // re-executed by the recovery path.
     QStringList mutationReadBacks;
+    // A final rejected only for want of a read-back of its mutation. When the loop's own
+    // read-back then confirms the change, this answer is offered to the gate again
+    // instead of asking the model to restate it (models otherwise re-plan the task).
+    std::optional<AgentStepDecision> rejectedFinalAwaitingReadBack;
     int providerRecoveryAttempts = 0;
     QString finalAnswer;
     QString abortReason;

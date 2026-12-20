@@ -119,6 +119,9 @@ public:
     void setWorkspaceContext(AgentContextInput::WorkspaceContext context) {
         workspaceContext_ = std::move(context);
     }
+    void setConversation(std::optional<QList<ChatMessage>> conversation) {
+        conversation_ = std::move(conversation);
+    }
     void setResourceScope(QString root) {
         resourceScope_ = std::move(root);
     }
@@ -209,6 +212,7 @@ private:
     QList<Skill> skills_;
     const IMemoryStore* memoryStore_ = nullptr;
     const IChatHistoryStore* chatHistoryStore_ = nullptr;
+    std::optional<QList<ChatMessage>> conversation_;
     int contextWindowTokens_ = 0;
     int maxOutputTokens_ = 0;
     const IToolExecutor& executor_;

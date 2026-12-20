@@ -3574,6 +3574,10 @@ private slots:
         QTest::addColumn<QString>("variant");
         QTest::newRow("mutated-without-reread") << QStringLiteral("without-reread");
         QTest::newRow("mutated-with-reread") << QStringLiteral("with-reread");
+        // Seen with Qwen3-4B: after the loop's own read-back the model asks to read the file
+        // again instead of restating its answer. The rejected answer is re-offered instead.
+        QTest::newRow("mutated-model-rereads-after-recovery")
+            << QStringLiteral("model-rereads-after-recovery");
         QTest::newRow("repeat-after-reread") << QStringLiteral("repeat-after-reread");
         QTest::newRow("fabricated-claim-after-reread") << QStringLiteral("fabricated");
     }
@@ -3612,6 +3616,8 @@ private slots:
             planner.decisions = {readBefore, write, readAfter, write, final};
         } else if (variant == QStringLiteral("with-reread")) {
             planner.decisions = {readBefore, write, readAfter, final};
+        } else if (variant == QStringLiteral("model-rereads-after-recovery")) {
+            planner.decisions = {readBefore, write, final, readAfter};
         } else { // without-reread
             planner.decisions = {readBefore, write, final};
         }
@@ -3659,6 +3665,8 @@ private slots:
             QVERIFY2(state.phase == AgentLoopPhase::Completed,
                      qPrintable(terminalFailureDescription(state)));
             QVERIFY(!state.finalAnswer.isEmpty());
+            // The model is not asked again after the recovery: its answer is re-offered.
+            QCOMPARE(planner.calls, 3);
             QCOMPARE(fixture.handler.counts.value(QStringLiteral("read-file"), 0), 2);
             QCOMPARE(state.rejectedFinalAnswers, 1);
             QCOMPARE(state.finalVerificationRecoveries, 1);

@@ -288,6 +288,17 @@ AgentPlanningContext ContextEngine::build(const AgentContextInput& input) const 
         }
     }
 
+    if (!input.workspaceContext.rootPath.trimmed().isEmpty()) {
+        // Stated plainly and trusted: small models otherwise guessed "/" or home paths and
+        // were refused for leaving the workspace.
+        add({AgentContextKind::Workspace, AgentContextPriority::High,
+             QStringLiteral("workspace-root"),
+             QStringLiteral("Working folder: %1. Relative paths resolve here; files outside it "
+                            "cannot be reached.")
+                 .arg(input.workspaceContext.rootPath),
+             false},
+            80);
+    }
     if (!input.workspaceContext.id.isEmpty()) {
         const auto& workspace = input.workspaceContext;
         const auto summary =
@@ -306,9 +317,12 @@ AgentPlanningContext ContextEngine::build(const AgentContextInput& input) const 
 
     int conversationBudget = qMin(remaining / 2, 650);
     const int recentLimit = qBound(2, conversationBudget / 90, 6);
-    const auto conversation = input.chatHistoryStore && input.chatHistoryStore->isAvailable()
-                                  ? input.chatHistoryStore->recentMessages(recentLimit)
-                                  : QList<ChatMessage>{};
+    const auto conversation =
+        input.conversation
+            ? input.conversation->mid(qMax(0, int(input.conversation->size()) - recentLimit))
+        : input.chatHistoryStore && input.chatHistoryStore->isAvailable()
+            ? input.chatHistoryStore->recentMessages(recentLimit)
+            : QList<ChatMessage>{};
     for (const auto& message : conversation) {
         if (message.role == ChatRole::System || message.status == ChatMessageStatus::Error)
             continue;
@@ -321,10 +335,11 @@ AgentPlanningContext ContextEngine::build(const AgentContextInput& input) const 
     }
     int historyBudget = qMin(remaining / 3, 350);
     const int beforeId = conversation.isEmpty() ? 0 : conversation.first().id;
-    const auto historical = input.chatHistoryStore && input.chatHistoryStore->isAvailable()
-                                ? input.chatHistoryStore->searchMessages(
-                                      input.goal, qBound(1, historyBudget / 100, 3), beforeId)
-                                : QList<ChatMessage>{};
+    const auto historical =
+        !input.conversation && input.chatHistoryStore && input.chatHistoryStore->isAvailable()
+            ? input.chatHistoryStore->searchMessages(input.goal, qBound(1, historyBudget / 100, 3),
+                                                     beforeId)
+            : QList<ChatMessage>{};
     for (const auto& message : historical) {
         AgentContextItem item{
             AgentContextKind::History, AgentContextPriority::Normal, QString::number(message.id),

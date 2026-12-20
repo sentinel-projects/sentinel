@@ -62,6 +62,8 @@ struct AgentSessionOptions {
     QString responseProfileInstructions;
     QList<ChatImage> inputImages;
     AgentContextInput::WorkspaceContext workspaceContext;
+    // Earlier turns of the run's conversation (not including the goal itself).
+    std::optional<QList<ChatMessage>> conversation;
     QString workspaceName;
     QString presetId;
     QString profileVersion;

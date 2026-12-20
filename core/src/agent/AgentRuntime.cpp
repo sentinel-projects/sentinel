@@ -1173,6 +1173,7 @@ void AgentRuntime::configureLoop(AgentLoop& loop, const QString& sessionId,
                                  const AgentSessionOptions& options, const QString& goal) {
     loop.setResponseProfileInstructions(options.responseProfileInstructions);
     loop.setWorkspaceContext(options.workspaceContext);
+    loop.setConversation(options.conversation);
     loop.setSkills(skillService_.skills());
     const auto workspaceRoot = options.workspaceContext.rootPath.trimmed().isEmpty()
                                    ? QString{}

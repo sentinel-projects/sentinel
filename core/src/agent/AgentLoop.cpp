@@ -178,6 +178,7 @@ void AgentLoop::preparePlanningContext(const AgentLoopState& state) {
     if (!workspaceContext_.id.isEmpty())
         input.memoryAccess.authorizedWorkspaceIds.insert(workspaceContext_.id);
     input.chatHistoryStore = chatHistoryStore_;
+    input.conversation = conversation_;
     if (toolRegistry_) {
         for (const auto& tool : toolRegistry_->enabledTools())
             if (knownToolIds_.contains(tool.id))
@@ -374,6 +375,25 @@ std::optional<AgentStepDecision> postMutationReadBack(AgentLoopState& state,
         "This is a read-only verification of an already executed change; it does not repeat "
         "the change.");
     ++state.finalVerificationRecoveries;
+    return decision;
+}
+
+// After the loop's own read-back of a mutation succeeded, the final that was rejected for
+// lacking that read-back is offered to the gate once more. The gate decides as before; a
+// second rejection still ends the run.
+std::optional<AgentStepDecision> reofferConfirmedFinal(AgentLoopState& state) {
+    if (!state.rejectedFinalAwaitingReadBack || state.steps.isEmpty() ||
+        state.mutationReadBacks.isEmpty() || !state.steps.last().succeeded)
+        return std::nullopt;
+    const bool confirmed =
+        std::any_of(state.evidence.cbegin(), state.evidence.cend(), [&](const auto& item) {
+            return item.scope == EvidenceScope::Operation &&
+                   item.outcome == EvidenceOutcome::Verified && mutationConfirmedBy(state, item);
+        });
+    if (!confirmed)
+        return std::nullopt;
+    auto decision = std::move(state.rejectedFinalAwaitingReadBack);
+    state.rejectedFinalAwaitingReadBack.reset();
     return decision;
 }
 
@@ -671,10 +691,11 @@ bool repairRepeatedObservation(AgentLoopState& state, const ToolInvocationPlan& 
             "Repeated observation or already successful command was not executed. Do not rerun a "
             "successful test for the same file revision. Review the PENDING requirements and all "
             "current tool observations, not only "
-            "the latest result. If they satisfy the task, provide a verified final with the "
-            "required structured claims. Otherwise choose a different missing observation or "
-            "report the blocker. Do not repeat equivalent reads using another spelling of the "
-            "same path."));
+            "the latest result. If they satisfy the task, stop calling tools and reply to the "
+            "user in plain text with a short summary of what was done (use the structured "
+            "claims form only when the context lists required claim IDs). Otherwise choose a "
+            "different missing observation or report the blocker. Do not repeat equivalent "
+            "reads using another spelling of the same path."));
         return true;
     }
     // A repeated non-observation action after a successful step (for example a
@@ -740,6 +761,12 @@ QStringList AgentLoop::externalPathsRequiringApproval(const ToolInvocationPlan& 
                 continue;
             if (permissionService_ && permissionService_->evaluateAuthorization(
                                           request, sessionId) == PermissionEffect::Allow)
+                continue;
+            // The bound workspace is not an external directory, even when it lives under
+            // ~/Documents; writes there still go through the tool's own risk approval.
+            if (!workspaceContext_.rootPath.trimmed().isEmpty() &&
+                externalDirectoryGate_->isInsideWorkspace(request.resource,
+                                                          workspaceContext_.rootPath))
                 continue;
             if (externalDirectoryGate_->canRequestPermission(request.resource, workingDirectory()))
                 paths.append(request.resource);
@@ -848,8 +875,17 @@ ResourceAuthorizationResult AgentLoop::prepareResources(ToolInvocationPlan& plan
                       externalDirectoryGate_->isOwnArtifact(file.path.canonicalPath))) {
                     resolved.failure = FileSystemFailure::SecurityBoundaryViolation;
                     resolved.resource = file.path.canonicalPath;
+                    // Name the refused path and the workspace: one refused call stops the
+                    // whole batch, and without this the model concluded that the workspace
+                    // itself was unreachable.
                     resolved.reason =
-                        QStringLiteral("Resource is outside this agent's assigned workspace.");
+                        QStringLiteral("%1 is outside this agent's workspace %2. Use paths "
+                                       "inside the workspace (relative paths resolve there).")
+                            .arg(file.path.canonicalPath, resourceScope_);
+                    if (plan.invocations.size() > 1)
+                        resolved.reason += QStringLiteral(
+                            " No call in this batch was run; call the valid ones again "
+                            "without the refused one.");
                     return resolved;
                 }
         }
@@ -1109,8 +1145,12 @@ void AgentLoop::advanceAsync() {
         preparePlanningContext(asyncState_);
         planner_.setEvidence(asyncState_.evidence);
         traceStage(asyncState_, "planning", "enter");
-        if (const auto recovery = finalVerificationRecovery(asyncState_, workingDirectory(),
-                                                            knownToolIds_, toolRegistry_)) {
+        if (auto reoffered = reofferConfirmedFinal(asyncState_)) {
+            decision = *reoffered;
+            traceStage(asyncState_, "verification_recovery", "reoffered_final", &decision,
+                       workingDirectory());
+        } else if (const auto recovery = finalVerificationRecovery(asyncState_, workingDirectory(),
+                                                                   knownToolIds_, toolRegistry_)) {
             decision = *recovery;
             if (statusCallback_) {
                 statusCallback_(QStringLiteral("Planning requested final verification."));
@@ -1594,8 +1634,12 @@ AgentLoopState AgentLoop::advance(AgentLoopState state) {
             preparePlanningContext(state);
             planner_.setEvidence(state.evidence);
             traceStage(state, "planning", "enter");
-            if (const auto recovery = finalVerificationRecovery(state, workingDirectory(),
-                                                                knownToolIds_, toolRegistry_)) {
+            if (auto reoffered = reofferConfirmedFinal(state)) {
+                decision = *reoffered;
+                traceStage(state, "verification_recovery", "reoffered_final", &decision,
+                           workingDirectory());
+            } else if (const auto recovery = finalVerificationRecovery(
+                           state, workingDirectory(), knownToolIds_, toolRegistry_)) {
                 decision = *recovery;
                 if (statusCallback_) {
                     statusCallback_(QStringLiteral("Planning requested final verification."));
@@ -1963,6 +2007,7 @@ bool AgentLoop::acceptFinalAnswer(AgentLoopState& state, const AgentStepDecision
         gate.accepted = false;
         gate.repair = QStringLiteral("Required approval is still unresolved.");
     }
+    bool mutationUnconfirmed = false;
     if (gate.accepted && decision.grounding == GroundingMode::Verified) {
         for (const auto& operation : state.evidence) {
             if (operation.scope != EvidenceScope::Operation ||
@@ -1972,6 +2017,7 @@ bool AgentLoop::acceptFinalAnswer(AgentLoopState& state, const AgentStepDecision
                 continue;
             if (!mutationConfirmedBy(state, operation)) {
                 gate.accepted = false;
+                mutationUnconfirmed = true;
                 gate.repair = QStringLiteral(
                     "Observe the affected filesystem state after the mutation before "
                     "claiming a verified result.");
@@ -2037,7 +2083,8 @@ bool AgentLoop::acceptFinalAnswer(AgentLoopState& state, const AgentStepDecision
             // Narrow safety net: an observation whose coverage cannot support an absence
             // conclusion must keep the evidence-derived representation. Productive coding
             // finals and ordinary file explanations are published as natural language.
-            if (ClaimGroundingResolver::canonicalObservationRequired(state.evidence)) {
+            if (ClaimGroundingResolver::canonicalObservationRequired(state.evidence) &&
+                !ClaimGroundingResolver::operationOnlyGoal(state.observationIntent)) {
                 gate.accepted = false;
                 gate.repair =
                     QStringLiteral("The current observation scope cannot support that conclusion. "
@@ -2106,6 +2153,8 @@ bool AgentLoop::acceptFinalAnswer(AgentLoopState& state, const AgentStepDecision
     }
     if (statusCallback_)
         statusCallback_(QStringLiteral("Verification Pending"));
+    if (mutationUnconfirmed)
+        state.rejectedFinalAwaitingReadBack = decision;
     planner_.setPlannerFeedback(gate.repair);
     return false;
 }

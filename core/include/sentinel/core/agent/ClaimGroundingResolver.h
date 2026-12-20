@@ -29,6 +29,10 @@ public:
     // absence or completeness conclusion. Callers must keep the scoped,
     // evidence-derived representation in that case.
     static bool canonicalObservationRequired(const QList<EvidenceRecord>& evidence);
+    // True when every requirement of the goal is an operation (create, edit, delete…):
+    // the answer then reports what was done, not an inventory or absence conclusion, so a
+    // limited listing seen along the way does not force the evidence-derived text.
+    static bool operationOnlyGoal(const ObservationIntent& intent);
     static ClaimResolution resolve(const ObservationRequirement& claim,
                                    const QList<EvidenceRecord>& evidence,
                                    const ClaimAssertion& assertion);

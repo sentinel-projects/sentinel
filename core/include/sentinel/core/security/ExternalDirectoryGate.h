@@ -25,6 +25,10 @@ public:
     bool isAccessAllowed(const QString& path, const QString& workingDir, bool write = false) const;
     bool isPathSafe(const QString& path, const QString& workingDir) const;
     bool canRequestPermission(const QString& path, const QString& workingDir) const;
+    // True for a non-sensitive path inside the bound workspace root. Reading there needs
+    // no extra directory approval: the workspace is what the user gave the agent. A root
+    // equal to the home directory never counts, so binding ~ does not open all of it.
+    bool isInsideWorkspace(const QString& path, const QString& workspaceRoot) const;
     void setWorkingDirectory(const QString& dir);
     void setAuthorizationCheck(std::function<bool(const QString&, bool, const QString&)> check) {
         m_authorizationCheck = std::move(check);

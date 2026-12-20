@@ -502,6 +502,29 @@ private slots:
         QCOMPARE(intent.requirements.first().resourceHint, root + "/calc.py");
         QCOMPARE(intent.requirements.last().resourceHint, root);
     }
+    void operationGoalsDoNotForceTheScopedListingText() {
+        // A limited listing seen while creating a file must not replace the model's report
+        // of the creation; inventory and absence questions keep the scoped representation.
+        ObservationRequirement create;
+        create.domain = ObservationDomain::FileSystem;
+        create.purpose = ObservationPurpose::Operate;
+        create.resourceHint = QStringLiteral("selam.md");
+        ObservationRequirement inspect = create;
+        inspect.purpose = ObservationPurpose::Inspect;
+        ObservationIntent operation;
+        operation.requirements = {create};
+        QVERIFY(ClaimGroundingResolver::operationOnlyGoal(operation));
+        ObservationIntent mixed;
+        mixed.requirements = {create, inspect};
+        QVERIFY(!ClaimGroundingResolver::operationOnlyGoal(mixed));
+        ObservationIntent listing;
+        listing.requirements = {inspect};
+        QVERIFY(!ClaimGroundingResolver::operationOnlyGoal(listing));
+        QVERIFY(!ClaimGroundingResolver::operationOnlyGoal(ObservationIntent{}));
+        ObservationIntent unclear = operation;
+        unclear.indeterminate = true;
+        QVERIFY(!ClaimGroundingResolver::operationOnlyGoal(unclear));
+    }
     void genericMutationDoesNotRequireAnInventedImplementation() {
         FixedReplyProvider provider;
         provider.reply =
