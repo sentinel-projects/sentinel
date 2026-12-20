@@ -1326,6 +1326,12 @@ private slots:
     void modelLedProjectWorkStartsAndClosesWithAPlan() {
         auto provider = std::make_shared<FakeChatProvider>();
         provider->structuredConversation = true;
+        ChatProviderReply edit;
+        edit.success = true;
+        edit.toolCalls = {{QStringLiteral("call-0"), QStringLiteral("write-file"),
+                           QJsonObject{{QStringLiteral("path"), QStringLiteral("/w/a.txt")},
+                                       {QStringLiteral("content"), QStringLiteral("x")}},
+                           {}}};
         ChatProviderReply plan;
         plan.success = true;
         plan.toolCalls = {{QStringLiteral("call-1"), QStringLiteral("todo-write"),
@@ -1342,7 +1348,7 @@ private slots:
                                                     {QStringLiteral("status"), QStringLiteral("completed")}}}}},
                             {}}};
         ChatProviderReply done{true, QStringLiteral("Fixed it."), {}};
-        provider->scriptedRequests = {plan, early, close, done};
+        provider->scriptedRequests = {edit, plan, early, close, done};
         LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
         ModelBinding binding;
         binding.capabilities.contextWindow = 32768;
@@ -1350,21 +1356,40 @@ private slots:
         runtime.bindModel(binding, provider);
         const QString goal = QStringLiteral("Fix calc.py");
 
-        QCOMPARE(runtime.nextStep(goal, {}).kind, AgentStepDecision::Kind::ToolCall);
-        // Work that may change files asks for the plan first.
-        QVERIFY(provider->requestOptions.first().continuationNote.contains(QStringLiteral("todo-write")));
+        // A change without a plan is held once (nothing runs) and the plan comes first.
+        const auto first = runtime.nextStep(goal, {});
+        QCOMPARE(first.kind, AgentStepDecision::Kind::ToolCall);
+        QCOMPARE(first.toolId, QStringLiteral("todo-write"));
+        QVERIFY(provider->requestOptions.first().continuationNote.isEmpty());
+        QVERIFY(provider->requestOptions.at(1).continuationNote.contains(QStringLiteral("todo-write")));
         auto record = sampleRecord();
         record.toolId = QStringLiteral("todo-write");
         record.succeeded = true;
         // An answer while the plan is open is held once for the closing list.
         QCOMPARE(runtime.nextStep(goal, {record}).kind, AgentStepDecision::Kind::ToolCall);
-        QVERIFY(provider->requestOptions.at(2).continuationNote.contains(QStringLiteral("open steps")));
+        QVERIFY(provider->requestOptions.at(3).continuationNote.contains(QStringLiteral("open steps")));
         auto closing = record;
         closing.index = 2;
         const auto answer = runtime.nextStep(goal, {record, closing});
         QCOMPARE(answer.kind, AgentStepDecision::Kind::FinalAnswer);
         QCOMPARE(answer.answer, done.message);
-        QCOMPARE(provider->requestOptions.size(), 4);
+        QCOMPARE(provider->requestOptions.size(), 5);
+    }
+
+    void modelLedQuestionNeedsNoPlan() {
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->structuredConversation = true;
+        ChatProviderReply answer{true, QStringLiteral("Add edge-case tests."), {}};
+        provider->scriptedRequests = {answer};
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.capabilities.contextWindow = 32768;
+        binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+        runtime.bindModel(binding, provider);
+        const auto decision = runtime.nextStep(QStringLiteral("Which tests should we add?"), {});
+        QCOMPARE(decision.kind, AgentStepDecision::Kind::FinalAnswer);
+        QCOMPARE(provider->requestOptions.size(), 1);
+        QVERIFY(provider->requestOptions.first().continuationNote.isEmpty());
     }
 
     void modelLedRejectedCallGetsOneCorrection() {

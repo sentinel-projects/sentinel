@@ -142,6 +142,7 @@ private:
     // asked to close it before answering.
     mutable bool checklistOpen_ = false;
     mutable bool checklistClosingAsked_ = false;
+    mutable bool planRequested_ = false;
     QList<ChatMessage> conversation_;
     QString workspaceRoot_;
     QString responseProfile_;

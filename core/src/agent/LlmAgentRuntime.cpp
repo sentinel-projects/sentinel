@@ -170,6 +170,7 @@ void LlmAgentRuntime::bindModel(ModelBinding binding, std::shared_ptr<IChatProvi
     roundsSinceChecklist_ = -1;
     checklistOpen_ = false;
     checklistClosingAsked_ = false;
+    planRequested_ = false;
     boundProvider_ = std::move(provider);
     providerFactory_ = std::move(providerFactory);
     providerSerialization_ = std::make_shared<std::mutex>();
@@ -239,20 +240,6 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
         request += QStringLiteral("\n\n(Working folder: %1)").arg(workspaceRoot_);
     options.toolRounds = toolRounds_;
     options.continuationNote = feedback;
-    // Project work starts with a plan the user can watch: when the run may change files,
-    // the first request asks for the checklist before any other tool.
-    const bool mayChangeFiles =
-        std::any_of(options.tools.cbegin(), options.tools.cend(), [](const auto& tool) {
-            return tool.id == QLatin1String("write-file") || tool.id == QLatin1String("edit-file");
-        }) &&
-        std::any_of(options.tools.cbegin(), options.tools.cend(),
-                    [](const auto& tool) { return tool.id == QLatin1String("todo-write"); });
-    if (options.continuationNote.isEmpty() && mayChangeFiles && toolRounds_.isEmpty() &&
-        roundsSinceChecklist_ < 0 && history.isEmpty())
-        options.continuationNote = QStringLiteral(
-            "Before doing anything else, call todo-write with your plan for this task: one "
-            "short line per step in the user's language, the first step in_progress. If the "
-            "message needs no work (a greeting or a question), just answer instead.");
     // Small models write a plan and then forget it. After work that did not touch the plan,
     // remind them once per round so the list the user watches stays true.
     if (options.continuationNote.isEmpty() && roundsSinceChecklist_ > 0)
@@ -449,6 +436,26 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
                                        item.arguments,
                                        {},
                                        call.callId});
+        }
+        // Work starts with a plan the user can watch: the first call that would change files
+        // or run a command, made without a checklist, is held once and nothing runs. Questions
+        // and look-ups never need a plan.
+        static const QStringList changing{
+            QStringLiteral("write-file"),  QStringLiteral("edit-file"),
+            QStringLiteral("apply-patch"), QStringLiteral("delete-file"),
+            QStringLiteral("move-file"),   QStringLiteral("run-command")};
+        const bool planAvailable =
+            std::any_of(tools.cbegin(), tools.cend(),
+                        [](const auto& tool) { return tool.id == QLatin1String("todo-write"); });
+        if (valid && planAvailable && roundsSinceChecklist_ < 0 && !planRequested_ &&
+            std::any_of(decision.toolBatch.cbegin(), decision.toolBatch.cend(),
+                        [&](const auto& call) { return changing.contains(call.toolId); })) {
+            planRequested_ = true;
+            options.continuationNote = QStringLiteral(
+                "Before changing anything, call todo-write with your plan for this task: one "
+                "short line per step in the user's language, the first step in_progress. That "
+                "call did not run.");
+            continue;
         }
         if (!valid) {
             // Nothing ran. Tell the model what was wrong and let it try once more.
