@@ -9684,7 +9684,10 @@ void ApplicationController::onAgentLoopFinished(const AgentLoopState& state) {
     }
 
     if (!finalText.isEmpty()) {
-        appendAgentLoopChatMessage(finalText, state.phase == AgentLoopPhase::Completed);
+        // An approval request is replaced once the user answers; every terminal outcome,
+        // failures included, stays in the conversation so a reopened chat shows how the
+        // run ended instead of an unanswered question.
+        appendAgentLoopChatMessage(finalText, state.phase != AgentLoopPhase::AwaitingApproval);
     }
 
     const auto summaryText =
