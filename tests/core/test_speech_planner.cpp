@@ -4,6 +4,7 @@
 
 #include "sentinel/core/voice/SpeechPlanner.h"
 #include "sentinel/core/voice/UnifiedAudioService.h"
+#include "sentinel/core/runtime/ProcessSandbox.h"
 
 #include <QTemporaryDir>
 #include <QtEndian>
@@ -181,7 +182,8 @@ private slots:
         arguments = runtime.arguments(QStringLiteral("/a.wav"), {}, WhisperPlacement{});
         QVERIFY(!arguments.contains(QStringLiteral("-ng")));
         QVERIFY(!arguments.contains(QStringLiteral("-t")));
-        QVERIFY(!arguments.contains(QStringLiteral("-l")));
+        // No language: detect it; whisper-cli would otherwise assume English and translate.
+        QCOMPARE(arguments.at(arguments.indexOf(QStringLiteral("-l")) + 1), QStringLiteral("auto"));
     }
 
     void whisperModelSizeComesFromTheFileName() {
@@ -206,6 +208,36 @@ private slots:
         file.close();
         QCOMPARE(wavDurationMs(path), qint64(1500));
         QCOMPARE(wavDurationMs(dir.filePath(QStringLiteral("missing.wav"))), qint64(0));
+    }
+
+    // A GPU run sees the GPU's device nodes and sysfs read-only; any other run sees neither.
+    void gpuSandboxSeesTheHardwareOnlyWhenAsked() {
+#if !defined(Q_OS_LINUX)
+        QSKIP("bubblewrap sandbox is Linux only");
+#else
+        PlatformProcessSandbox sandbox;
+        QTemporaryDir workdir;
+        QTemporaryDir scratch;
+        SandboxExecutionPlan plan;
+        plan.workingDirectory = workdir.path();
+        plan.temporaryDirectory = scratch.path();
+        auto launch = sandbox.prepare(plan, QStringLiteral("/usr/bin/true"), {}, QProcessEnvironment());
+        if (launch.result.failureCategory == QLatin1String("BackendUnavailable"))
+            QSKIP("bubblewrap is not installed");
+        QVERIFY2(launch.permitted, qPrintable(launch.result.failureCategory));
+        QVERIFY(!launch.arguments.contains(QStringLiteral("/sys/module")));
+        QVERIFY(!launch.arguments.contains(QStringLiteral("--dev-bind")));
+
+        plan.gpuDeviceAccess = true;
+        launch = sandbox.prepare(plan, QStringLiteral("/usr/bin/true"), {}, QProcessEnvironment());
+        if (QFileInfo(QStringLiteral("/sys/module")).isDir()) {
+            const int at = launch.arguments.indexOf(QStringLiteral("/sys/module"));
+            QVERIFY(at > 0);
+            QCOMPARE(launch.arguments.at(at - 1), QStringLiteral("--ro-bind"));
+        }
+        if (QFileInfo::exists(QStringLiteral("/dev/nvidiactl")))
+            QVERIFY(launch.arguments.contains(QStringLiteral("/dev/nvidiactl")));
+#endif
     }
 };
 

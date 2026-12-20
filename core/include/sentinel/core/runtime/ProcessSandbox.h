@@ -21,6 +21,9 @@ struct SandboxExecutionPlan {
     bool isolateGitConfiguration = false;
     bool requireEnforcement = true;
     bool forbidDetachedChildren = false;
+    // The GPU device nodes (NVIDIA, AMD/Intel DRM, ROCm's kfd) are passed through, for a
+    // trusted local inference runtime such as whisper.cpp; never for model-requested tools.
+    bool gpuDeviceAccess = false;
 };
 
 struct SandboxExecutionResult {

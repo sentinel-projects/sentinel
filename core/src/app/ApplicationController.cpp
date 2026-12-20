@@ -3350,6 +3350,15 @@ QJsonObject ApplicationController::speechPlanSummary(const QString& language) co
                                                  : std::nullopt);
     auto summary = speechPlanJson(speech, live);
     summary.insert(QStringLiteral("installed_whisper_model"), whisperModelSizeFromPath(whisperModelPath_));
+    {
+        const std::lock_guard lock(*speechMeasurementMutex_);
+        if (const auto& measured = *lastSpeechMeasurement_)
+            summary.insert(QStringLiteral("measurement"),
+                           QJsonObject{{QStringLiteral("whisper_model"), measured->whisperModel},
+                                       {QStringLiteral("on_gpu"), measured->onGpu},
+                                       {QStringLiteral("audio_ms"), double(measured->audioMs)},
+                                       {QStringLiteral("processing_ms"), double(measured->processingMs)}});
+    }
     summary.insert(QStringLiteral("language"), !language.trimmed().isEmpty()
                                                    ? language.trimmed().left(2).toLower()
                                                    : QLocale::system().name().left(2).toLower());

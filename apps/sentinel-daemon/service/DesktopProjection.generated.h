@@ -490,6 +490,7 @@ result.insert("piperModelPath", s->piperModelPath());
 result.insert("whisperBinaryPath", s->whisperBinaryPath());
 result.insert("whisperModelPath", s->whisperModelPath());
 result.insert("piperFileOutputExecutionEnabled", (s->piperFileOutputExecutionEnabled() ? QStringLiteral("true") : QStringLiteral("false")));
+result.insert("whisperTranscriptionExecutionEnabled", (s->whisperTranscriptionExecutionEnabled() ? QStringLiteral("true") : QStringLiteral("false")));
 result.insert("selectedTtsEngine", s->selectedTtsEngine());
 result.insert("kokoroModelPath", s->kokoroModelPath());
 result.insert("kokoroVoice", s->kokoroVoice());
@@ -561,6 +562,7 @@ if (key == "piperModelPath") { s->setPiperModelPath(value); return s->storageErr
 if (key == "whisperBinaryPath") { s->setWhisperBinaryPath(value); return s->storageErrorCode().isEmpty(); }
 if (key == "whisperModelPath") { s->setWhisperModelPath(value); return s->storageErrorCode().isEmpty(); }
 if (key == "piperFileOutputExecutionEnabled") { if(value != "true" && value != "false") return false; s->setPiperFileOutputExecutionEnabled(value == "true"); return s->storageErrorCode().isEmpty(); }
+if (key == "whisperTranscriptionExecutionEnabled") { if(value != "true" && value != "false") return false; s->setWhisperTranscriptionExecutionEnabled(value == "true"); return s->storageErrorCode().isEmpty(); }
 if (key == "selectedTtsEngine") { s->setSelectedTtsEngine(value); return s->storageErrorCode().isEmpty(); }
 if (key == "kokoroModelPath") { s->setKokoroModelPath(value); return s->storageErrorCode().isEmpty(); }
 if (key == "kokoroVoice") { s->setKokoroVoice(value); return s->storageErrorCode().isEmpty(); }

@@ -198,7 +198,8 @@ SpeechProcessOutcome executeSpeechProcess(const QString& binary, const QStringLi
                                           const QByteArray& input, const QStringList& readablePaths,
                                           const QStringList& writablePaths, int timeoutMs,
                                           const std::shared_ptr<std::atomic_bool>& cancellation,
-                                          const QString& boundedOutputFile = {}) {
+                                          const QString& boundedOutputFile = {},
+                                          bool gpuDeviceAccess = false) {
     SpeechProcessOutcome outcome;
     QTemporaryDir privateDirectory;
     if (!privateDirectory.isValid()) {
@@ -214,6 +215,12 @@ SpeechProcessOutcome executeSpeechProcess(const QString& binary, const QStringLi
     sandbox.networkAllowed = false;
     sandbox.requireEnforcement = true;
     sandbox.forbidDetachedChildren = true;
+    sandbox.gpuDeviceAccess = gpuDeviceAccess;
+    // An engine is a folder: its program and the libraries it ships beside it (for example
+    // whisper.cpp with its CUDA runtime, found through $ORIGIN). Read-only.
+    const QString engineDirectory = QFileInfo(QFileInfo(binary).canonicalFilePath()).absolutePath();
+    if (!engineDirectory.isEmpty() && !sandbox.readablePaths.contains(engineDirectory))
+        sandbox.readablePaths.append(engineDirectory);
     ProcessRequest request;
     request.program = binary;
     request.arguments = arguments;
@@ -329,8 +336,10 @@ QStringList WhisperSttRuntime::arguments(const QString& path, const QString& lan
                                          const WhisperPlacement& placement) const {
     QStringList arguments{QStringLiteral("-m"), config_.model.expectedPath, QStringLiteral("-f"),
                           path};
-    if (!language.trimmed().isEmpty())
-        arguments.append({QStringLiteral("-l"), language.trimmed()});
+    // whisper-cli assumes English when no language is given, and then answers Turkish speech
+    // with an English translation. Without a language, let it detect the spoken one.
+    arguments.append({QStringLiteral("-l"),
+                      language.trimmed().isEmpty() ? QStringLiteral("auto") : language.trimmed()});
     if (placement.threads > 0)
         arguments.append({QStringLiteral("-t"), QString::number(placement.threads)});
     if (!placement.useGpu)
@@ -366,7 +375,7 @@ SpeechTranscript WhisperSttRuntime::transcribeFile(const QString& path, const QS
     const auto run =
         executeSpeechProcess(config_.binary.expectedPath, arguments, {},
                              {config_.binary.expectedPath, config_.model.expectedPath, path}, {},
-                             config_.budget.timeoutMs, cancellation);
+                             config_.budget.timeoutMs, cancellation, {}, placement.useGpu);
     if (cancellation && cancellation->load()) {
         output.failure = AudioFailure::Cancelled;
     } else if (run.record.timedOut) {
@@ -462,9 +471,8 @@ SpeechAudio PiperTtsRuntime::synthesize(const SpeechSynthesisRequest& request,
     }
     QStringList arguments{QStringLiteral("--model"), config_.voiceModel.expectedPath,
                           QStringLiteral("--output_file"), path};
-    if (!request.language.trimmed().isEmpty()) {
-        arguments.append({QStringLiteral("--language"), request.language.trimmed()});
-    }
+    // A Piper voice speaks one language; neither Piper's C++ CLI nor piper-tts takes a
+    // language option, and an unknown option fails the run.
     if (!config_.voiceModel.speaker.trimmed().isEmpty()) {
         arguments.append({QStringLiteral("--speaker"), config_.voiceModel.speaker.trimmed()});
     }

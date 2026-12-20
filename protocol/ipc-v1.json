@@ -5300,6 +5300,11 @@
       "read": "piperFileOutputExecutionEnabled",
       "write": "setPiperFileOutputExecutionEnabled"
     },
+    "whisperTranscriptionExecutionEnabled": {
+      "cpp": "bool",
+      "read": "whisperTranscriptionExecutionEnabled",
+      "write": "setWhisperTranscriptionExecutionEnabled"
+    },
     "selectedTtsEngine": {
       "cpp": "QString",
       "read": "selectedTtsEngine",

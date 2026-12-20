@@ -600,6 +600,32 @@ SandboxLaunch PlatformProcessSandbox::prepare(const SandboxExecutionPlan& plan,
             launch.arguments.append({QStringLiteral("--ro-bind"), canonical, name});
         }
     }
+    if (plan.gpuDeviceAccess) {
+        // Only device nodes that exist; their parents come from the sandbox's /dev.
+        QStringList devices;
+        const QDir dev(QStringLiteral("/dev"));
+        for (const auto& name : dev.entryList({QStringLiteral("nvidia*")}, QDir::System | QDir::Files))
+            devices << dev.filePath(name);
+        for (const auto* path : {"/dev/dri", "/dev/kfd"})
+            if (QFileInfo::exists(QString::fromLatin1(path)))
+                devices << QString::fromLatin1(path);
+        for (const auto& device : devices)
+            launch.arguments.append({QStringLiteral("--dev-bind"), device, device});
+        // GPU runtimes describe the hardware from sysfs before they open a device: CUDA
+        // fails with "OS call failed" without /sys/devices and /sys/module, ROCm reads its
+        // topology under /sys/class/kfd. Read-only hardware description, no user data.
+        bool sysCreated = false;
+        for (const auto* path : {"/sys/devices", "/sys/bus", "/sys/class", "/sys/module"}) {
+            if (!QFileInfo(QString::fromLatin1(path)).isDir())
+                continue;
+            if (!sysCreated) {
+                launch.arguments.append({QStringLiteral("--dir"), QStringLiteral("/sys")});
+                sysCreated = true;
+            }
+            launch.arguments.append({QStringLiteral("--ro-bind"), QString::fromLatin1(path),
+                                     QString::fromLatin1(path)});
+        }
+    }
     for (const auto& path : plan.readablePaths) {
         prepareParents(path);
         launch.arguments.append({QStringLiteral("--ro-bind"), path, path});
