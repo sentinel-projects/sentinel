@@ -641,6 +641,14 @@ public:
             return finish(reply, QStringLiteral("response_format_failure"));
         };
         if (parsed.outputLimit) {
+            // Why the budget ran out, without logging the conversation: a model caught in a
+            // loop repeats its own tail, a long answer does not.
+            const QString tail = parsed.text.right(160);
+            const bool looping = tail.size() >= 80 &&
+                                 parsed.text.left(parsed.text.size() - tail.size()).contains(tail);
+            qCWarning(nativeProviderDiagnostics).noquote()
+                << "Output limit reached:" << parsed.text.size() << "visible characters,"
+                << parsed.toolCalls.size() << "tool calls," << (looping ? "repeating its own text." : "no repetition.");
             auto reply = providerFailure(
                 QStringLiteral(
                     "Native provider output budget exhausted (finish_reason=length). "

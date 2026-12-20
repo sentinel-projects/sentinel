@@ -228,12 +228,23 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
     options.completeToolResults = true;
     options.reasoning = ReasoningControl::Low;
     options.systemPrompt = QString::fromUtf8(kModelLedSystemPrompt);
-    // Small models drift into English; name the user's language outright. The system
-    // locale is often English on Turkish desktops, so the message itself decides.
+    // Small models drift into English, and follow earlier English answers in the history
+    // over a rule at the end of the instructions. Name the user's language outright, and
+    // repeat it right where the model starts writing. The system locale is often English on
+    // Turkish desktops, so the user's own words decide: this message, or for a message
+    // without Turkish letters ("neden boyle"), the user's recent turns.
     static const QRegularExpression turkishLetters(QStringLiteral("[ğĞşŞıİçÇöÖüÜ]"));
-    if (goal.contains(turkishLetters))
+    bool turkish = goal.contains(turkishLetters);
+    for (int i = conversation_.size() - 1, seen = 0; !turkish && i >= 0 && seen < 3; --i) {
+        if (conversation_.at(i).role != ChatRole::User)
+            continue;
+        ++seen;
+        turkish = conversation_.at(i).content.contains(turkishLetters);
+    }
+    if (turkish)
         options.systemPrompt += QStringLiteral(
-            "\n- The user writes Turkish. Write your answers and checklist items in Turkish.");
+            "\n- The user writes Turkish. Write your answers and checklist items in Turkish, "
+            "even if earlier answers in this conversation were in English.");
     if (!responseProfile_.trimmed().isEmpty())
         options.systemPrompt += QStringLiteral("\n\nUser preferences:\n") + responseProfile_;
     for (const auto& message : conversation_) {
@@ -246,6 +257,8 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
     QString request = goal;
     if (!workspaceRoot_.isEmpty())
         request += QStringLiteral("\n\n(Working folder: %1)").arg(workspaceRoot_);
+    if (turkish)
+        request += QStringLiteral("\n\n(Yanıtını Türkçe yaz.)");
     options.toolRounds = toolRounds_;
     options.continuationNote = feedback;
     // Small models write a plan and then forget it. After work that did not touch the plan,
@@ -255,6 +268,9 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
             "If that finished a step of your checklist, call todo-write with the updated list "
             "(the step completed, the next one in_progress) before you continue. When "
             "everything is done, mark all steps completed, then answer.");
+    if (turkish && !toolRounds_.isEmpty())
+        options.continuationNote += (options.continuationNote.isEmpty() ? QString() : QStringLiteral(" "))
+                                    + QStringLiteral("Write your answer in Turkish.");
 
     // Fit the request into the model's window: the oldest tool output shrinks first, then
     // the oldest conversation turns go. The task, the instructions and the latest tool

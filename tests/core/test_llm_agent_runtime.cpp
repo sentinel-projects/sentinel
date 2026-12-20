@@ -1392,6 +1392,36 @@ private slots:
         QVERIFY(provider->requestOptions.first().continuationNote.isEmpty());
     }
 
+    // Earlier English answers must not pull the model into English: the user's language is
+    // named in the instructions and again in the message the model answers.
+    void modelLedKeepsTheUsersLanguageOverEnglishHistory() {
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->structuredConversation = true;
+        provider->scriptedRequests = {ChatProviderReply{true, QStringLiteral("Tamam."), {}},
+                                      ChatProviderReply{true, QStringLiteral("Sure."), {}}};
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.capabilities.contextWindow = 32768;
+        binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+        runtime.bindModel(binding, provider);
+        ChatMessage asked;
+        asked.role = ChatRole::User;
+        asked.content = QStringLiteral("main.rs dosyasını incele");
+        ChatMessage english;
+        english.role = ChatRole::Assistant;
+        english.content = QStringLiteral("I've examined the file; no changes are needed.");
+        runtime.setModelLedContext({asked, english}, {}, {});
+        // No Turkish letters in this message; the user's previous turn decides.
+        runtime.nextStep(QStringLiteral("neden ingilizce cevap veriyorsun"), {});
+        QVERIFY(provider->requestOptions.last().systemPrompt.contains(QStringLiteral("in Turkish")));
+        QVERIFY(provider->prompts.last().endsWith(QStringLiteral("(Yanıtını Türkçe yaz.)")));
+
+        runtime.setModelLedContext({}, {}, {});
+        runtime.nextStep(QStringLiteral("Which tests should we add?"), {});
+        QVERIFY(!provider->requestOptions.last().systemPrompt.contains(QStringLiteral("in Turkish")));
+        QVERIFY(!provider->prompts.last().contains(QStringLiteral("Türkçe")));
+    }
+
     void modelLedRejectedCallGetsOneCorrection() {
         auto provider = std::make_shared<FakeChatProvider>();
         provider->structuredConversation = true;
