@@ -1087,12 +1087,6 @@ if (homeChat.compact)
                              && coreWardenPreferences.mode !== "off" && homeChat.height >= 600
                     Layout.alignment: Qt.AlignHCenter
                 }
-                RuntimeStateStrip {
-                    Layout.fillWidth: true
-                    visible: homeChat.inChatMode && (homeChat.sendBusy || homeChat.agentAwaitingApproval)
-                    viewModel: homeChat.viewModel
-                    accent: homeChat.modeAccent
-                }
             }
 
         ListView {
@@ -1406,6 +1400,17 @@ if (homeChat.compact)
                     }
                 }
             }
+        }
+
+        // What Sentinel is doing right now; it lives outside the greeting block above, which
+        // is hidden as soon as a conversation has messages.
+        RuntimeStateStrip {
+            Layout.fillWidth: true
+            Layout.maximumWidth: 800
+            Layout.alignment: Qt.AlignHCenter
+            visible: homeChat.inChatMode && (homeChat.sendBusy || homeChat.agentAwaitingApproval)
+            viewModel: homeChat.viewModel
+            accent: homeChat.modeAccent
         }
 
         Rectangle {

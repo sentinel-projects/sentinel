@@ -5031,34 +5031,64 @@ Düzeltme / içe aktarma makbuzları: %9</translation>
 <context>
     <name>RuntimeStateStrip</name>
     <message>
-        <location filename="../ui/qml/components/chat/RuntimeStateStrip.qml" line="+27"/>
-        <source>Provider</source>
-        <translation>Sağlayıcı</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Readiness</source>
-        <translation>Hazır olma durumu</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Health</source>
-        <translation>Sağlık</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Stream</source>
-        <translation>Akış</translation>
+        <location filename="../ui/qml/components/chat/RuntimeStateStrip.qml" line="+30"/>
+        <source>Waiting for your approval</source>
+        <translation>Onayını bekliyor</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Streaming</source>
-        <translation>Akış</translation>
+        <source>Using tool: %1</source>
+        <translation>Araç kullanılıyor: %1</translation>
     </message>
     <message>
-        <location line="+8"/>
-        <source>Tools</source>
-        <translation>Araçlar</translation>
+        <location line="+1"/>
+        <source>Starting the agent</source>
+        <translation>Agent başlatılıyor</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Running a tool</source>
+        <translation>Araç çalışıyor</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Reading the tool result</source>
+        <translation>Araç sonucu okunuyor</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The model is thinking</source>
+        <translation>Model düşünüyor</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sending</source>
+        <translation>Gönderiliyor</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The model is preparing an answer</source>
+        <translation>Model yanıt hazırlıyor</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Writing the answer</source>
+        <translation>Yanıt yazılıyor</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Working</source>
+        <translation>Çalışıyor</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 s</source>
+        <translation>%1 sn</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 min %2 s</source>
+        <translation>%1 dk %2 sn</translation>
     </message>
 </context>
 <context>

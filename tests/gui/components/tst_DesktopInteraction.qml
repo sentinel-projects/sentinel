@@ -28,6 +28,10 @@ TestCase {
         property string localRuntimeHealth: "Unknown"
         property string localInferenceStreamStatus: "Idle"
         property string latestToolExecutionStatus: ""
+        property bool agentLoopActive: false
+        property bool agentAwaitingApproval: false
+        property string latestAgentActivitySummary: ""
+        property string activeRuntimeModelLabel: "fixture-model.gguf"
     }
     Rectangle {
         id: canvas
@@ -104,14 +108,20 @@ TestCase {
         compare(control.checked, true)
     }
     function test_stream_cancel_and_denial_projection() {
-        verify(hasText(strip, "Readiness: Unavailable"))
+        verify(hasText(strip, "· fixture-model.gguf"))
+        backend.chatSendLifecycleState = "sending"
+        tryVerify(function() { return hasText(strip, "The model is preparing an answer") })
         backend.chatSendLifecycleState = "streaming"
-        tryVerify(function() { return hasText(strip, "Stream: Streaming") })
-        backend.chatSendLifecycleState = "cancelled"
-        backend.localInferenceStreamStatus = "Cancelled"
-        tryVerify(function() { return hasText(strip, "Stream: Cancelled") })
-        backend.latestToolExecutionStatus = "Denied"
-        tryVerify(function() { return hasText(strip, "Tools: Denied") })
+        tryVerify(function() { return hasText(strip, "Writing the answer") })
+        backend.agentLoopActive = true
+        backend.latestAgentActivitySummary = "read-file: Tool requested"
+        tryVerify(function() { return hasText(strip, "Using tool: read-file") })
+        backend.latestAgentActivitySummary = "ModelRequestStarted"
+        tryVerify(function() { return hasText(strip, "The model is thinking") })
+        backend.agentAwaitingApproval = true
+        tryVerify(function() { return hasText(strip, "Waiting for your approval") })
+        backend.agentAwaitingApproval = false
+        backend.agentLoopActive = false
         backend.globalErrorMessage = "Daemon disconnected; retry when connected"
         backend.globalErrorVisible = true
         tryVerify(function() { return hasText(strip, backend.globalErrorMessage) })
