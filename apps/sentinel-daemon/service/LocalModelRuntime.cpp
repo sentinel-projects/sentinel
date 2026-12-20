@@ -150,7 +150,10 @@ LocalModelRuntime::LaunchPlan LocalModelRuntime::planLaunch(
     // take about 10K tokens), while a model's full trained window can exhaust memory.
     if (shape && shape->trainedContextLength && *shape->trainedContextLength > 0) {
         qint64 context = qMin<qint64>(*shape->trainedContextLength, kMaximumAutomaticContextSize);
-        const auto perToken = shape->kvCacheBytesPerToken();
+        // The runtime is launched with a q8_0 cache: 34 bytes per 32 values instead of 64.
+        const auto f16PerToken = shape->kvCacheBytesPerToken();
+        const std::optional<qint64> perToken =
+            f16PerToken ? std::optional<qint64>(*f16PerToken * 17 / 32) : std::nullopt;
         if (perToken && hardware.systemRamBytes && *hardware.systemRamBytes > 0) {
             const qint64 budget = *hardware.systemRamBytes / 4;
             while (context > kDefaultContextSize && context * *perToken > budget)
@@ -418,6 +421,11 @@ void LocalModelRuntime::launch(const QUrl& endpoint, const QString& file, const 
                          "--ctx-size",     QString::number(contextSize),
                          "--n-gpu-layers", gpuOffload ? "999" : "0",
                          "--parallel",     "1",
+                         // An 8-bit key/value cache holds twice the context in the same
+                         // memory with no visible quality loss; it needs flash attention.
+                         "--flash-attn",   "on",
+                         "--cache-type-k", "q8_0",
+                         "--cache-type-v", "q8_0",
                          "--jinja"};
     request.timeoutMs = 0;
     // Explicit provider activation authorizes this fixed local runtime command, never a

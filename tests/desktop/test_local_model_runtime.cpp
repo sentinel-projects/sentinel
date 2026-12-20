@@ -410,6 +410,9 @@ private slots:
         QCOMPARE(f.starts.size(), 1);
         const auto args = f.starts.first().arguments;
         QCOMPARE(args.value(args.indexOf("--n-gpu-layers") + 1), QString("0"));
+        QCOMPARE(args.value(args.indexOf("--cache-type-k") + 1), QString("q8_0"));
+        QCOMPARE(args.value(args.indexOf("--cache-type-v") + 1), QString("q8_0"));
+        QCOMPARE(args.value(args.indexOf("--flash-attn") + 1), QString("on"));
         QCOMPARE(args.value(args.indexOf("--ctx-size") + 1), QString("8192"));
     }
     // A GPU launch uses the user's context override and, if it dies before the model is
@@ -521,12 +524,12 @@ private slots:
         shape.blockCount = 36;
         shape.headCountKv = 8;
         shape.keyLength = 128;
-        shape.valueLength = 128; // 147456 bytes per token
+        shape.valueLength = 128; // 147456 f16 bytes, 78336 q8_0 bytes per token
         HardwareFacts machine;
-        machine.systemRamBytes = 32LL * 1024 * 1024 * 1024; // quarter: 8 GiB, fits 32K (4.5 GiB)
+        machine.systemRamBytes = 16LL * 1024 * 1024 * 1024; // quarter: 4 GiB, fits 32K (2.4 GiB)
         QCOMPARE(LocalModelRuntime::planLaunch(entry, machine, std::nullopt, shape).contextSize,
                  32768);
-        machine.systemRamBytes = 15LL * 1024 * 1024 * 1024; // quarter: 3.75 GiB, fits 16K
+        machine.systemRamBytes = 6LL * 1024 * 1024 * 1024; // quarter: 1.5 GiB, fits 16K
         QCOMPARE(LocalModelRuntime::planLaunch(entry, machine, std::nullopt, shape).contextSize,
                  16384);
         machine.systemRamBytes = 2LL * 1024 * 1024 * 1024; // never below the old 8K default
