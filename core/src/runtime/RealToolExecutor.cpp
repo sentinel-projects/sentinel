@@ -1766,6 +1766,12 @@ ToolExecutionResult RealToolExecutor::executeEditFile(const PlannedToolInvocatio
     if (oldText == newText)
         return {ToolExecutionStatus::Failed,
                 QStringLiteral("edit-file: oldString and newString are identical.")};
+    // An empty search text matches everywhere: a model that sent it to replace a whole
+    // file got its text inserted between every character instead.
+    if (oldText.trimmed().isEmpty())
+        return {ToolExecutionStatus::Failed,
+                QStringLiteral("edit-file: oldString is empty. Copy the exact text to replace "
+                               "from the file, or use write-file to replace the whole file.")};
     const auto read = fileSystemService_.readFile(*path.value, 16 * 1024 * 1024);
     if (!read.ok())
         return fileToolFailure(QStringLiteral("edit-file"), read);

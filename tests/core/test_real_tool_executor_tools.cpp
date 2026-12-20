@@ -588,6 +588,32 @@ private slots:
         QVERIFY(!content.contains(QStringLiteral("return 1;")));
     }
 
+    void editFileRefusesAnEmptySearchTextOnAnExistingFile() {
+        // Seen with Qwen3-4B: an empty oldString on an existing test file inserted the new
+        // text between every character. The file must stay unchanged.
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("test_calc.py"));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
+        file.write("from calc import add\nprint(\"OK\")\n");
+        file.close();
+        const auto oldCwd = QDir::currentPath();
+        QVERIFY(QDir::setCurrent(dir.path()));
+        RealToolExecutor executor;
+        const auto result =
+            runTool(executor, QStringLiteral("edit-file"),
+                    {ToolInvocationArgument{QStringLiteral("path"), QStringLiteral("test_calc.py")},
+                     ToolInvocationArgument{QStringLiteral("oldString"), QString()},
+                     ToolInvocationArgument{QStringLiteral("newString"),
+                                            QStringLiteral("from calc import add, mul\n")}},
+                    QStringList{});
+        QVERIFY(QDir::setCurrent(oldCwd));
+        QCOMPARE(result.status, ToolExecutionStatus::Failed);
+        QVERIFY(result.summary.contains(QStringLiteral("oldString is empty")));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), QByteArray("from calc import add\nprint(\"OK\")\n"));
+    }
+
     void editFileCreatesNewFileWithEmptyOldString() {
         QTemporaryDir dir;
         const auto oldCwd = QDir::currentPath();
