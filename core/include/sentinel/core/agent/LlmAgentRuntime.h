@@ -7,6 +7,7 @@
 #include "sentinel/core/agent/ContextEngine.h"
 #include "sentinel/core/agent/IAgentRuntime.h"
 #include "sentinel/core/agent/IAgentStepPlanner.h"
+#include "sentinel/core/chat/ChatMessage.h"
 #include "sentinel/core/context/ContextBudgetManager.h"
 #include "sentinel/core/interfaces/IChatProvider.h"
 #include "sentinel/core/model/ModelRouting.h"
@@ -85,6 +86,17 @@ public:
         allowedToolFilterSet_ = true;
     }
     std::unique_ptr<LlmAgentRuntime> forkForSubagent(const QStringList& allowedTools) const;
+    // Model-led planning: on an OpenAI-compatible endpoint with native tool calling the run
+    // is a plain message exchange. A short system message, the conversation's earlier turns,
+    // the task, then every tool call and result of the run as messages; a reply without tool
+    // calls is the answer. No separate intent classification request is made.
+    bool modelLed() const;
+    void setModelLedContext(QList<ChatMessage> conversation, QString workspaceRoot,
+                            QString responseProfile) {
+        conversation_ = std::move(conversation);
+        workspaceRoot_ = std::move(workspaceRoot);
+        responseProfile_ = std::move(responseProfile);
+    }
     void setOperationClockForTesting(OperationDeadline::Clock clock) {
         operationClock_ = std::move(clock);
     }
@@ -96,6 +108,9 @@ private:
     AgentStepDecision decisionFromLlmOutput(const QString& output) const;
     AgentStepDecision decisionFromObject(const QJsonObject& object) const;
     AgentStepDecision decisionFromNativeCall(const ChatProviderReply::ToolCall& call) const;
+    AgentStepDecision nextModelLedStep(const QString& goal, const QList<AgentStepRecord>& history,
+                                       const std::shared_ptr<OperationDeadline>& operation,
+                                       const QString& feedback) const;
 
     QList<ToolDescriptor> tools_;
     const IToolRegistry* registry_ = nullptr;
@@ -119,6 +134,11 @@ private:
     mutable QList<ChatRequestOptions::ToolResult> nativeResults_;
     mutable int awaitingNativeResults_ = 0;
     mutable qsizetype nativeHistoryCursor_ = 0;
+    mutable QList<ChatRequestOptions::ToolRound> toolRounds_;
+    mutable QString pendingAssistantText_;
+    QList<ChatMessage> conversation_;
+    QString workspaceRoot_;
+    QString responseProfile_;
     mutable bool lastDecisionUsedLlm_ = false;
     mutable int lastProviderRecoveryAttempts_ = 0;
     mutable std::function<void(const QString&)> streamObserver_;

@@ -7,6 +7,7 @@
 #include "sentinel/core/agent/ClaimGroundingResolver.h"
 #include "sentinel/core/agent/ObservationPolicy.h"
 #include "sentinel/core/provider/ProviderCapabilityNormalizer.h"
+#include "sentinel/core/provider/protocols/openai_compatible/OpenAiCompatibleProtocol.h"
 #include "sentinel/core/runtime/IToolRegistry.h"
 #include "sentinel/core/runtime/ProviderRequestRuntime.h"
 #include "sentinel/core/runtime/ToolArgumentValidator.h"
@@ -164,12 +165,274 @@ void LlmAgentRuntime::bindModel(ModelBinding binding, std::shared_ptr<IChatProvi
     awaitingNativeResults_ = 0;
     nativeHistoryCursor_ = 0;
     nativeResults_.clear();
+    toolRounds_.clear();
+    pendingAssistantText_.clear();
     boundProvider_ = std::move(provider);
     providerFactory_ = std::move(providerFactory);
     providerSerialization_ = std::make_shared<std::mutex>();
     serializeProviderRequests_ = false;
     modelBinding_ = std::move(binding);
     provider_ = boundProvider_.get();
+}
+
+bool LlmAgentRuntime::modelLed() const {
+    return provider_ && provider_->supportsStructuredConversation() &&
+           modelBinding_.capabilities.nativeToolCalling == CapabilitySupport::Supported;
+}
+
+namespace {
+
+// Kept short on purpose: local models follow a few plain rules better than a long contract,
+// and every token here is repeated on every step of the run.
+const char* const kModelLedSystemPrompt =
+    "You are Sentinel, an assistant that works on the user's own computer through tools.\n"
+    "- Work in the working folder unless the user names another path. Use absolute paths.\n"
+    "- Use tools to look at files, change them and run commands. Never invent file contents, "
+    "command output or results you did not observe.\n"
+    "- Read a file before you edit it. Prefer edit-file for small changes and write-file for "
+    "new files or full rewrites.\n"
+    "- After changing code, run the relevant test or program when there is one, and fix what "
+    "fails.\n"
+    "- If a tool is denied or fails, do not pretend it worked: try another way or explain what "
+    "blocked you.\n"
+    "- For questions that need no tools, just answer.\n"
+    "- When the task is done, stop calling tools and reply to the user in plain text, in the "
+    "user's language: what you did, where, and the result. Keep it short.";
+
+int estimatedTokens(qsizetype bytes) {
+    return int((bytes + 2) / 3) + 64;
+}
+
+} // namespace
+
+AgentStepDecision
+LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepRecord>& history,
+                                  const std::shared_ptr<OperationDeadline>& operation,
+                                  const QString& feedback) const {
+    ChatRequestOptions options;
+    options.cancellationToken = streamCancellationToken_;
+    options.deadlineMs = operation->childTimeoutMs(agentInferenceDeadlineMs(modelBinding_, 120000));
+    options.operationDeadline = operation;
+    options.images = inputImages_;
+    options.nativeToolCalling = true;
+    options.tools = availableTools();
+    options.completeToolResults = true;
+    options.reasoning = ReasoningControl::Low;
+    options.systemPrompt = QString::fromUtf8(kModelLedSystemPrompt);
+    if (!responseProfile_.trimmed().isEmpty())
+        options.systemPrompt += QStringLiteral("\n\nUser preferences:\n") + responseProfile_;
+    for (const auto& message : conversation_) {
+        if (message.role == ChatRole::System || message.content.trimmed().isEmpty())
+            continue;
+        options.history.append(
+            {message.role == ChatRole::Assistant ? ChatTurn::Role::Assistant : ChatTurn::Role::User,
+             message.content});
+    }
+    QString request = goal;
+    if (!workspaceRoot_.isEmpty())
+        request += QStringLiteral("\n\n(Working folder: %1)").arg(workspaceRoot_);
+    options.toolRounds = toolRounds_;
+    options.continuationNote = feedback;
+
+    // Fit the request into the model's window: the oldest tool output shrinks first, then
+    // the oldest conversation turns go. The task, the instructions and the latest tool
+    // results are always sent.
+    const int window = modelBinding_.capabilities.contextWindow.value_or(0);
+    const int outputCap = modelBinding_.capabilities.maxOutputTokens.value_or(0);
+    int output = outputCap > 0 ? qMin(outputCap, 4096) : 4096;
+    if (window > 0)
+        output = qMin(output, qMax(512, window / 4));
+    options.maxOutputTokens = output;
+    const auto requestTokens = [&] {
+        qsizetype bytes = options.systemPrompt.toUtf8().size() + request.toUtf8().size() +
+                          options.continuationNote.toUtf8().size();
+        for (const auto& turn : options.history)
+            bytes += turn.content.toUtf8().size() + 16;
+        for (const auto& tool : options.tools)
+            bytes += QJsonDocument(provider::openAiCompatibleToolDefinition(tool))
+                         .toJson(QJsonDocument::Compact)
+                         .size();
+        for (const auto& round : options.toolRounds) {
+            bytes += round.assistantText.toUtf8().size();
+            for (const auto& call : round.calls)
+                bytes += QJsonDocument(call.arguments).toJson(QJsonDocument::Compact).size() + 64;
+            for (const auto& result : round.results)
+                bytes += result.content.toUtf8().size() + 32;
+        }
+        return estimatedTokens(bytes);
+    };
+    if (window > 0) {
+        const int limit = window - output - 256;
+        for (int i = 0; i + 1 < options.toolRounds.size() && requestTokens() > limit; ++i)
+            for (auto& result : options.toolRounds[i].results)
+                if (result.content.size() > 600)
+                    result.content =
+                        result.content.left(600) + QStringLiteral("\n[older output shortened]");
+        while (!options.history.isEmpty() && requestTokens() > limit)
+            options.history.removeFirst();
+        for (int i = 0; i < options.toolRounds.size() && requestTokens() > limit; ++i)
+            for (auto& result : options.toolRounds[i].results)
+                if (result.content.size() > 2000)
+                    result.content =
+                        result.content.left(2000) + QStringLiteral("\n[output shortened]");
+        if (requestTokens() > limit) {
+            AgentStepDecision failure;
+            failure.kind = AgentStepDecision::Kind::GiveUp;
+            failure.failure = AgentStepFailure::ContextBudgetExhausted;
+            failure.reason =
+                QStringLiteral("The task no longer fits the model's context window (%1 tokens). "
+                               "Start a new conversation or pick a model with a larger window.")
+                    .arg(window);
+            return failure;
+        }
+    }
+    budgetDiagnostics_ = QJsonObject{{QStringLiteral("model_led"), true},
+                                     {QStringLiteral("estimated_input_tokens"), requestTokens()},
+                                     {QStringLiteral("output_reserve_tokens"), output},
+                                     {QStringLiteral("effective_context_tokens"), window},
+                                     {QStringLiteral("tool_rounds"), options.toolRounds.size()}};
+
+    const auto sendOnce = [&] {
+        if (auto stopped = stoppedProviderOperation(streamCancellationToken_, operation))
+            return *stopped;
+        if (serializeProviderRequests_ && providerSerialization_) {
+            std::unique_lock lock(*providerSerialization_, std::defer_lock);
+            while (!lock.try_lock()) {
+                if (auto stopped = stoppedProviderOperation(streamCancellationToken_, operation))
+                    return *stopped;
+                ProviderRequestRuntime::backoff(10, streamCancellationToken_, operation);
+            }
+            return provider_->sendRequest(request, options);
+        }
+        return provider_->sendRequest(request, options);
+    };
+
+    QString repairReason;
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        auto reply = enforceProviderOperationStop(sendOnce(), streamCancellationToken_, operation);
+        // A local server answers 503 while it is still loading the model; wait for it
+        // instead of failing the run on its first request.
+        for (int wait = 0;
+             wait < 90 && !reply.success && reply.httpStatus == 503 &&
+             ProviderRequestRuntime::backoff(2000, streamCancellationToken_, operation);
+             ++wait)
+            reply = enforceProviderOperationStop(sendOnce(), streamCancellationToken_, operation);
+        if (!reply.success) {
+            AgentStepDecision failure;
+            failure.kind = AgentStepDecision::Kind::GiveUp;
+            failure.providerFailure = ProviderFailureMetadata{
+                reply.lifecycle, reply.category, reply.httpStatus, reply.attempts, reply.requestId};
+            const bool contextExhausted =
+                reply.errorMessage.contains(QStringLiteral("context"), Qt::CaseInsensitive) &&
+                (reply.errorMessage.contains(QStringLiteral("exceed"), Qt::CaseInsensitive) ||
+                 reply.errorMessage.contains(QStringLiteral("maximum"), Qt::CaseInsensitive));
+            if (contextExhausted) {
+                failure.failure = AgentStepFailure::ContextBudgetExhausted;
+                failure.reason = QStringLiteral("The model's context window is full. Start a new "
+                                                "conversation or pick a model with a larger "
+                                                "window.");
+                return failure;
+            }
+            failure.reason =
+                QStringLiteral("Model request failed [%1]: %2")
+                    .arg(chatProviderErrorCategoryName(reply.category), reply.errorMessage);
+            return failure;
+        }
+        lastDecisionUsedLlm_ = true;
+        if (reply.toolCalls.isEmpty()) {
+            const auto answer = reply.message.trimmed();
+            if (answer.isEmpty()) {
+                repairReason = QStringLiteral("Your reply was empty. Call a tool or answer the "
+                                              "user in plain text.");
+                options.continuationNote = repairReason;
+                continue;
+            }
+            // A reply without tool calls is the answer. It is grounded in this run's
+            // observations when any tool succeeded, otherwise in the conversation.
+            AgentStepDecision decision;
+            decision.kind = AgentStepDecision::Kind::FinalAnswer;
+            decision.answer = answer;
+            const bool observed =
+                std::any_of(activeEvidence_.cbegin(), activeEvidence_.cend(), [](const auto& item) {
+                    return item.outcome == EvidenceOutcome::Verified;
+                });
+            decision.grounding = observed ? GroundingMode::Verified : GroundingMode::Context;
+            decision.groundingDeclared = true;
+            return decision;
+        }
+        if (reply.toolCalls.size() > 8) {
+            repairReason = QStringLiteral("Call at most 8 tools at once.");
+            options.continuationNote = repairReason;
+            continue;
+        }
+        const auto tools = options.tools;
+        AgentStepDecision decision;
+        bool valid = true;
+        for (const auto& call : reply.toolCalls) {
+            auto item = decisionFromNativeCall(call);
+            if (item.kind != AgentStepDecision::Kind::ToolCall) {
+                valid = false;
+                repairReason = QStringLiteral("Unknown tool %1. Use only the listed tools with "
+                                              "object arguments.")
+                                   .arg(call.toolId);
+                break;
+            }
+            const auto tool = std::find_if(tools.cbegin(), tools.cend(), [&](const auto& entry) {
+                return entry.id == item.toolId;
+            });
+            const auto checked = tool == tools.cend()
+                                     ? ToolValidationResult{}
+                                     : ToolArgumentValidator::validate(*tool, item.arguments);
+            if (tool == tools.cend() || !checked.valid) {
+                QStringList errors;
+                for (const auto& error : checked.errors)
+                    errors.append(error.path + QStringLiteral(": ") + error.message);
+                valid = false;
+                repairReason = tool == tools.cend()
+                                   ? QStringLiteral("Tool is not available: %1").arg(item.toolId)
+                                   : QStringLiteral("Invalid arguments for %1: %2. Contract: %3")
+                                         .arg(item.toolId, errors.join(QStringLiteral("; ")),
+                                              ToolArgumentValidator::compactContract(*tool));
+                break;
+            }
+            if (item.toolId == QLatin1String("run-command") &&
+                std::any_of(item.arguments.cbegin(), item.arguments.cend(), [&](const auto& arg) {
+                    return arg.id == QLatin1String("command") &&
+                           arg.value.trimmed() == goal.trimmed();
+                })) {
+                valid = false;
+                repairReason = QStringLiteral("Use a real shell command or a dedicated tool.");
+                break;
+            }
+            if (decision.toolBatch.isEmpty())
+                decision = item;
+            decision.toolBatch.append({item.toolId,
+                                       item.toolName,
+                                       item.riskLevel,
+                                       item.executionMode,
+                                       item.arguments,
+                                       {},
+                                       call.callId});
+        }
+        if (!valid) {
+            // Nothing ran. Tell the model what was wrong and let it try once more.
+            options.continuationNote =
+                QStringLiteral("Your tool call was rejected and did not run: %1").arg(repairReason);
+            continue;
+        }
+        nativeCalls_ = reply.toolCalls;
+        nativeResults_.clear();
+        awaitingNativeResults_ = reply.toolCalls.size();
+        nativeHistoryCursor_ = history.size();
+        pendingAssistantText_ = reply.message.trimmed();
+        return decision;
+    }
+    AgentStepDecision failure;
+    failure.kind = AgentStepDecision::Kind::GiveUp;
+    failure.failure = AgentStepFailure::CompletionIndeterminate;
+    failure.reason =
+        QStringLiteral("The model kept sending invalid tool calls: %1").arg(repairReason);
+    return failure;
 }
 
 QString LlmAgentRuntime::name() const {
@@ -296,8 +559,17 @@ AgentStepDecision LlmAgentRuntime::nextStep(const QString& goal,
                          .arg(record.toolId, record.statusText, record.observation)});
             }
             awaitingNativeResults_ = 0;
+            if (modelLed()) {
+                toolRounds_.append({std::exchange(pendingAssistantText_, QString{}), nativeCalls_,
+                                    nativeResults_});
+                nativeCalls_.clear();
+                nativeResults_.clear();
+            }
         }
     }
+    if (modelLed())
+        return nextModelLedStep(goal, history, operation,
+                                std::exchange(plannerFeedback_, QString{}));
     auto candidates = planningContext_;
     if (candidates.items.isEmpty()) {
         AgentContextInput input;

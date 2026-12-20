@@ -2008,7 +2008,7 @@ bool AgentLoop::acceptFinalAnswer(AgentLoopState& state, const AgentStepDecision
         gate.repair = QStringLiteral("Required approval is still unresolved.");
     }
     bool mutationUnconfirmed = false;
-    if (gate.accepted && decision.grounding == GroundingMode::Verified) {
+    if (gate.accepted && decision.grounding == GroundingMode::Verified && !modelLed_) {
         for (const auto& operation : state.evidence) {
             if (operation.scope != EvidenceScope::Operation ||
                 (operation.domain != ObservationDomain::FileSystem &&
@@ -2076,7 +2076,7 @@ bool AgentLoop::acceptFinalAnswer(AgentLoopState& state, const AgentStepDecision
         gate.grounding.evidenceCallIds.removeDuplicates();
     }
     if (gate.accepted && decision.grounding != GroundingMode::UnableToVerify &&
-        gate.answerOverride.isEmpty()) {
+        gate.answerOverride.isEmpty() && !modelLed_) {
         const auto canonical = ClaimGroundingResolver::filesystemFinalAnswer(
             state.observationIntent, state.evidence, decision.answer);
         if (canonical && decision.answer != *canonical) {

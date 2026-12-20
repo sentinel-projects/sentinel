@@ -119,6 +119,11 @@ public:
     void setWorkspaceContext(AgentContextInput::WorkspaceContext context) {
         workspaceContext_ = std::move(context);
     }
+    // Model-led runs (see LlmAgentRuntime::modelLed) trust a successful tool receipt the way
+    // the model does; a mutation needs no separate read-back before the answer.
+    void setModelLed(bool modelLed) {
+        modelLed_ = modelLed;
+    }
     void setConversation(std::optional<QList<ChatMessage>> conversation) {
         conversation_ = std::move(conversation);
     }
@@ -213,6 +218,7 @@ private:
     const IMemoryStore* memoryStore_ = nullptr;
     const IChatHistoryStore* chatHistoryStore_ = nullptr;
     std::optional<QList<ChatMessage>> conversation_;
+    bool modelLed_ = false;
     int contextWindowTokens_ = 0;
     int maxOutputTokens_ = 0;
     const IToolExecutor& executor_;

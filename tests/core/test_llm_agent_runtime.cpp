@@ -83,6 +83,10 @@ public:
     QList<ChatRequestOptions> requestOptions;
     bool failNext = false;
     bool bounded = false;
+    bool structuredConversation = false;
+    bool supportsStructuredConversation() const override {
+        return structuredConversation;
+    }
     std::function<void(const ChatRequestOptions&)> onRequest;
 };
 
@@ -1241,6 +1245,104 @@ private slots:
         runtime.setObservationIntent({});
         QCOMPARE(runtime.nextStep(QStringLiteral("Merhaba"), {}).kind,
                  AgentStepDecision::Kind::FinalAnswer);
+    }
+
+    void modelLedRunIsAPlainMessageExchange() {
+        // On an OpenAI-compatible endpoint with native tools the run is a message exchange:
+        // short system message, the conversation's earlier turns, the task, every tool round
+        // of the run, and a reply without tool calls is the answer.
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->structuredConversation = true;
+        ChatProviderReply read;
+        read.success = true;
+        read.toolCalls = {{QStringLiteral("call-1"),
+                           QStringLiteral("read-file"),
+                           QJsonObject{{QStringLiteral("path"), QStringLiteral("/w/calc.py")}},
+                           {}}};
+        ChatProviderReply edit;
+        edit.success = true;
+        edit.toolCalls = {{QStringLiteral("call-2"),
+                           QStringLiteral("read-file"),
+                           QJsonObject{{QStringLiteral("path"), QStringLiteral("/w/test.py")}},
+                           {}}};
+        ChatProviderReply done;
+        done.success = true;
+        done.message = QStringLiteral("Fixed add() in /w/calc.py; the test prints OK.");
+        provider->scriptedRequests = {read, edit, done};
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.capabilities.contextWindow = 32768;
+        binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+        runtime.bindModel(binding, provider);
+        QVERIFY(runtime.modelLed());
+        ChatMessage earlier;
+        earlier.role = ChatRole::User;
+        earlier.content = QStringLiteral("my project is in /w");
+        ChatMessage notice;
+        notice.role = ChatRole::System;
+        notice.content = QStringLiteral("Sentinel Core online.");
+        runtime.setModelLedContext({notice, earlier}, QStringLiteral("/w"), {});
+
+        const QString goal = QStringLiteral("Fix calc.py");
+        QCOMPARE(runtime.nextStep(goal, {}).kind, AgentStepDecision::Kind::ToolCall);
+        auto first = sampleRecord();
+        first.toolId = QStringLiteral("read-file");
+        first.observation = QStringLiteral("def add(a, b): return a - b");
+        first.succeeded = true;
+        QCOMPARE(runtime.nextStep(goal, {first}).kind, AgentStepDecision::Kind::ToolCall);
+        auto second = first;
+        second.index = 2;
+        second.observation = QStringLiteral("assert add(2, 3) == 5");
+        EvidenceRecord evidence;
+        evidence.toolId = QStringLiteral("read-file");
+        evidence.toolCallId = QStringLiteral("call-2");
+        evidence.outcome = EvidenceOutcome::Verified;
+        runtime.setEvidence({evidence});
+        const auto answer = runtime.nextStep(goal, {first, second});
+
+        QCOMPARE(answer.kind, AgentStepDecision::Kind::FinalAnswer);
+        QCOMPARE(answer.answer, done.message);
+        QCOMPARE(answer.grounding, GroundingMode::Verified);
+        QCOMPARE(provider->requestOptions.size(), 3);
+        const auto& last = provider->requestOptions.last();
+        QVERIFY(last.nativeToolCalling);
+        QVERIFY(!last.structuredOutput);
+        QVERIFY(last.systemPrompt.contains(QStringLiteral("reply to the user in plain text")));
+        // The startup notice is not a conversation turn; the user's earlier turn is.
+        QCOMPARE(last.history.size(), 1);
+        QCOMPARE(last.history.first().content, earlier.content);
+        // Both earlier tool rounds travel as messages, oldest first.
+        QCOMPARE(last.toolRounds.size(), 2);
+        QCOMPARE(last.toolRounds.first().calls.first().callId, QStringLiteral("call-1"));
+        QVERIFY(last.toolRounds.first().results.first().content.contains(QStringLiteral("a - b")));
+        QCOMPARE(last.toolRounds.last().calls.first().callId, QStringLiteral("call-2"));
+        QVERIFY(last.priorToolCalls.isEmpty());
+        // The task message is the goal and the working folder, not a planner contract.
+        QVERIFY(provider->prompts.last().startsWith(goal));
+        QVERIFY(provider->prompts.last().contains(QStringLiteral("Working folder: /w")));
+        QVERIFY(provider->prompts.last().size() < 200);
+    }
+
+    void modelLedRejectedCallGetsOneCorrection() {
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->structuredConversation = true;
+        ChatProviderReply unknown;
+        unknown.success = true;
+        unknown.toolCalls = {
+            {QStringLiteral("call-1"), QStringLiteral("no-such-tool"), QJsonObject{}, {}}};
+        ChatProviderReply answer{true, QStringLiteral("I cannot do that here."), {}};
+        provider->scriptedRequests = {unknown, answer};
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.capabilities.contextWindow = 32768;
+        binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+        runtime.bindModel(binding, provider);
+        const auto decision = runtime.nextStep(QStringLiteral("Do it"), {});
+        QCOMPARE(decision.kind, AgentStepDecision::Kind::FinalAnswer);
+        QCOMPARE(decision.grounding, GroundingMode::Context);
+        QCOMPARE(provider->requestOptions.size(), 2);
+        QVERIFY(provider->requestOptions.last().continuationNote.contains(
+            QStringLiteral("rejected and did not run")));
     }
 
     void nativeProseAfterSuccessfulToolUseIsTheFinalAnswer() {

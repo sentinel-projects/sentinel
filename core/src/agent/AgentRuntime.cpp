@@ -1197,8 +1197,18 @@ void AgentRuntime::configureLoop(AgentLoop& loop, const QString& sessionId,
             (options.restrictAvailableTools || !options.availableToolIds.isEmpty())
                 ? options.availableToolIds
                 : toolIds());
-        loop.setObservationIntentPolicy(std::make_shared<ObservationIntentPolicy>(
-            llm->modelProvider(), modelCancellationToken_, llm->modelBinding()));
+        if (llm->modelLed()) {
+            // The model decides what to look at; no separate classification request.
+            llm->setModelLedContext(options.conversation.value_or(QList<ChatMessage>{}),
+                                    workspaceRoot.isEmpty() ? options.workspaceContext.rootPath
+                                                            : workspaceRoot,
+                                    options.responseProfileInstructions);
+            loop.setObservationIntentPolicy(nullptr);
+            loop.setModelLed(true);
+        } else {
+            loop.setObservationIntentPolicy(std::make_shared<ObservationIntentPolicy>(
+                llm->modelProvider(), modelCancellationToken_, llm->modelBinding()));
+        }
     }
     const auto* boundPlanner = dynamic_cast<LlmAgentRuntime*>(planner_);
     loop.setContextSources(

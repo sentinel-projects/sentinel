@@ -9396,6 +9396,11 @@ bool ApplicationController::startAgentLoopRun(const QString& goal, const QList<C
     // was appended just before the run starts and reaches the planner separately.
     {
         auto turns = chatSession_->messages();
+        turns.erase(std::remove_if(turns.begin(), turns.end(),
+                                   [](const ChatMessage& message) {
+                                       return message.roleUsed == QLatin1String("agent-notice");
+                                   }),
+                    turns.end());
         if (!turns.isEmpty() && turns.last().role == ChatRole::User &&
             turns.last().content.trimmed() == goal.trimmed())
             turns.removeLast();
@@ -9723,7 +9728,9 @@ void ApplicationController::onAgentLoopFinished(const AgentLoopState& state) {
 void ApplicationController::appendAgentLoopChatMessage(const QString& text, bool persist) {
     auto assistantMsg = chatSession_->appendAssistantMessage(text, ChatMessageStatus::Received);
     assistantMsg.providerUsed = QStringLiteral("AgentLoop");
-    assistantMsg.roleUsed = QStringLiteral("agent");
+    // Notices that are not saved (an approval request, "agent busy") are status for the
+    // user, not part of the conversation the model sees on its next run.
+    assistantMsg.roleUsed = persist ? QStringLiteral("agent") : QStringLiteral("agent-notice");
     if (persist) {
         persistActiveConversationMessage(assistantMsg);
         if (chatHistoryStore_ &&
