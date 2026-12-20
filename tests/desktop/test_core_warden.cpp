@@ -33,10 +33,11 @@ private Q_SLOTS:
         }
     }
     void readinessCopy() {
-        QVERIFY(CoreWardenItem::readinessSummary(false, "ready").contains("Connect the daemon"));
-        QVERIFY(CoreWardenItem::readinessSummary(true, "unknown").contains("not confirmed"));
-        QVERIFY(CoreWardenItem::readinessSummary(true, "Ready").contains("verify inference"));
-        QVERIFY(CoreWardenItem::readinessSummary(true, "busy").contains("request is running"));
+        // Never claims a model is usable before the daemon says so.
+        QVERIFY(CoreWardenItem::readinessSummary(false, "ready").contains("Starting"));
+        QVERIFY(CoreWardenItem::readinessSummary(true, "unknown").contains("Choose a model"));
+        QVERIFY(CoreWardenItem::readinessSummary(true, "Ready").contains("Ask anything"));
+        QVERIFY(CoreWardenItem::readinessSummary(true, "busy").contains("working on a request"));
     }
     void honestMapping() {
         QCOMPARE(CoreWardenItem::productionState(false, true, "streaming"), "idle");

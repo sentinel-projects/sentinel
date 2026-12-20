@@ -160,7 +160,7 @@ ApplicationWindow {
                 ErrorBanner {
                     id: globalErrorBanner
                     Layout.fillWidth: true
-                    Layout.maximumHeight: root.viewModel.globalErrorVisible ? 48 : 0
+                    Layout.maximumHeight: root.viewModel.globalErrorVisible ? implicitHeight : 0
                     show: root.viewModel.globalErrorVisible
                     message: root.viewModel.globalErrorMessage
                     severity: root.viewModel.globalErrorSeverity
@@ -466,7 +466,7 @@ ApplicationWindow {
         id: daemonApprovalModal
         objectName: "daemonApprovalModal"
         preferredWidth: 620
-        preferredHeight: 380
+        preferredHeight: 280
         closePolicy: Popup.NoAutoClose
         // Safety: focus lands on Deny, so a stray Enter/Return can never approve.
         // Allow once is only reachable by an explicit Tab + activation.
@@ -487,20 +487,43 @@ ApplicationWindow {
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }
+            // What the tool will do, in words: the daemon sends enum numbers for risk,
+            // domain and access, which meant nothing to the person deciding.
             Label {
                 Layout.fillWidth: true
                 Layout.leftMargin: SentinelTheme.spaceLg
                 Layout.rightMargin: SentinelTheme.spaceLg
-                text: (daemonApprovalModal.approval.tool || "") + "\n"
-                    + (daemonApprovalModal.approval.detail || "") + "\n"
-                    + qsTr("Risk: %1").arg(daemonApprovalModal.approval.risk || 0) + "\n"
+                readonly property var actions: ({
+                    "glob": qsTr("Search for files"), "grep": qsTr("Search inside files"),
+                    "read-file": qsTr("Read a file"), "list-directory": qsTr("List a folder"),
+                    "stat-path": qsTr("Check a file"), "write-file": qsTr("Write a file"),
+                    "edit-file": qsTr("Edit a file"), "apply-patch": qsTr("Change files"),
+                    "delete-file": qsTr("Delete a file"), "run-command": qsTr("Run a command"),
+                    "web-fetch": qsTr("Open a web page"), "web-search": qsTr("Search the web")
+                })
+                readonly property var risks: [qsTr("Low"), qsTr("Medium"), qsTr("High")]
+                readonly property var domains: [qsTr("Files"), qsTr("Programs"), qsTr("Network"),
+                    qsTr("Clipboard"), qsTr("Applications"), qsTr("System"), qsTr("Memory"),
+                    qsTr("Conversation"), qsTr("Audio"), qsTr("Browser"), qsTr("Agent"),
+                    qsTr("External service")]
+                readonly property var accesses: [qsTr("Read"), qsTr("Write"), qsTr("Delete"),
+                    qsTr("Run"), qsTr("Control"), qsTr("Use")]
+                readonly property string tool: daemonApprovalModal.approval.tool || ""
+                textFormat: Text.StyledText
+                text: "<b>" + (actions[tool] || tool) + "</b>"
+                    + (actions[tool] ? " <font color='" + SentinelTheme.textMuted + "'>(" + tool + ")</font>" : "")
+                    + "<br>" + qsTr("Risk: %1").arg(risks[daemonApprovalModal.approval.risk || 0] || "?")
                     + (daemonApprovalModal.approval.resources || []).map(function(resource) {
-                        return qsTr("Resource: %1 (domain %2, access %3)").arg(resource.resource || "").arg(resource.domain).arg(resource.access)
-                    }).join("\n")
+                        return "<br>" + qsTr("%1 · %2: %3")
+                            .arg(accesses[resource.access] || "?")
+                            .arg(domains[resource.domain] || "?")
+                            .arg(String(resource.resource || "").replace(/&/g, "&amp;").replace(/</g, "&lt;"))
+                    }).join("")
                 wrapMode: Text.WrapAnywhere
                 color: SentinelTheme.textPrimary
+                lineHeight: 1.25
                 Accessible.role: Accessible.StaticText
-                Accessible.name: text
+                Accessible.name: text.replace(/<[^>]*>/g, " ")
             }
             Item { Layout.fillHeight: true }
             RowLayout {

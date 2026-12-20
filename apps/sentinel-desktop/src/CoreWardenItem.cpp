@@ -146,15 +146,14 @@ QString CoreWardenItem::productionState(bool connected, bool approval, const QSt
     return "idle";
 }
 QString CoreWardenItem::readinessSummary(bool connected, const QString& readiness) {
+    // Plain words for the empty chat; connection details live in the status indicator.
     if (!connected)
-        return tr("Sentinel is open. Connect the daemon to use inference.");
+        return tr("Starting Sentinel's background service…");
     if (readiness.compare("busy", Qt::CaseInsensitive) == 0)
-        return tr("A request is running. Review its status below.");
+        return tr("Sentinel is working on a request.");
     if (readiness.compare("ready", Qt::CaseInsensitive) == 0)
-        return tr("The daemon reports the provider and model available. Send a message to verify "
-                  "inference.");
-    return tr("Daemon connected. Provider and model availability is not confirmed; review Models & "
-              "Providers.");
+        return tr("Ask anything. Switch to Agent to work with files in your workspace.");
+    return tr("Choose a model in Models to start chatting.");
 }
 CoreWardenItem::CoreWardenItem(QQuickItem* parent)
     : QQuickPaintedItem(parent), m_root(discoverRoot()) {

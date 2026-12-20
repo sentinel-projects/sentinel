@@ -13,6 +13,8 @@ import Sentinel.Desktop
 
 ShellPanel {
     id: homeChat
+    // No drop shadow: in dark themes it drew a white halo around the whole chat.
+    layer.enabled: false
     signal voiceSettingsRequested()
     required property var viewModel
     property bool compact: width < 760
@@ -114,9 +116,9 @@ ShellPanel {
 
     function selectRandomGreeting() {
         const hour = new Date().getHours();
-        activeGreeting = { title: hour >= 6 && hour < 12 ? qsTr("Good Morning, Operator")
-            : hour >= 12 && hour < 18 ? qsTr("Good Afternoon, Operator")
-            : hour >= 18 && hour < 22 ? qsTr("Good Evening, Operator") : qsTr("Good Night, Operator") };
+        activeGreeting = { title: hour >= 6 && hour < 12 ? qsTr("Good morning")
+            : hour >= 12 && hour < 18 ? qsTr("Good afternoon")
+            : hour >= 18 && hour < 22 ? qsTr("Good evening") : qsTr("Good night") };
     }
 
     function formatAttachmentSummary(summary) {
@@ -731,14 +733,14 @@ if (homeChat.compact)
             }
         }
 
-        ShellPanel {
+        // The conversation sits directly on the page: no framed, glowing panel around it.
+        Rectangle {
             id: mainChatSurfacePanel
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.minimumHeight: 0
             color: SentinelTheme.backgroundBase
-            border.color: SentinelTheme.withAlpha(SentinelTheme.textPrimary, 0.05)
-            showBrackets: false
+            radius: SentinelTheme.radiusPanel
             clip: true
 
             ColumnLayout {
@@ -779,8 +781,9 @@ if (homeChat.compact)
                         }
                         background: Rectangle {
                             radius: SentinelTheme.radiusMd
-                            color: InteractionTokens.surfaceColor(headerNewChatBtn.hovered, headerNewChatBtn.down, false, homeChat.modeAccent)
-                            border.color: InteractionTokens.borderColor(headerNewChatBtn.activeFocus, headerNewChatBtn.hovered, false, homeChat.modeAccent)
+                            color: headerNewChatBtn.hovered || headerNewChatBtn.down
+                                   ? SentinelTheme.withAlpha(SentinelTheme.textPrimary, 0.08) : "transparent"
+                            border.color: headerNewChatBtn.activeFocus ? homeChat.modeAccent : "transparent"
                         }
                     }
 
@@ -804,25 +807,26 @@ if (homeChat.compact)
                         }
                         background: Rectangle {
                             radius: SentinelTheme.radiusMd
-                            color: InteractionTokens.surfaceColor(headerSidebarToggle.hovered, headerSidebarToggle.down, false, homeChat.modeAccent)
-                            border.color: InteractionTokens.borderColor(headerSidebarToggle.activeFocus, headerSidebarToggle.hovered, false, homeChat.modeAccent)
+                            color: headerSidebarToggle.hovered || headerSidebarToggle.down
+                                   ? SentinelTheme.withAlpha(SentinelTheme.textPrimary, 0.08) : "transparent"
+                            border.color: headerSidebarToggle.activeFocus ? homeChat.modeAccent : "transparent"
                         }
                     }
-
-                    Item { Layout.fillWidth: true; Layout.minimumWidth: 0 }
 
                     Text {
                         visible: homeChat.inChatMode
                         text: homeChat.viewModel.conversationListCurrentTitle
-                        color: SentinelTheme.textPrimary
+                        color: SentinelTheme.textMuted
                         font.pixelSize: homeChat.compact ? SentinelTheme.fontSmall : SentinelTheme.fontBody
-                        font.bold: true
+                        font.weight: Font.Medium
                         maximumLineCount: 1
                         elide: Text.ElideRight
                         Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignRight
+                        Layout.leftMargin: SentinelTheme.spaceSm
+                        horizontalAlignment: Text.AlignLeft
                         verticalAlignment: Text.AlignVCenter
                     }
+                    Item { Layout.fillWidth: !homeChat.inChatMode; Layout.minimumWidth: 0 }
                 }
 
                 ErrorBanner {
@@ -1148,9 +1152,12 @@ if (homeChat.compact)
                 }
             }
 
-            delegate: Rectangle {
+            // One message. The user's turn is a compact bubble on the right; Sentinel's
+            // answer is plain, readable text without a frame, with Markdown rendered.
+            // Actions stay out of the way until the pointer or focus is on the message.
+            delegate: Item {
                 id: recentMessage
-                objectName: messageRole === "user" ? "userMessageBubble" : messageRole === "assistant" ? "assistantMessageBubble" : "systemMessage"
+                objectName: "chatMessageRow"
                 required property int index
                 required property int messageId
                 required property string messageRole
@@ -1159,138 +1166,157 @@ if (homeChat.compact)
                 required property string content
                 required property string stateNotice
                 readonly property bool displayable: messageRole !== "system"
+                readonly property bool fromUser: messageRole === "user"
+                readonly property bool failed: messageStatus === "failed" || messageStatus === "interrupted" || messageStatus === "error"
+                readonly property string bodyText: content.length > 0 ? content : stateNotice
+                readonly property bool actionsShown: msgHover.hovered || copyButton.activeFocus
+                                                     || messageMenuButton.activeFocus || messageMenu.opened
 
-                width: Math.min(ListView.view.width * 0.82, 800)
-                anchors.right: messageRole === "user" && parent ? parent.right : undefined
-                anchors.left: messageRole !== "user" && parent ? parent.left : undefined
-                height: displayable ? recentMessageColumn.implicitHeight + SentinelTheme.spaceMd : 0
+                width: ListView.view ? ListView.view.width : 0
+                height: displayable ? messageColumn.implicitHeight : 0
                 visible: displayable
-                radius: SentinelTheme.radiusMd
-                color: messageRole === "user"
-                       ? SentinelTheme.withAlpha(homeChat.modeAccent, 0.10)
-                       : SentinelTheme.panel
-                border.color: SentinelTheme.withAlpha(messageRole === "user"
-                                                       ? homeChat.modeAccent
-                                                       : SentinelTheme.textPrimary,
-                                                       messageRole === "user" ? 0.12 : 0.08)
-                opacity: 1.0
-                scale: 1.0
-                layer.enabled: GraphicsInfo.api !== GraphicsInfo.Software && msgArea.containsMouse
-                layer.effect: MultiEffect {
-                    shadowEnabled: true
-                    shadowColor: SentinelTheme.withAlpha(SentinelTheme.textPrimary, 0.10)
-                    shadowVerticalOffset: 1
-                    shadowBlur: 0.08
-                    shadowOpacity: 1.0
-                }
 
-                Behavior on color {
-                    ColorAnimation {
-                        duration: MotionTokens.normal
-                        easing.type: MotionTokens.standard
-                    }
-                }
-
-                MouseArea {
-                    id: msgArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    acceptedButtons: Qt.NoButton
-                }
-
-                Rectangle {
-                    width: 3
-                    height: parent.height - SentinelTheme.spaceSm
-                    radius: 2
-                    anchors.left: parent.left
-                    anchors.leftMargin: SentinelTheme.spaceXs
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: recentMessage.messageRole !== "user"
-                    color: SentinelTheme.withAlpha(homeChat.modeAccent, 0.42)
-                }
+                HoverHandler { id: msgHover }
 
                 ColumnLayout {
-                    id: recentMessageColumn
-                    x: SentinelTheme.spaceSm
-                    y: SentinelTheme.spaceSm
-                    width: parent.width - SentinelTheme.spaceSm * 2
-                    spacing: SentinelTheme.spaceXs
+                    id: messageColumn
+                    objectName: recentMessage.messageRole === "user" ? "userMessageBubble"
+                                : recentMessage.messageRole === "assistant" ? "assistantMessageBubble" : "systemMessage"
+                    readonly property real maxWidth: Math.min(recentMessage.width, 760)
+                    width: recentMessage.fromUser ? Math.min(maxWidth * 0.78, bubble.implicitWidth) : maxWidth
+                    // Both sides share one centred reading column.
+                    readonly property real columnLeft: Math.max(0, (recentMessage.width - maxWidth) / 2)
+                    x: recentMessage.fromUser ? columnLeft + maxWidth - width : columnLeft
+                    spacing: 2
+
+                    Rectangle {
+                        id: bubble
+                        Layout.fillWidth: true
+                        implicitWidth: (recentMessage.fromUser ? userTextNatural.implicitWidth + 2 : 0)
+                                       + SentinelTheme.spaceMd * 2
+
+                        // Unwrapped size of the user's text, so short messages get a
+                        // short bubble and long ones wrap at the column width.
+                        Text {
+                            id: userTextNatural
+                            visible: false
+                            text: recentMessage.fromUser ? recentMessage.bodyText : ""
+                            font: userText.font
+                            textFormat: Text.PlainText
+                        }
+                        implicitHeight: (recentMessage.fromUser ? userText.implicitHeight : assistantText.implicitHeight)
+                                        + (recentMessage.fromUser ? SentinelTheme.spaceSm * 2 : 0)
+                        radius: SentinelTheme.radiusLg
+                        color: recentMessage.fromUser
+                               ? SentinelTheme.withAlpha(homeChat.modeAccent, 0.16)
+                               : "transparent"
+
+                        TextEdit {
+                            id: userText
+                            visible: recentMessage.fromUser
+                            x: SentinelTheme.spaceMd
+                            y: SentinelTheme.spaceSm
+                            width: bubble.width - SentinelTheme.spaceMd * 2
+                            text: recentMessage.fromUser ? recentMessage.bodyText : ""
+                            color: SentinelTheme.textPrimary
+                            font.pixelSize: SentinelTheme.fontControl
+                            wrapMode: Text.Wrap
+                            readOnly: true
+                            selectByMouse: true
+                            textFormat: TextEdit.PlainText
+                            selectionColor: SentinelTheme.withAlpha(homeChat.modeAccent, 0.34)
+                            selectedTextColor: SentinelTheme.textPrimary
+                        }
+
+                        TextEdit {
+                            id: assistantText
+                            objectName: "assistantMessageText"
+                            visible: !recentMessage.fromUser
+                            width: bubble.width
+                            text: recentMessage.fromUser ? "" : recentMessage.bodyText
+                            color: recentMessage.failed ? SentinelTheme.warning : SentinelTheme.textPrimary
+                            font.pixelSize: SentinelTheme.fontControl
+                            wrapMode: Text.Wrap
+                            readOnly: true
+                            selectByMouse: true
+                            selectByKeyboard: true
+                            textFormat: TextEdit.MarkdownText
+                            selectionColor: SentinelTheme.withAlpha(homeChat.modeAccent, 0.34)
+                            selectedTextColor: SentinelTheme.textPrimary
+                            onLinkActivated: function(link) { Qt.openUrlExternally(link) }
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        visible: recentMessage.content.length > 0 && recentMessage.stateNotice.length > 0
+                        text: recentMessage.stateNotice
+                        color: SentinelTheme.textMuted
+                        font.pixelSize: SentinelTheme.fontTiny
+                        wrapMode: Text.WordWrap
+                        horizontalAlignment: recentMessage.fromUser ? Text.AlignRight : Text.AlignLeft
+                    }
+
+                    // Raw text for copying: the rendered Markdown would lose its markup.
+                    TextEdit {
+                        id: copySource
+                        visible: false
+                        text: recentMessage.bodyText
+                        textFormat: TextEdit.PlainText
+                    }
 
                     RowLayout {
-                        Layout.fillWidth: true
+                        Layout.alignment: recentMessage.fromUser ? Qt.AlignRight : Qt.AlignLeft
+                        Layout.preferredHeight: 26
+                        spacing: 2
+                        opacity: recentMessage.actionsShown ? 1.0 : (recentMessage.fromUser ? 0.0 : 0.45)
+                        Behavior on opacity { NumberAnimation { duration: MotionTokens.fast } }
 
-                        Text {
-                            Layout.fillWidth: true
-                            text: recentMessage.messageRole === "user" ? qsTr("You") : qsTr("Sentinel")
-                            color: recentMessage.messageRole === "user"
-                                   ? homeChat.modeAccent
-                                   : SentinelTheme.textMuted
-                            font.pixelSize: SentinelTheme.fontTiny
-                            elide: Text.ElideRight
+                        component ActionButton: Button {
+                            id: actionButton
+                            property string glyph
+                            implicitWidth: 26
+                            implicitHeight: 26
+                            hoverEnabled: true
+                            focusPolicy: Qt.StrongFocus
+                            Accessible.name: text
+                            ToolTip.visible: hovered
+                            ToolTip.text: text
+                            ToolTip.delay: 500
+                            contentItem: TablerGlyph {
+                                text: actionButton.glyph
+                                color: actionButton.hovered ? SentinelTheme.textPrimary : SentinelTheme.textMuted
+                                font.pixelSize: 15
+                            }
+                            background: Rectangle {
+                                radius: SentinelTheme.radiusSm
+                                color: actionButton.hovered || actionButton.activeFocus
+                                       ? SentinelTheme.withAlpha(SentinelTheme.textPrimary, 0.08) : "transparent"
+                            }
                         }
 
-                        Button {
+                        ActionButton {
                             id: copyButton
-                            Layout.preferredWidth: 46
-                            Layout.preferredHeight: 24
                             text: qsTr("Copy")
-                            hoverEnabled: true
-                            focusPolicy: Qt.StrongFocus
+                            glyph: "clipboard"
                             onClicked: {
-                                messageBody.forceActiveFocus()
-                                messageBody.selectAll()
-                                messageBody.copy()
-                                messageBody.deselect()
-                            }
-
-                            contentItem: Text {
-                                text: copyButton.text
-                                color: copyButton.enabled ? SentinelTheme.textMuted : SentinelTheme.textPlaceholder
-                                font.pixelSize: SentinelTheme.fontTiny
-                                horizontalAlignment: Text.AlignHCenter
-                                verticalAlignment: Text.AlignVCenter
-                            }
-
-                            background: Rectangle {
-                                radius: SentinelTheme.radiusSm
-                                color: InteractionTokens.surfaceColor(copyButton.hovered, copyButton.down,
-                                                                       copyButton.activeFocus,
-                                                                       homeChat.modeAccent)
-                                border.color: InteractionTokens.borderColor(copyButton.activeFocus,
-                                                                             copyButton.hovered,
-                                                                             false,
-                                                                             homeChat.modeAccent)
+                                copySource.selectAll()
+                                copySource.copy()
+                                copySource.deselect()
                             }
                         }
-
-                        Button {
+                        ActionButton {
+                            text: qsTr("Regenerate")
+                            glyph: "refresh"
+                            visible: !recentMessage.fromUser && recentMessage.replyToMessageId > 0
+                            enabled: homeChat.canSend && !homeChat.sendBusy
+                            onClicked: homeChat.viewModel.regenerateChatResponse(recentMessage.replyToMessageId)
+                        }
+                        ActionButton {
                             id: messageMenuButton
-                            Layout.preferredWidth: 32
-                            Layout.preferredHeight: 24
-                            text: "⋮"
-                            hoverEnabled: true
-                            focusPolicy: Qt.StrongFocus
+                            text: qsTr("More")
+                            glyph: "dots"
                             onClicked: messageMenu.popup()
-
-                            contentItem: Text {
-                                text: messageMenuButton.text
-                                color: SentinelTheme.textMuted
-                                font.pixelSize: SentinelTheme.fontSmall
-                                horizontalAlignment: Text.AlignHCenter
-                                verticalAlignment: Text.AlignVCenter
-                            }
-
-                            background: Rectangle {
-                                radius: SentinelTheme.radiusSm
-                                color: InteractionTokens.surfaceColor(messageMenuButton.hovered,
-                                                                       messageMenuButton.down,
-                                                                       messageMenuButton.activeFocus,
-                                                                       homeChat.modeAccent)
-                                border.color: InteractionTokens.borderColor(messageMenuButton.activeFocus,
-                                                                             messageMenuButton.hovered,
-                                                                             false,
-                                                                             homeChat.modeAccent)
-                            }
 
                             Menu {
                                 id: messageMenu
@@ -1305,7 +1331,7 @@ if (homeChat.compact)
 
                                 MenuItem {
                                     text: qsTr("Edit")
-                                    enabled: recentMessage.messageRole === "user"
+                                    enabled: recentMessage.fromUser
                                     onTriggered: {
                                         promptInput.text = recentMessage.content
                                         homeChat.editTargetMessageId = recentMessage.messageId
@@ -1314,32 +1340,11 @@ if (homeChat.compact)
                                     }
                                 }
                                 MenuItem {
-                                    text: qsTr("Regenerate")
-                                    enabled: recentMessage.messageRole !== "user"
-                                             && recentMessage.replyToMessageId > 0
-                                             && homeChat.canSend && !homeChat.sendBusy
-                                    onTriggered: homeChat.viewModel.regenerateChatResponse(
-                                        recentMessage.replyToMessageId)
-                                }
-                                MenuItem {
                                     text: qsTr("Retry")
-                                    enabled: recentMessage.messageRole !== "user"
-                                             && (recentMessage.messageStatus === "failed"
-                                                 || recentMessage.messageStatus === "interrupted"
-                                                 || recentMessage.messageStatus === "error")
+                                    enabled: !recentMessage.fromUser && recentMessage.failed
                                              && !homeChat.sendBusy
                                     onTriggered: homeChat.viewModel.retryChatResponse(
                                         recentMessage.messageId)
-                                }
-
-                                MenuItem {
-                                    text: qsTr("Copy Text")
-                                    onTriggered: {
-                                        messageBody.forceActiveFocus()
-                                        messageBody.selectAll()
-                                        messageBody.copy()
-                                        messageBody.deselect()
-                                    }
                                 }
 
                                 MenuSeparator {}
@@ -1399,30 +1404,6 @@ if (homeChat.compact)
                             }
                         }
                     }
-
-                    TextEdit {
-                        id: messageBody
-                        Layout.fillWidth: true
-                        text: recentMessage.content.length > 0
-                              ? recentMessage.content : recentMessage.stateNotice
-                        color: SentinelTheme.textPrimary
-                        font.pixelSize: SentinelTheme.fontSmall
-                        wrapMode: Text.WordWrap
-                        readOnly: true
-                        selectByMouse: true
-                        selectByKeyboard: true
-                        textFormat: TextEdit.PlainText
-                        selectionColor: SentinelTheme.withAlpha(homeChat.modeAccent, 0.34)
-                        selectedTextColor: SentinelTheme.textPrimary
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        visible: recentMessage.content.length > 0 && recentMessage.stateNotice.length > 0
-                        text: recentMessage.stateNotice
-                        color: SentinelTheme.textMuted
-                        font.pixelSize: SentinelTheme.fontTiny
-                        wrapMode: Text.WordWrap
-                    }
                 }
             }
         }
@@ -1431,6 +1412,8 @@ if (homeChat.compact)
             id: sharedComposer
             objectName: "chatComposer"
             Layout.fillWidth: true
+            // Same reading width as the conversation above it.
+            Layout.maximumWidth: 800
             Layout.alignment: Qt.AlignHCenter
             radius: 20
             color: SentinelTheme.backgroundRaised
@@ -1515,8 +1498,10 @@ if (homeChat.compact)
                             id: modeButton
                             objectName: "chatMode" + modelData.mode
                             required property var modelData
-                            Layout.preferredWidth: 36
-                            Layout.preferredHeight: 36
+                            readonly property bool current: homeChat.viewModel.currentModeName === modelData.mode
+                            Layout.preferredHeight: 34
+                            leftPadding: 10
+                            rightPadding: 12
                             focusPolicy: Qt.StrongFocus
                             hoverEnabled: true
                             enabled: !homeChat.sendBusy
@@ -1524,14 +1509,25 @@ if (homeChat.compact)
                             ToolTip.visible: hovered || activeFocus
                             ToolTip.text: modelData.label
                             onClicked: homeChat.viewModel.currentModeName = modelData.mode
-                            contentItem: TablerGlyph {
-                                text: modeButton.modelData.icon
-                                color: homeChat.viewModel.currentModeName === modeButton.modelData.mode ? homeChat.modeAccent : SentinelTheme.textMuted
-                                font.pixelSize: 20
+                            // Icon and name, so the active mode reads at a glance.
+                            contentItem: RowLayout {
+                                spacing: 6
+                                TablerGlyph {
+                                    text: modeButton.modelData.icon
+                                    color: modeButton.current ? homeChat.modeAccent : SentinelTheme.textMuted
+                                    font.pixelSize: 17
+                                }
+                                Text {
+                                    text: modeButton.modelData.label
+                                    color: modeButton.current ? SentinelTheme.textPrimary : SentinelTheme.textMuted
+                                    font.pixelSize: SentinelTheme.fontBody
+                                    font.weight: modeButton.current ? Font.Medium : Font.Normal
+                                }
                             }
                             background: Rectangle {
-                                radius: 10
-                                color: homeChat.viewModel.currentModeName === modeButton.modelData.mode || modeButton.hovered ? SentinelTheme.withAlpha(homeChat.modeAccent, 0.12) : "transparent"
+                                radius: height / 2
+                                color: modeButton.current ? SentinelTheme.withAlpha(homeChat.modeAccent, 0.16)
+                                       : modeButton.hovered ? SentinelTheme.withAlpha(SentinelTheme.textPrimary, 0.06) : "transparent"
                                 border.width: modeButton.activeFocus ? 2 : 0
                                 border.color: homeChat.modeAccent
                             }

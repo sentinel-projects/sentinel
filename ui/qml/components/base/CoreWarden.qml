@@ -47,7 +47,7 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         text: root.statusOverride.length > 0 ? root.statusOverride : root.preview ? qsTr("Synthetic preview: %1").arg(root.previewState)
               : !root.viewModel.daemonConnected ? qsTr("Disconnected")
-              : root.selectedState === "idle" ? qsTr("Inactive") : player.statusLabel
+              : root.selectedState === "idle" ? qsTr("Ready") : player.statusLabel
         color: SentinelTheme.textMuted
         font.pixelSize: SentinelTheme.fontSmall
         Accessible.name: text

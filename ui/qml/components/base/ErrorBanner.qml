@@ -4,7 +4,6 @@
 
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Effects
 import QtQuick.Layouts
 import Sentinel.Desktop
 
@@ -21,7 +20,8 @@ Item {
     signal actionTriggered()
     signal dismissed()
 
-    implicitHeight: show ? 48 : 0
+    // Grows with the message (up to three lines) instead of cutting it off.
+    implicitHeight: show ? Math.max(44, msgLabel.implicitHeight + SentinelTheme.spaceSm * 2) : 0
     clip: true
 
     readonly property string bannerHex: {
@@ -36,7 +36,8 @@ Item {
     readonly property color bannerColor: root.bannerHex
     readonly property color bgColor: Qt.rgba(root.bannerColor.r, root.bannerColor.g, root.bannerColor.b, 0.12)
     readonly property color borderColor: Qt.rgba(root.bannerColor.r, root.bannerColor.g, root.bannerColor.b, 0.35)
-    readonly property color textColor: Qt.rgba(root.bannerColor.r, root.bannerColor.g, root.bannerColor.b, 0.9)
+    // Body text stays in the regular text colour; the severity shows in the bar and tint.
+    readonly property color textColor: SentinelTheme.textPrimary
 
     Behavior on implicitHeight {
         NumberAnimation {
@@ -54,15 +55,6 @@ Item {
         border.width: 1
         visible: root.show
 
-        layer.enabled: true
-        layer.smooth: false
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: SentinelTheme.withAlpha(SentinelTheme.textPrimary, 0.12)
-            shadowVerticalOffset: 2
-            shadowBlur: 0.2
-            shadowOpacity: 1.0
-        }
 
         RowLayout {
             anchors.fill: parent
@@ -86,7 +78,6 @@ Item {
                 text: root.message
                 color: root.textColor
                 font.pixelSize: SentinelTheme.fontSmall
-                font.weight: Font.Medium
                 wrapMode: Text.WordWrap
                 maximumLineCount: 3
                 elide: Text.ElideRight
