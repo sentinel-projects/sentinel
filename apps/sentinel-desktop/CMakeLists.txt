@@ -58,6 +58,8 @@ add_library(sentinel_desktop_viewmodels STATIC
     src/DesktopShellViewModel.cpp
     src/viewmodels/ChatViewModel.cpp
     src/viewmodels/AgentInspectorViewModel.cpp
+    include/sentinel/desktop/SystemResourceSampler.h
+    src/SystemResourceSampler.cpp
 )
 
 add_library(sentinel_desktop_startup STATIC

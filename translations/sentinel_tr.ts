@@ -8182,8 +8182,18 @@ Kimlik bilgileri ve model ikili dosyaları hariç tutulur. Daemon, uygulamadan �
     </message>
     <message>
         <location line="+1"/>
-        <source>Live measurements are not connected yet.</source>
-        <translation>Canlı ölçümler henüz bağlı değil.</translation>
+        <source>No measurements are available on this system.</source>
+        <translation>Bu sistemde ölçüm alınamıyor.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Asleep</source>
+        <translation>Uykuda</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Powered down to save energy; it wakes when a model needs it.</source>
+        <translation>Enerji tasarrufu için kapalı; bir model ihtiyaç duyunca uyanır.</translation>
     </message>
     <message>
         <location line="+1"/>

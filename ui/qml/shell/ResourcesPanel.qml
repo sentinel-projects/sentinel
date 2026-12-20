@@ -10,7 +10,7 @@ import Sentinel.Desktop
 // Right-hand panel: what the machine spends on the model. `metrics` is a plain object
 // (gpuPercent, vramUsedGb, vramTotalGb, ramUsedGb, ramTotalGb, cpuPercent, diskUsedGb,
 // diskTotalGb, gpuTemperatureC, cpuTemperatureC, tokensPerSecond, contextUsed,
-// contextTotal, gpuName, engine); a missing value shows as a dash, never as zero.
+// contextTotal, gpuName, gpuAsleep, engine); a missing value shows as a dash, never as zero.
 Rectangle {
     id: panel
     objectName: "resourcesPanel"
@@ -106,8 +106,10 @@ Rectangle {
             }
             Meter {
                 label: panel.has("gpuName") ? qsTr("GPU · %1").arg(panel.metrics.gpuName) : qsTr("GPU")
-                valueText: panel.has("gpuPercent") ? panel.number("gpuPercent", 0) + "%" : "—"
+                valueText: panel.metrics.gpuAsleep ? qsTr("Asleep")
+                           : panel.has("gpuPercent") ? panel.number("gpuPercent", 0) + "%" : "—"
                 fraction: panel.has("gpuPercent") ? panel.metrics.gpuPercent / 100 : -1
+                hint: panel.metrics.gpuAsleep ? qsTr("Powered down to save energy; it wakes when a model needs it.") : ""
             }
             Meter {
                 label: qsTr("Video memory")
@@ -165,7 +167,7 @@ Rectangle {
                 objectName: "resourcesUnavailableNote"
                 visible: Object.keys(panel.metrics || {}).length === 0
                 Layout.fillWidth: true
-                text: qsTr("Live measurements are not connected yet.")
+                text: qsTr("No measurements are available on this system.")
                 color: SentinelTheme.textMuted
                 font.pixelSize: SentinelTheme.fontTiny
                 wrapMode: Text.WordWrap

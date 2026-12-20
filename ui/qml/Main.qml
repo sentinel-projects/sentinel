@@ -27,6 +27,17 @@ ApplicationWindow {
     // and older callers), "Project" the project workspace.
     property string currentShellPage: "Home"
     property bool resourcesOpen: shellSettings.resourcesOpen
+    // Absent in test harnesses that load Main.qml without the desktop bootstrap.
+    readonly property var resourceSampler: typeof systemResources !== "undefined" ? systemResources : null
+
+    // Measure only while a resources panel is on screen.
+    Binding {
+        target: root.resourceSampler
+        when: root.resourceSampler !== null
+        property: "active"
+        value: root.visible && root.visibility !== Window.Minimized && root.resourcesOpen
+               && (root.currentShellPage === "Project" || root.currentShellPage === "Dashboard")
+    }
     readonly property bool compactLayout: root.width < 1080
     readonly property bool wideLayout: root.width >= SentinelTheme.breakpointWide
     readonly property int shellEntranceOffset: root.shellReady || MotionTokens.reduced(root.viewModel.currentModeName) ? 0 : 8
@@ -244,6 +255,7 @@ ApplicationWindow {
                         width: implicitWidth
                         viewModel: root.viewModel
                         open: root.resourcesOpen && root.currentShellPage === "Project"
+                        metrics: root.resourceSampler ? root.resourceSampler.metrics : ({})
                     }
 
                     ResourcesPanel {
@@ -254,6 +266,7 @@ ApplicationWindow {
                         width: implicitWidth
                         viewModel: root.viewModel
                         open: root.resourcesOpen && root.currentShellPage === "Dashboard"
+                        metrics: root.resourceSampler ? root.resourceSampler.metrics : ({})
                     }
 
                     DashboardPage {

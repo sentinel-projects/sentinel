@@ -6,6 +6,7 @@ void qml_register_types_Sentinel_Warden();
 
 #include "ApplicationBootstrapper.h"
 #include "sentinel/desktop/CoreWardenItem.h"
+#include "sentinel/desktop/SystemResourceSampler.h"
 #include <qqml.h>
 
 #include "GraphicsInitializer.h"
@@ -315,6 +316,8 @@ bool ApplicationBootstrapper::setupQmlEngine(QApplication& app) {
             &QuickPanelController::openLink);
     m_engine.rootContext()->setContextProperty(QStringLiteral("nativeDesktop"), native);
     m_engine.rootContext()->setContextProperty(QStringLiteral("quickPanelController"), quickPanel);
+    m_engine.rootContext()->setContextProperty(QStringLiteral("systemResources"),
+                                               new SystemResourceSampler(this));
     m_engine.rootContext()->setContextProperty(QStringLiteral("shellViewModel"),
                                                m_shellViewModel.get());
     m_engine.rootContext()->setContextProperty(QStringLiteral("agentInspectorViewModel"),

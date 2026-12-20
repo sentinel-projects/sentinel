@@ -486,6 +486,9 @@ target_link_libraries(test_core_warden PRIVATE sentinel_desktop_viewmodels Qt6::
 target_compile_definitions(test_core_warden PRIVATE WARDEN_TEST_ROOT="${PROJECT_SOURCE_DIR}/assets/core-warden")
 set_tests_properties(test_core_warden PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+add_sentinel_core_test(test_system_resource_sampler desktop/test_system_resource_sampler.cpp)
+target_link_libraries(test_system_resource_sampler PRIVATE sentinel_desktop_viewmodels)
+
 add_sentinel_core_test(test_extensions_hub desktop/test_extensions_hub.cpp)
 target_link_libraries(test_extensions_hub PRIVATE sentinel_desktop_viewmodels)
 
