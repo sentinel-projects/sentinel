@@ -135,6 +135,7 @@ add_library(sentinel_core STATIC
     include/sentinel/core/model/ModelLibrary.h
     include/sentinel/core/model/HuggingFaceModelSource.h
     include/sentinel/core/model/ModelStorageManager.h
+    include/sentinel/core/model/GgufMetadata.h
     include/sentinel/core/model/HardwareCapabilityService.h
     include/sentinel/core/model/LinuxHardwareProbe.h
     include/sentinel/core/model/ModelFitAssessment.h
@@ -439,6 +440,7 @@ add_library(sentinel_core STATIC
     src/model/ModelLibrary.cpp
     src/model/HuggingFaceModelSource.cpp
     src/model/ModelStorageManager.cpp
+    src/model/GgufMetadata.cpp
     src/model/HardwareCapabilityService.cpp
     src/model/LinuxHardwareProbe.cpp
     src/model/ModelFitAssessment.cpp

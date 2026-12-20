@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "sentinel/core/model/GgufMetadata.h"
 #include "sentinel/core/model/ModelLibrary.h"
 #include "sentinel/core/runtime/ProcessExecutor.h"
 #include "sentinel/core/runtime/RuntimeProvider.h"
@@ -40,17 +41,22 @@ public:
         std::function<void(const core::ModelRuntimeStatus&)> publishRuntime;
         bool automaticPolling = true;
     };
+    static constexpr int kDefaultContextSize = 8192;
+    static constexpr int kMaximumAutomaticContextSize = 32768;
     // How llama-server is launched for a model on this machine.
     struct LaunchPlan {
         bool gpuOffload = false;
-        int contextSize = 8192;
+        int contextSize = kDefaultContextSize;
     };
     // Offload all layers when the model fits a GPU, or a usable GPU's memory is unreported,
-    // and the model is not known to be too large; the context size is the user's override
-    // when set.
+    // and the model is not known to be too large. The context size is the user's override
+    // when set; otherwise it follows the model's header: its trained length, at most 32K,
+    // halved until the f16 KV cache takes at most a quarter of system memory.
     static LaunchPlan planLaunch(const core::ModelLibraryEntry& entry,
                                  const core::HardwareFacts& hardware,
-                                 std::optional<int> contextOverride);
+                                 std::optional<int> contextOverride,
+                                 const std::optional<core::GgufModelShape>& shape = std::nullopt);
+
     explicit LocalModelRuntime(core::ApplicationController& controller, QObject* parent = nullptr);
     explicit LocalModelRuntime(Dependencies dependencies, QObject* parent = nullptr);
     ~LocalModelRuntime() override;

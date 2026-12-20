@@ -11,6 +11,40 @@ using namespace sentinel::core;
 using sentinel::daemon::LocalModelRuntime;
 
 namespace {
+
+namespace {
+// Writes a GGUF v3 header with the given integer metadata, a string architecture and a
+// tokenizer-sized string array, the way real model files lay them out.
+QByteArray ggufHeader(const QString& architecture, const QList<QPair<QByteArray, quint32>>& u32s,
+                      int tokens = 1000) {
+    QByteArray out("GGUF");
+    auto u32 = [&](quint32 v) { out.append(reinterpret_cast<const char*>(&v), 4); };
+    auto u64 = [&](quint64 v) { out.append(reinterpret_cast<const char*>(&v), 8); };
+    auto str = [&](const QByteArray& v) {
+        u64(quint64(v.size()));
+        out.append(v);
+    };
+    u32(3);
+    u64(0);
+    u64(quint64(u32s.size() + 2));
+    str("general.architecture");
+    u32(8);
+    str(architecture.toUtf8());
+    str("tokenizer.ggml.tokens");
+    u32(9);
+    u32(8);
+    u64(quint64(tokens));
+    for (int i = 0; i < tokens; ++i)
+        str("tok" + QByteArray::number(i));
+    for (const auto& [key, value] : u32s) {
+        str(key);
+        u32(4);
+        u32(value);
+    }
+    return out;
+}
+} // namespace
+
 class HealthReply final : public QNetworkReply {
 public:
     explicit HealthReply(const QNetworkRequest& request, QObject* parent) : QNetworkReply(parent) {
@@ -454,6 +488,55 @@ private slots:
         oldCallback(exited); // late notice from the first process
         QCOMPARE(f.runtimeStatus.ownership, RuntimeOwnership::SentinelOwned);
         QVERIFY(f.runtime->status() != QString("llama.cpp stopped."));
+    }
+    void ggufHeaderGivesContextAndCacheSize() {
+        QTemporaryDir directory;
+        const auto path = directory.filePath("qwen.gguf");
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(ggufHeader("qwen3", {{"qwen3.context_length", 262144},
+                                        {"qwen3.block_count", 36},
+                                        {"qwen3.attention.head_count", 32},
+                                        {"qwen3.attention.head_count_kv", 8},
+                                        {"qwen3.embedding_length", 2560},
+                                        {"qwen3.attention.key_length", 128},
+                                        {"qwen3.attention.value_length", 128}}));
+        file.close();
+        const auto shape = sentinel::core::readGgufModelShape(path);
+        QVERIFY(shape.has_value());
+        QCOMPARE(shape->architecture, QString("qwen3"));
+        QCOMPARE(shape->trainedContextLength.value_or(0), qint64(262144));
+        QCOMPARE(shape->kvCacheBytesPerToken().value_or(0), qint64(36 * 8 * 256 * 2));
+
+        QFile truncated(directory.filePath("cut.gguf"));
+        QVERIFY(truncated.open(QIODevice::WriteOnly));
+        truncated.write(ggufHeader("qwen3", {{"qwen3.context_length", 4096}}).left(200));
+        truncated.close();
+        QVERIFY(!sentinel::core::readGgufModelShape(truncated.fileName()).has_value());
+    }
+    void automaticContextFollowsModelAndMemory() {
+        ModelLibraryEntry entry;
+        sentinel::core::GgufModelShape shape;
+        shape.trainedContextLength = 262144;
+        shape.blockCount = 36;
+        shape.headCountKv = 8;
+        shape.keyLength = 128;
+        shape.valueLength = 128; // 147456 bytes per token
+        HardwareFacts machine;
+        machine.systemRamBytes = 32LL * 1024 * 1024 * 1024; // quarter: 8 GiB, fits 32K (4.5 GiB)
+        QCOMPARE(LocalModelRuntime::planLaunch(entry, machine, std::nullopt, shape).contextSize,
+                 32768);
+        machine.systemRamBytes = 15LL * 1024 * 1024 * 1024; // quarter: 3.75 GiB, fits 16K
+        QCOMPARE(LocalModelRuntime::planLaunch(entry, machine, std::nullopt, shape).contextSize,
+                 16384);
+        machine.systemRamBytes = 2LL * 1024 * 1024 * 1024; // never below the old 8K default
+        QCOMPARE(LocalModelRuntime::planLaunch(entry, machine, std::nullopt, shape).contextSize,
+                 8192);
+        shape.trainedContextLength = 2048; // a small model keeps its own window
+        QCOMPARE(LocalModelRuntime::planLaunch(entry, machine, std::nullopt, shape).contextSize,
+                 2048);
+        // The user's explicit context window always wins.
+        QCOMPARE(LocalModelRuntime::planLaunch(entry, machine, 4096, shape).contextSize, 4096);
     }
     void launchPlanRules() {
         ModelLibraryEntry entry;

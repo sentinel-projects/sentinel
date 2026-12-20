@@ -130,9 +130,9 @@ void LocalModelRuntime::setStatus(const QString& status) {
     status_ = status;
     dependencies_.publishStatus(status);
 }
-LocalModelRuntime::LaunchPlan LocalModelRuntime::planLaunch(const core::ModelLibraryEntry& entry,
-                                                            const core::HardwareFacts& hardware,
-                                                            std::optional<int> contextOverride) {
+LocalModelRuntime::LaunchPlan LocalModelRuntime::planLaunch(
+    const core::ModelLibraryEntry& entry, const core::HardwareFacts& hardware,
+    std::optional<int> contextOverride, const std::optional<core::GgufModelShape>& shape) {
     LaunchPlan plan;
     // Full offload when the model is known to fit a GPU, or when a usable GPU's memory is not
     // reported (e.g. NVIDIA) so trying is the only way to know; a GPU whose reported memory is
@@ -142,8 +142,22 @@ LocalModelRuntime::LaunchPlan LocalModelRuntime::planLaunch(const core::ModelLib
         unknownGpuMemory = unknownGpuMemory || (!gpu.backends.isEmpty() && !gpu.reportedVramBytes);
     plan.gpuOffload = entry.fit.state != core::ModelCompatibility::Incompatible &&
                       (entry.fit.state == core::ModelCompatibility::Compatible || unknownGpuMemory);
-    if (contextOverride && *contextOverride > 0)
+    if (contextOverride && *contextOverride > 0) {
         plan.contextSize = qBound(512, *contextOverride, 1048576);
+        return plan;
+    }
+    // A fixed 8K window is too small for agent work (its instructions and tool list alone
+    // take about 10K tokens), while a model's full trained window can exhaust memory.
+    if (shape && shape->trainedContextLength && *shape->trainedContextLength > 0) {
+        qint64 context = qMin<qint64>(*shape->trainedContextLength, kMaximumAutomaticContextSize);
+        const auto perToken = shape->kvCacheBytesPerToken();
+        if (perToken && hardware.systemRamBytes && *hardware.systemRamBytes > 0) {
+            const qint64 budget = *hardware.systemRamBytes / 4;
+            while (context > kDefaultContextSize && context * *perToken > budget)
+                context /= 2;
+        }
+        plan.contextSize = int(qMax<qint64>(512, context));
+    }
     return plan;
 }
 void LocalModelRuntime::setReadiness(core::RuntimeReadinessState state, const QString& status) {
@@ -382,8 +396,8 @@ void LocalModelRuntime::ensureRunning() {
             }
             const auto plan = planLaunch(
                 chosen, dependencies_.hardware ? dependencies_.hardware() : core::HardwareFacts{},
-                dependencies_.contextWindow ? dependencies_.contextWindow(selection)
-                                            : std::nullopt);
+                dependencies_.contextWindow ? dependencies_.contextWindow(selection) : std::nullopt,
+                core::readGgufModelShape(chosen.localFile));
             launch(endpoint, file, alias, plan.gpuOffload, plan.contextSize);
         });
 }
