@@ -2176,6 +2176,8 @@ void DaemonIpcServer::onAgentEvent(const core::AgentEvent& e) {
                                       : "Tool completed");
             data.insert("tool_call_id", e.toolCallId);
             data.insert("timestamp", e.timestamp.toString(Qt::ISODateWithMs));
+            if (!tool->commandPreview.isEmpty())
+                data.insert("command", tool->commandPreview);
             if (e.type == AgentEventType::ToolExecutionStarted) {
                 m_toolStarts.insert(e.toolCallId, e.timestamp);
             }

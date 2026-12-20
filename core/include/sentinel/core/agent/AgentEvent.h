@@ -71,6 +71,9 @@ struct AgentToolEvent {
     QString displayName;
     QString source;
     QString batchId;
+    // The command a run-command call will execute, bounded, so the person approving it
+    // sees exactly what runs (empty for every other tool).
+    QString commandPreview;
 };
 
 struct AgentStepEvent {

@@ -31,6 +31,17 @@
 namespace sentinel::core {
 
 namespace {
+
+// The command text of a run-command invocation, bounded for display in approvals.
+QString commandPreviewFor(const PlannedToolInvocation& invocation) {
+    if (invocation.toolId != QLatin1String("run-command"))
+        return {};
+    for (const auto& argument : invocation.arguments)
+        if (argument.id == QLatin1String("command"))
+            return argument.value.left(500);
+    return {};
+}
+
 AgentTerminalReason terminalReasonFor(const AgentLoopState& state) {
     if (state.terminalReason != AgentTerminalReason::None)
         return state.terminalReason;
@@ -1264,6 +1275,7 @@ void AgentRuntime::configureLoop(AgentLoop& loop, const QString& sessionId,
                                record ? record->observation : QString{}, authorizationRequests,
                                invocation.toolName};
         payload.batchId = plan.batchId;
+        payload.commandPreview = commandPreviewFor(invocation);
         const auto registration = toolRegistry_.findRegistration(invocation.toolId);
         const auto* descriptor = invocation.descriptorSnapshot
                                      ? invocation.descriptorSnapshot.get()

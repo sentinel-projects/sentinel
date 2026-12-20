@@ -513,6 +513,9 @@ ApplicationWindow {
                 text: "<b>" + (actions[tool] || tool) + "</b>"
                     + (actions[tool] ? " <font color='" + SentinelTheme.textMuted + "'>(" + tool + ")</font>" : "")
                     + "<br>" + qsTr("Risk: %1").arg(risks[daemonApprovalModal.approval.risk || 0] || "?")
+                    + (daemonApprovalModal.approval.command
+                       ? "<br>" + qsTr("Command:") + " <tt>" + String(daemonApprovalModal.approval.command)
+                             .replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</tt>" : "")
                     + (daemonApprovalModal.approval.resources || []).map(function(resource) {
                         return "<br>" + qsTr("%1 · %2: %3")
                             .arg(accesses[resource.access] || "?")

@@ -9609,7 +9609,13 @@ QString ApplicationController::agentApprovalRequestText(const AgentLoopState& st
                                 .arg(securityDomainName(request.domain),
                                      accessModeName(request.access));
         if (request.domain == SecurityDomain::Process && request.access == AccessMode::Execute) {
-            operation += QStringLiteral(" (command details omitted)");
+            // The person approving must see what will run.
+            for (const auto& invocation : state.pendingApprovalPlan.invocations)
+                for (const auto& argument : invocation.arguments)
+                    if (invocation.toolId == QLatin1String("run-command") &&
+                        argument.id == QLatin1String("command"))
+                        operation += QStringLiteral(" · `%1`").arg(
+                            argument.value.left(300).replace(QLatin1Char('`'), QLatin1Char('\'')));
         } else if (!request.resource.isEmpty()) {
             operation += QStringLiteral(" · %1").arg(request.resource);
         }
