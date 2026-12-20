@@ -488,6 +488,7 @@ set_tests_properties(test_core_warden PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=of
 
 add_sentinel_core_test(test_resource_budget core/test_resource_budget.cpp)
 add_sentinel_core_test(test_language_model_planner core/test_language_model_planner.cpp)
+add_sentinel_core_test(test_speech_planner core/test_speech_planner.cpp)
 add_sentinel_core_test(test_system_resource_sampler desktop/test_system_resource_sampler.cpp)
 target_link_libraries(test_system_resource_sampler PRIVATE sentinel_desktop_viewmodels)
 

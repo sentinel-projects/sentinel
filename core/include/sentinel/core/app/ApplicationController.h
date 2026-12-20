@@ -58,6 +58,7 @@
 #include "sentinel/core/voice/PiperTts.h"
 #include "sentinel/core/voice/Voice.h"
 #include "sentinel/core/voice/WhisperTranscription.h"
+#include <mutex>
 #include "sentinel/core/voice/UnifiedAudioService.h"
 #include "sentinel/core/voice/SpeechAssetCatalogAdapter.h"
 
@@ -1151,6 +1152,9 @@ public:
     ModelLibraryService* modelLibrary() const { return modelLibrary_.get(); }
     ModelOperationService* modelOperations() const { return modelOperations_.get(); }
     VoiceSessionService* audioSession() const { return audioSession_; }
+    // Speech engines and live mode for this machine as it is now (H3), with reasons.
+    // `language` is the conversation's (the desktop's interface language); empty: the system's.
+    QJsonObject speechPlanSummary(const QString& language = {}) const;
     void configureSpeechTts(const QString& engine, const QString& kokoroModelPath,
                             const QString& kokoroVoice);
 
@@ -2213,6 +2217,11 @@ private:
     ILocalInferenceWorker* routedLocalInferenceWorker(const QString& model, QString* refusal);
     void updatePiperTtsProviderConfig();
     void updateWhisperSttProviderConfig();
+    SpeechPlan currentSpeechPlan(const QString& language = {}) const;
+    // Shared with worker threads that transcribe; guarded by speechMeasurementMutex_.
+    std::shared_ptr<std::optional<SpeechMeasurement>> lastSpeechMeasurement_ =
+        std::make_shared<std::optional<SpeechMeasurement>>();
+    std::shared_ptr<std::mutex> speechMeasurementMutex_ = std::make_shared<std::mutex>();
     void refreshSpeechTtsRuntime();
     std::unique_ptr<IModelManagementService> modelManagementService_;
     std::unique_ptr<ITextToSpeechProvider> textToSpeechProvider_;

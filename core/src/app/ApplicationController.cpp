@@ -3298,12 +3298,62 @@ void ApplicationController::updateWhisperSttProviderConfig() {
                                                        whisperTranscriptionExecutionEnabled_);
     config.policy.processExecutionAllowed = whisperTranscriptionExecutionEnabled_;
     whisperProvider->setConfig(std::move(config));
+    // Each transcription asks where to run from what is free at that moment, and reports
+    // how fast it ran; the next plan learns from it (H3).
+    const auto makeRuntime = [this, whisperProvider] {
+        auto runtime = std::make_shared<WhisperSttRuntime>(whisperProvider->config());
+        QPointer<ApplicationController> self(this);
+        runtime->setPlacement([self]() -> WhisperPlacement {
+            if (!self)
+                return {};
+            const auto plan = self->currentSpeechPlan();
+            return WhisperPlacement{plan.whisperThreads, plan.whisperOnGpu};
+        });
+        runtime->setMeasurementSink([latest = lastSpeechMeasurement_,
+                                     mutex = speechMeasurementMutex_](const SpeechMeasurement& measured) {
+            const std::lock_guard lock(*mutex);
+            *latest = measured;
+        });
+        return runtime;
+    };
     if (auto* executor = dynamic_cast<RealToolExecutor*>(toolExecutor_.get()))
-        executor->setSttRuntime(std::make_shared<WhisperSttRuntime>(whisperProvider->config()));
+        executor->setSttRuntime(makeRuntime());
     if (speechAssetCatalog_)
         speechAssetCatalog_->setAsset(QStringLiteral("whisper.cpp"), whisperProvider->config().model.expectedPath);
     if (audioSession_)
-        audioSession_->setSttRuntime(std::make_shared<WhisperSttRuntime>(whisperProvider->config()));
+        audioSession_->setSttRuntime(makeRuntime());
+}
+
+SpeechPlan ApplicationController::currentSpeechPlan(const QString& language) const {
+    SpeechPlanInput input;
+    if (modelLibrary_) {
+        input.hardware = modelLibrary_->hardwareFacts();
+        input.budget = modelLibrary_->resourceBudget().sample();
+    }
+    // The interface language is a desktop preference the daemon does not store; the asking
+    // client passes it, else the system language stands in.
+    input.language = !language.trimmed().isEmpty() ? language.trimmed().left(2).toLower()
+                                                   : QLocale::system().name().left(2).toLower();
+    {
+        const std::lock_guard lock(*speechMeasurementMutex_);
+        input.measurement = *lastSpeechMeasurement_;
+    }
+    return planSpeech(input);
+}
+
+QJsonObject ApplicationController::speechPlanSummary(const QString& language) const {
+    const auto speech = currentSpeechPlan(language);
+    // Headphone and echo-cancellation detection come with the live loop; until then the
+    // plan assumes speakers.
+    const auto live = planLiveMode(speech, AudioSetup{},
+                                   modelLibrary_ ? std::optional(modelLibrary_->resourceBudget().sample())
+                                                 : std::nullopt);
+    auto summary = speechPlanJson(speech, live);
+    summary.insert(QStringLiteral("installed_whisper_model"), whisperModelSizeFromPath(whisperModelPath_));
+    summary.insert(QStringLiteral("language"), !language.trimmed().isEmpty()
+                                                   ? language.trimmed().left(2).toLower()
+                                                   : QLocale::system().name().left(2).toLower());
+    return summary;
 }
 
 void ApplicationController::configureSpeechTts(const QString& engine,

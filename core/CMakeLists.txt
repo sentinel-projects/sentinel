@@ -233,6 +233,7 @@ add_library(sentinel_core STATIC
     include/sentinel/core/voice/PiperTts.h
     include/sentinel/core/voice/Voice.h
     include/sentinel/core/voice/WhisperTranscription.h
+    include/sentinel/core/voice/SpeechPlanner.h
     include/sentinel/core/notification/IAttentionService.h
     include/sentinel/core/notification/AttentionService.h
     include/sentinel/core/notification/IThemeService.h
@@ -587,6 +588,7 @@ add_library(sentinel_core STATIC
     src/voice/PiperTts.cpp
     src/voice/Voice.cpp
     src/voice/WhisperTranscription.cpp
+    src/voice/SpeechPlanner.cpp
 )
 
 target_include_directories(sentinel_core

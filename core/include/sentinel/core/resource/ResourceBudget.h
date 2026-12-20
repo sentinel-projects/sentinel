@@ -16,6 +16,7 @@
 #include <QList>
 #include <QString>
 #include <memory>
+#include <mutex>
 #include <optional>
 
 namespace sentinel::core {
@@ -107,6 +108,7 @@ public:
 };
 std::unique_ptr<INvidiaManagement> makeNvidiaManagement();
 
+// Thread-safe: the daemon samples on its main thread, speech transcription on a worker.
 class ResourceBudgetSampler final {
 public:
     struct Roots {
@@ -140,6 +142,7 @@ private:
 
     Roots roots_;
     std::unique_ptr<INvidiaManagement> nvidia_;
+    std::mutex mutex_;
     int minimumIntervalMs_ = 1000;
     QElapsedTimer sinceSample_;
     QElapsedTimer sinceCpu_;

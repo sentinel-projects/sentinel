@@ -5,6 +5,7 @@
 #include "sentinel/core/runtime/ProcessExecutor.h"
 #include <QCoreApplication>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
@@ -289,6 +290,55 @@ SpeechProviderInfo WhisperSttRuntime::info() const {
                          : AudioRuntimeReadiness::ModelAvailable;
     return info;
 }
+QString whisperModelSizeFromPath(const QString& path) {
+    const QString name = QFileInfo(path).fileName().toLower();
+    for (const auto* size : {"large-v3-turbo", "large-v3", "large-v2", "large", "medium", "small",
+                             "base", "tiny"})
+        if (name.contains(QLatin1String(size)))
+            return QString::fromLatin1(size);
+    return {};
+}
+
+qint64 wavDurationMs(const QString& path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return 0;
+    const QByteArray header = file.read(4096);
+    if (header.size() < 44 || !header.startsWith("RIFF") || header.mid(8, 4) != "WAVE")
+        return 0;
+    quint32 byteRate = 0;
+    qint64 dataBytes = 0;
+    // Walk the chunks: "fmt " carries the byte rate, "data" the audio length.
+    for (int offset = 12; offset + 8 <= header.size();) {
+        const QByteArray id = header.mid(offset, 4);
+        const auto* raw = reinterpret_cast<const uchar*>(header.constData() + offset + 4);
+        const quint32 size = quint32(raw[0]) | quint32(raw[1]) << 8 | quint32(raw[2]) << 16 | quint32(raw[3]) << 24;
+        if (id == "fmt " && offset + 20 <= header.size()) {
+            const auto* rate = reinterpret_cast<const uchar*>(header.constData() + offset + 16);
+            byteRate = quint32(rate[0]) | quint32(rate[1]) << 8 | quint32(rate[2]) << 16 | quint32(rate[3]) << 24;
+        } else if (id == "data") {
+            dataBytes = std::min<qint64>(size, file.size() - (offset + 8));
+            break;
+        }
+        offset += 8 + int(size) + int(size & 1);
+    }
+    return byteRate > 0 && dataBytes > 0 ? dataBytes * 1000 / byteRate : 0;
+}
+
+QStringList WhisperSttRuntime::arguments(const QString& path, const QString& language,
+                                         const WhisperPlacement& placement) const {
+    QStringList arguments{QStringLiteral("-m"), config_.model.expectedPath, QStringLiteral("-f"),
+                          path};
+    if (!language.trimmed().isEmpty())
+        arguments.append({QStringLiteral("-l"), language.trimmed()});
+    if (placement.threads > 0)
+        arguments.append({QStringLiteral("-t"), QString::number(placement.threads)});
+    if (!placement.useGpu)
+        arguments.append(QStringLiteral("-ng"));
+    arguments.append(QStringLiteral("-nt"));
+    return arguments;
+}
+
 SpeechTranscript WhisperSttRuntime::transcribeFile(const QString& path, const QString& language,
                                                    std::shared_ptr<std::atomic_bool> cancellation) {
     SpeechTranscript output;
@@ -309,12 +359,10 @@ SpeechTranscript WhisperSttRuntime::transcribeFile(const QString& path, const QS
         output.detail = QStringLiteral("Audio file unreadable");
         return output;
     }
-    QStringList arguments{QStringLiteral("-m"), config_.model.expectedPath, QStringLiteral("-f"),
-                          path};
-    if (!language.trimmed().isEmpty()) {
-        arguments.append({QStringLiteral("-l"), language.trimmed()});
-    }
-    arguments.append(QStringLiteral("-nt"));
+    const auto placement = placement_ ? placement_() : WhisperPlacement{};
+    const auto arguments = this->arguments(path, language, placement);
+    QElapsedTimer elapsed;
+    elapsed.start();
     const auto run =
         executeSpeechProcess(config_.binary.expectedPath, arguments, {},
                              {config_.binary.expectedPath, config_.model.expectedPath, path}, {},
@@ -333,6 +381,14 @@ SpeechTranscript WhisperSttRuntime::transcribeFile(const QString& path, const QS
     }
     if (output.failure == AudioFailure::None && output.finalText.isEmpty()) {
         output.failure = AudioFailure::TranscriptionFailure;
+    }
+    // Real speed on this machine, for the speech plan. Short clips are dominated by model
+    // loading and say little about steady speed.
+    if (output.failure == AudioFailure::None && sink_) {
+        const qint64 audioMs = wavDurationMs(path);
+        if (audioMs >= 1000)
+            sink_(SpeechMeasurement{whisperModelSizeFromPath(config_.model.expectedPath),
+                                    placement.useGpu, audioMs, elapsed.elapsed()});
     }
     if (output.failure != AudioFailure::None) {
         output.detail = QStringLiteral(

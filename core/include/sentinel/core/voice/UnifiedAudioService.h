@@ -4,6 +4,7 @@
 
 #include "sentinel/core/voice/Voice.h"
 #include "sentinel/core/voice/WhisperTranscription.h"
+#include "sentinel/core/voice/SpeechPlanner.h"
 #include "sentinel/core/voice/PiperTts.h"
 #include "sentinel/core/model/HardwareCapabilityService.h"
 #include "sentinel/core/runtime/IFileSystemService.h"
@@ -129,14 +130,33 @@ public:
                                    std::shared_ptr<std::atomic_bool> cancellation) = 0;
 };
 
+// How one transcription runs: whisper.cpp threads and whether it may use the GPU.
+struct WhisperPlacement {
+    int threads = 0; // 0: whisper.cpp's default
+    bool useGpu = true;
+};
+// "small" from ".../ggml-small-q5_1.bin"; empty when the file name names no known size.
+QString whisperModelSizeFromPath(const QString& path);
+// Length of a PCM WAV file's audio in milliseconds, from its header; 0 when unreadable.
+qint64 wavDurationMs(const QString& path);
+
 class WhisperSttRuntime final : public ISpeechToTextRuntime {
 public:
     explicit WhisperSttRuntime(WhisperTranscriptionConfig config) : config_(std::move(config)) {}
     SpeechProviderInfo info() const override;
     SpeechTranscript transcribeFile(const QString& authorizedPath, const QString& language,
                                     std::shared_ptr<std::atomic_bool> cancellation) override;
+    // Asked before every transcription, so the placement follows what is free right now.
+    // May be called on a worker thread.
+    void setPlacement(std::function<WhisperPlacement()> placement) { placement_ = std::move(placement); }
+    // Told how fast each successful transcription ran; may be called on a worker thread.
+    void setMeasurementSink(std::function<void(const SpeechMeasurement&)> sink) { sink_ = std::move(sink); }
+    // The arguments a transcription runs with (exposed for tests).
+    QStringList arguments(const QString& path, const QString& language, const WhisperPlacement& placement) const;
 private:
     WhisperTranscriptionConfig config_;
+    std::function<WhisperPlacement()> placement_;
+    std::function<void(const SpeechMeasurement&)> sink_;
 };
 class PiperTtsRuntime final : public ITextToSpeechRuntime {
 public:

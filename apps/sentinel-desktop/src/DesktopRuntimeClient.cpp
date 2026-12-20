@@ -222,7 +222,9 @@ DesktopRuntimeClient::DesktopRuntimeClient(DaemonClient& transport, QObject* par
     connect(&m_voiceTimer, &QTimer::timeout, this, [this] {
         if (ready() && !m_voiceQueryPending) {
             m_voiceQueryPending = true;
-            send(DaemonClient::Command::voice_state);
+            send(DaemonClient::Command::voice_state,
+                 m_interfaceLanguage.isEmpty() ? QJsonObject{}
+                                               : QJsonObject{{"language", m_interfaceLanguage}});
         }
     });
     m_voiceTimer.start();

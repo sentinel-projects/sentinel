@@ -1287,7 +1287,9 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
                                     audio->sttRevision() == m_voiceSttRevision
                                 ? audio->transcript().finalText
                                 : QString{}},
-             {"failure", audio ? core::audioFailureName(audio->failure()) : "RuntimeUnavailable"}});
+             {"failure", audio ? core::audioFailureName(audio->failure()) : "RuntimeUnavailable"},
+             // Which speech engines and live mode suit this machine now, and why (H3).
+             {"plan", m_controller->speechPlanSummary(payload.value("language").toString())}});
         return;
     }
     if (name == "voice.action") {

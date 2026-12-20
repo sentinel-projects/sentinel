@@ -460,6 +460,9 @@
       "created_at": "string",
       "type": "string",
       "detail": "string"
+    },
+    "voice.state": {
+      "plan": "object"
     }
   },
   "desktop_projection": {
@@ -5678,6 +5681,9 @@
     },
     "agent.history": {
       "session_id": "string"
+    },
+    "voice.state": {
+      "language": "string"
     }
   }
 }

@@ -237,6 +237,9 @@ bool ApplicationBootstrapper::setupQmlEngine(QApplication& app) {
     m_settings = std::make_unique<sentinel::core::AppSettings>(
         std::move(desktopStore),
         sentinel::core::CredentialStore(std::shared_ptr<sentinel::core::ICredentialBackend>{}));
+    m_runtimeClient->setInterfaceLanguage(m_settings->appLanguage());
+    connect(m_settings.get(), &sentinel::core::AppSettings::appLanguageChanged, this,
+            [this] { m_runtimeClient->setInterfaceLanguage(m_settings->appLanguage()); });
     const auto settingsError = m_settings->storageErrorCode();
     const bool settingsRecovered = settingsError == QLatin1String("CorruptState") ||
                                    settingsError == QLatin1String("UnsupportedSettingsVersion") ||

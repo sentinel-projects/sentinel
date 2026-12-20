@@ -14,6 +14,7 @@ namespace sentinel::desktop {
 class DesktopRuntimeClient final : public QObject {
     Q_OBJECT
 public:
+    void setInterfaceLanguage(const QString& language) { m_interfaceLanguage = language; }
     explicit DesktopRuntimeClient(DaemonClient& transport, QObject* parent = nullptr);
     QString settingsValue(const QString& key, const QString& fallback) const {
         return m_settings.value(key).toString(fallback);
@@ -114,6 +115,8 @@ private:
     quint64 m_voiceGeneration = 0;
     QVariantMap m_voiceState;
     bool m_voiceQueryPending = false;
+    // The interface language, passed with voice.state so the speech plan speaks it.
+    QString m_interfaceLanguage;
     bool m_historyLoaded = false;
     bool m_settingsLoaded = false, m_sessionsLoaded = false;
     bool m_loaded = false, m_attaching = false, m_submissionPending = false;

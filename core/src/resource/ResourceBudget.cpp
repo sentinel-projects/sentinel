@@ -404,12 +404,14 @@ GpuBudget ResourceBudgetSampler::readGpu(const Card& card, bool wake) {
 }
 
 ResourceBudget ResourceBudgetSampler::sample() {
+    const std::lock_guard lock(mutex_);
     if (last_ && sinceSample_.isValid() && sinceSample_.elapsed() < minimumIntervalMs_)
         return *last_;
     return measure(false);
 }
 
 ResourceBudget ResourceBudgetSampler::sampleForLaunch() {
+    const std::lock_guard lock(mutex_);
     return measure(true);
 }
 
