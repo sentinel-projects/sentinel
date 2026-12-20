@@ -504,3 +504,52 @@ fn id_based_mutations_and_queries_do_not_require_accepted() {
         );
     }
 }
+
+#[test]
+fn list_commands_print_readable_text_not_the_whole_state() {
+    let state = json!({
+        "properties": {"activeRuntimeProviderLabel":"llama-cpp-server",
+                       "activeRuntimeModelLabel":"Qwen3-4B.gguf",
+                       "activeRuntimeReadinessState":"Available"},
+        "providers": [
+            {"provider_id":"llama-cpp-server","health":"Available","catalog":"Available",
+             "models":["Qwen3-4B.gguf"],"reason":""},
+            {"provider_id":"ollama","health":"Degraded","catalog":"Unverified","models":[],"reason":""}
+        ],
+        "workspace": {"id":"w1","name":"Project","root":"/home/me/project","access":"Active",
+                      "archived":false,"permission":""},
+        "workspaces": [
+            {"id":"personal","name":"Personal","root":"","access":"Active","archived":false,"permission":""},
+            {"id":"w1","name":"Project","root":"/home/me/project","access":"Active","archived":false,"permission":""},
+            {"id":"old","name":"Old","root":"","access":"Active","archived":true,"permission":""}
+        ]
+    });
+    let providers = acknowledgement(&["provider", "list"], "terminal.state", state.clone());
+    assert!(providers.status.success());
+    let text = String::from_utf8(providers.stdout).unwrap();
+    assert!(text.contains("* llama-cpp-server"), "{text}");
+    assert!(text.contains("  ollama"), "{text}");
+    assert!(
+        text.contains("Selected: llama-cpp-server / Qwen3-4B.gguf"),
+        "{text}"
+    );
+    assert!(!text.contains('{'), "{text}");
+
+    let workspaces = acknowledgement(&["workspace", "list"], "terminal.state", state.clone());
+    let text = String::from_utf8(workspaces.stdout).unwrap();
+    assert!(text.contains("* Project"), "{text}");
+    assert!(text.contains("/home/me/project"), "{text}");
+    assert!(text.contains("(no folder)"), "{text}");
+    assert!(!text.contains("Old"), "{text}");
+    assert!(!text.contains('{'), "{text}");
+
+    // Machine output is unchanged: the full state under its IPC name.
+    let json_output = acknowledgement(
+        &["--output", "stream-json", "workspace", "list"],
+        "terminal.state",
+        state,
+    );
+    let line = String::from_utf8(json_output.stdout).unwrap();
+    let row: Value = serde_json::from_str(line.trim()).unwrap();
+    assert_eq!(row["name"], "terminal.state");
+}

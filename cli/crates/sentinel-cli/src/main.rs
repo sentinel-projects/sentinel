@@ -357,6 +357,65 @@ fn emit(value: Value, output: Output, name: &str) {
                     );
                 }
             }
+            "provider.list" => {
+                let selected = value["properties"]["activeRuntimeProviderLabel"]
+                    .as_str()
+                    .unwrap_or("");
+                for row in value["providers"].as_array().into_iter().flatten() {
+                    let id = row["provider_id"].as_str().unwrap_or("?");
+                    let models = row["models"].as_array().map_or(0, Vec::len);
+                    println!(
+                        "{} {:<18} {:<10} {:<11} {} model{}",
+                        if id == selected { "*" } else { " " },
+                        id,
+                        row["health"].as_str().unwrap_or("?"),
+                        row["catalog"].as_str().unwrap_or("?"),
+                        models,
+                        if models == 1 { "" } else { "s" }
+                    );
+                }
+                if !selected.is_empty() {
+                    println!(
+                        "\nSelected: {} / {} ({})",
+                        selected,
+                        value["properties"]["activeRuntimeModelLabel"]
+                            .as_str()
+                            .unwrap_or("no model"),
+                        value["properties"]["activeRuntimeReadinessState"]
+                            .as_str()
+                            .unwrap_or("unknown")
+                    );
+                }
+            }
+            "workspace.list" => {
+                let current = value["workspace"]["id"].as_str().unwrap_or("");
+                for row in value["workspaces"].as_array().into_iter().flatten() {
+                    if row["archived"].as_bool() == Some(true) {
+                        continue;
+                    }
+                    let id = row["id"].as_str().unwrap_or("?");
+                    let root = row["root"].as_str().unwrap_or("");
+                    println!(
+                        "{} {:<24} {}  {}",
+                        if id == current { "*" } else { " " },
+                        row["name"].as_str().unwrap_or("?"),
+                        id,
+                        if root.is_empty() { "(no folder)" } else { root }
+                    );
+                }
+            }
+            "config.get" => {
+                if let Some(settings) = value.as_object() {
+                    for (key, setting) in settings {
+                        println!(
+                            "{key} = {}",
+                            setting
+                                .as_str()
+                                .map_or_else(|| setting.to_string(), str::to_owned)
+                        );
+                    }
+                }
+            }
             _ => println!("{}", serde_json::to_string_pretty(&value).unwrap()),
         },
     }
@@ -607,7 +666,22 @@ fn run(cli: Cli) -> Result<(), Error> {
         ) {
             return Err(Error::Remote("operation-rejected".into()));
         }
-        emit(response, output, name);
+        // Both list commands read terminal.state; text output shows only their part.
+        let shown = match &command {
+            Commands::Workspace {
+                command: WorkspaceCommand::List,
+            } => "workspace.list",
+            Commands::Provider {
+                command: ProviderCommand::List,
+            } => "provider.list",
+            _ => name,
+        };
+        // Machine formats keep the IPC name they have always carried.
+        emit(
+            response,
+            output,
+            if output == Output::Text { shown } else { name },
+        );
         return Ok(());
     }
     if matches!(command, Commands::Doctor) {
