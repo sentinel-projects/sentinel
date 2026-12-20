@@ -57,6 +57,14 @@ NotificationCenterPanel 1.0 components/notifications/NotificationCenterPanel.qml
 NotificationItemDelegate 1.0 components/notifications/NotificationItemDelegate.qml
 NotificationToast 1.0 components/notifications/NotificationToast.qml
 
+# Shell
+AppTopBar 1.0 shell/AppTopBar.qml
+HomeScreen 1.0 shell/HomeScreen.qml
+ProjectScreen 1.0 shell/ProjectScreen.qml
+ResourcesPanel 1.0 shell/ResourcesPanel.qml
+UserNameSetup 1.0 shell/UserNameSetup.qml
+VoiceLiveOverlay 1.0 shell/VoiceLiveOverlay.qml
+
 # Pages
 ChatPanel 1.0 pages/ChatPanel.qml
 DashboardPage 1.0 pages/DashboardPage.qml

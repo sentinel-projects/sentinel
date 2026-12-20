@@ -12,6 +12,8 @@ Item {
         id: homeChatSurface
         anchors.fill: parent
         viewModel: dashboardPage.viewModel
+        keepConversationSidebar: true
+        showModelSelectors: false
         onVoiceSettingsRequested: dashboardPage.voiceSettingsRequested()
     }
 }

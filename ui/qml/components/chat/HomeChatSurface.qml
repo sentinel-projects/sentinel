@@ -46,7 +46,7 @@ ShellPanel {
     readonly property string disabledReason: viewModel.activeConversationArchived
                                              ? viewModel.activeConversationStateSummary
                                              : viewModel.localChatSendAvailabilitySummary
-    readonly property bool sidebarEffectiveOpen: conversationSidebarOpen && width >= 900
+    readonly property bool sidebarEffectiveOpen: conversationSidebarOpen && width >= (keepConversationSidebar ? 760 : 900)
     readonly property bool isLMStudio: homeChat.viewModel.selectedRuntimeProvider === "lm-studio"
     readonly property bool isLlamaCpp: homeChat.viewModel.selectedRuntimeProvider === "llama-cpp-server"
     readonly property bool isCloud: {
@@ -55,6 +55,9 @@ ShellPanel {
     }
     readonly property string localProviderLabel: isCloud ? "Cloud API" : (isLMStudio ? "LM Studio" : (isLlamaCpp ? "llama.cpp" : "Ollama"))
     property bool conversationSidebarOpen: true
+    // The chat screen always lists past conversations; the model is chosen in the top bar.
+    property bool keepConversationSidebar: false
+    property bool showModelSelectors: true
     property string conversationFilter: ""
     property string sidebarView: "recent"
     property string deleteRequestError: ""
@@ -253,14 +256,14 @@ ShellPanel {
     }
 
     onInChatModeChanged: {
-        if (!inChatMode) {
+        if (!inChatMode && !keepConversationSidebar) {
             conversationSidebarOpen = false
             selectRandomGreeting();
         }
     }
 
     Component.onCompleted: {
-        if (!inChatMode) {
+        if (!inChatMode && !keepConversationSidebar) {
             conversationSidebarOpen = false
         }
         selectRandomGreeting();
@@ -1565,6 +1568,7 @@ if (homeChat.compact)
                     Item { Layout.fillWidth: true; Layout.minimumWidth: 0 }
                     SentinelComboBox {
                         id: composerProvider
+                        visible: homeChat.showModelSelectors
                         objectName: "chatProviderSelector"
                         Layout.preferredWidth: homeChat.width < 760 ? 100 : 145
                         Layout.minimumWidth: 70
@@ -1579,6 +1583,7 @@ if (homeChat.compact)
                     }
                     SentinelComboBox {
                         id: composerModel
+                        visible: homeChat.showModelSelectors
                         objectName: "chatModelSelector"
                         readonly property var modelNames: homeChat.isLMStudio ? homeChat.viewModel.loadedLMStudioModelNames : homeChat.viewModel.ollamaModelNames
                         Layout.preferredWidth: homeChat.width < 760 ? 130 : 200

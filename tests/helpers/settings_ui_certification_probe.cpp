@@ -310,14 +310,14 @@ int main(int argc, char** argv) {
                         return result;
                 return nullptr;
             };
-            if (!window || window->property("currentShellPage").toString() != "Dashboard" ||
+            if (!window || window->property("currentShellPage").toString() != "Home" ||
                 viewModel.daemonConnected()) {
                 app.exit(240);
                 return;
             }
             window->requestActivate();
-            for (const auto& page :
-                 {QString("Models"), QString("Inspector"), QString("Dashboard")}) {
+            // The top bar: Models, then Chat (shown away from home), then the brand back home.
+            for (const auto& page : {QString("Models"), QString("Dashboard"), QString("Home")}) {
                 auto* button = find(find, window->contentItem(), page + "NavigationButton");
                 if (!button) {
                     app.exit(241);

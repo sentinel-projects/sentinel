@@ -4,6 +4,7 @@
 
 pragma ComponentBehavior: Bound
 
+import QtCore
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Effects
@@ -22,7 +23,10 @@ ApplicationWindow {
     property var viewModel: shellViewModel
     property bool shellReady: true
     property string lastPrimaryPage: "Dashboard"
-    property string currentShellPage: "Dashboard"
+    // Home is the start screen; "Dashboard" is the chat screen (name kept for shortcuts
+    // and older callers), "Project" the project workspace.
+    property string currentShellPage: "Home"
+    property bool resourcesOpen: shellSettings.resourcesOpen
     readonly property bool compactLayout: root.width < 1080
     readonly property bool wideLayout: root.width >= SentinelTheme.breakpointWide
     readonly property int shellEntranceOffset: root.shellReady || MotionTokens.reduced(root.viewModel.currentModeName) ? 0 : 8
@@ -40,6 +44,8 @@ ApplicationWindow {
         splashScreen.close()
         if (!root.viewModel.onboardingComplete)
             onboardingScreen.active = true
+        else if (shellSettings.userName.length === 0)
+            userNameSetup.active = true
         else if (root.viewModel.recoveryDraftText.length > 0)
             recoveryModal.open()
     })
@@ -92,7 +98,8 @@ ApplicationWindow {
             extensionsHub.openSection(pageName === "Tools" ? "tools" : "plugins")
             return
         }
-        if (pageName === "Dashboard" || pageName === "Models" || pageName === "Inspector" || pageName === "Memory") {
+        if (pageName === "Home" || pageName === "Project" || pageName === "Dashboard" || pageName === "Models"
+                || pageName === "Inspector" || pageName === "Memory") {
             root.currentShellPage = pageName
             return
         }
@@ -122,13 +129,30 @@ ApplicationWindow {
         })
     }
 
+    // Shell preferences that only the window needs. The name moves into the model
+    // instructions once the profile settings exist.
+    Settings {
+        id: shellSettings
+        category: "Shell"
+        property string userName: ""
+        property bool resourcesOpen: true
+        property string recentProjectsJson: "[]"
+    }
+
+    function rememberProject(path) {
+        var recent = []
+        try { recent = JSON.parse(shellSettings.recentProjectsJson) } catch (error) { recent = [] }
+        recent = [path].concat(recent.filter(function(item) { return item !== path })).slice(0, 8)
+        shellSettings.recentProjectsJson = JSON.stringify(recent)
+    }
+
     background: Atmosphere {
         modeName: root.viewModel.currentModeName
     }
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.leftMargin: navigationRail.width + 8
+        anchors.leftMargin: 8
         anchors.rightMargin: 8
         anchors.topMargin: 8 + root.shellEntranceOffset
         anchors.bottomMargin: 8 - root.shellEntranceOffset
@@ -140,6 +164,17 @@ ApplicationWindow {
                 duration: MotionTokens.duration(MotionTokens.page, root.viewModel.currentModeName)
                 easing.type: MotionTokens.enter
             }
+        }
+
+        AppTopBar {
+            id: topBar
+            Layout.fillWidth: true
+            viewModel: root.viewModel
+            currentPage: root.currentShellPage
+            resourcesToggleVisible: root.currentShellPage === "Dashboard" || root.currentShellPage === "Project"
+            resourcesOpen: root.resourcesOpen
+            onPageRequested: function(pageName) { root.navigateToPage(pageName) }
+            onResourcesToggled: shellSettings.resourcesOpen = !shellSettings.resourcesOpen
         }
 
 
@@ -180,11 +215,53 @@ ApplicationWindow {
                     property real dashSlide: root.currentShellPage === "Models" ? -1 : 0
                     property real modelsSlide: root.currentShellPage === "Dashboard" ? 1 : 0
 
+                    HomeScreen {
+                        id: homeScreen
+                        anchors.fill: parent
+                        visible: root.currentShellPage === "Home"
+                        viewModel: root.viewModel
+                        userName: shellSettings.userName
+                        onChatRequested: root.navigateToPage("Dashboard")
+                        onVoiceRequested: voiceLive.active = true
+                        onProjectRequested: root.navigateToPage("Project")
+                    }
+
+                    ProjectScreen {
+                        id: projectScreen
+                        anchors.fill: parent
+                        anchors.rightMargin: projectResources.visible ? projectResources.width + SentinelTheme.spaceMd : 0
+                        visible: root.currentShellPage === "Project"
+                        viewModel: root.viewModel
+                        userName: shellSettings.userName
+                        recentProjects: JSON.parse(shellSettings.recentProjectsJson)
+                        onProjectOpened: function(path) { root.rememberProject(path) }
+                    }
+                    ResourcesPanel {
+                        id: projectResources
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: implicitWidth
+                        viewModel: root.viewModel
+                        open: root.resourcesOpen && root.currentShellPage === "Project"
+                    }
+
+                    ResourcesPanel {
+                        id: chatResources
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: implicitWidth
+                        viewModel: root.viewModel
+                        open: root.resourcesOpen && root.currentShellPage === "Dashboard"
+                    }
+
                     DashboardPage {
                         id: dashboardPage
                         onVoiceSettingsRequested: root.openSettings("Voice")
                         viewModel: root.viewModel
                         anchors.fill: parent
+                        anchors.rightMargin: chatResources.visible ? chatResources.width + SentinelTheme.spaceMd : 0
                         visible: root.currentShellPage === "Dashboard"
                         opacity: root.currentShellPage === "Dashboard" ? 1.0 : 0.0
 
@@ -263,18 +340,6 @@ ApplicationWindow {
         }
     }
 
-    NavigationRail {
-        id: navigationRail
-        anchors.left: parent.left
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        currentPage: root.currentShellPage
-        connectionStatus: root.viewModel.daemonConnectionStatus
-        connected: root.viewModel.daemonConnected
-        runtimeStatus: root.viewModel.activeRuntimeProviderLabel + " / " + root.viewModel.activeRuntimeReadinessSummary
-        onPageRequested: function(pageName) { root.navigateToPage(pageName) }
-    }
-
     SoundManager {
         id: soundManager
         enabled: !root.viewModel.dndEnabled && root.viewModel.soundEffectsEnabled
@@ -294,7 +359,7 @@ ApplicationWindow {
     }
 
     NotificationCenterPanel {
-        fallbackFocusItem: navigationRail.settingsFocusItem
+        fallbackFocusItem: topBar
         viewModel: root.viewModel
         onOpenSettingsRequested: root.openSettings("Notifications")
     }
@@ -313,6 +378,30 @@ ApplicationWindow {
         onFinished: {
             root.viewModel.onboardingComplete = true
             onboardingScreen.active = false
+            if (shellSettings.userName.length === 0)
+                userNameSetup.active = true
+        }
+    }
+
+    VoiceLiveOverlay {
+        id: voiceLive
+        anchors.fill: parent
+        viewModel: root.viewModel
+        onCloseRequested: {
+            if (root.viewModel.voiceRecordingActive)
+                root.viewModel.stopVoiceCapture()
+            voiceLive.active = false
+        }
+        onMicrophoneToggled: root.viewModel.voiceRecordingActive ? root.viewModel.stopVoiceCapture()
+                                                                 : root.viewModel.startVoiceCapture()
+    }
+
+    UserNameSetup {
+        id: userNameSetup
+        anchors.fill: parent
+        onNameChosen: function(name) {
+            shellSettings.userName = name
+            userNameSetup.active = false
         }
     }
 
@@ -558,6 +647,16 @@ ApplicationWindow {
     }
 
     Shortcut {
+        sequences: ["Ctrl+0", "Meta+0"]
+        onActivated: root.navigateToPage("Home")
+    }
+
+    Shortcut {
+        sequences: ["Ctrl+3", "Meta+3"]
+        onActivated: root.navigateToPage("Project")
+    }
+
+    Shortcut {
         sequences: ["Ctrl+1", "Meta+1"]
         onActivated: root.navigateToPage("Dashboard")
     }
@@ -594,8 +693,10 @@ ApplicationWindow {
                 root.viewModel.notificationCenterVisible = false
             else if (commandPalette.opened)
                 commandPalette.close()
-            else if (root.currentShellPage === "Settings" || root.currentShellPage === "Extensions" || root.currentShellPage === "Tools")
-                root.currentShellPage = "Dashboard"
+            else if (voiceLive.active)
+                voiceLive.closeRequested()
+            else if (root.currentShellPage !== "Home")
+                root.currentShellPage = "Home"
         }
     }
 }

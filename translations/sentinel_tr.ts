@@ -7884,4 +7884,392 @@ Kimlik bilgileri ve model ikili dosyaları hariç tutulur. Daemon, uygulamadan �
         <translation>İleti alanında masaüstünüzün dikte giriş yöntemini kullanın veya Yerel Whisper&apos;ı seçin.</translation>
     </message>
 </context>
+<context>
+    <name>AppTopBar</name>
+    <message>
+        <location filename="../ui/qml/shell/AppTopBar.qml" line="+1"/>
+        <source>Chat</source>
+        <translation>Sohbet</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Choose model</source>
+        <translation>Model seç</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Cloud</source>
+        <translation>Bulut</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Extensions</source>
+        <translation>Eklentiler</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Hide resources</source>
+        <translation>Kaynakları gizle</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Home</source>
+        <translation>Ana ekran</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Inspector</source>
+        <translation>Denetçi</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Local</source>
+        <translation>Yerel</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Memory</source>
+        <translation>Bellek</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Model</source>
+        <translation>Model</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Models</source>
+        <translation>Modeller</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>More</source>
+        <translation>Daha fazla</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Project</source>
+        <translation>Proje</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Settings</source>
+        <translation>Ayarlar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Show resources</source>
+        <translation>Kaynakları göster</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Tools</source>
+        <translation>Araçlar</translation>
+    </message>
+</context>
+<context>
+    <name>HomeScreen</name>
+    <message>
+        <location filename="../ui/qml/shell/HomeScreen.qml" line="+1"/>
+        <source>Chat</source>
+        <translation>Sohbet</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Open project</source>
+        <translation>Proje aç</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Talk with Sentinel</source>
+        <translation>Sentinel ile konuş</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Welcome!</source>
+        <translation>Hoş geldin!</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Welcome, %1!</source>
+        <translation>Hoş geldin, %1!</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>What shall we do today?</source>
+        <translation>Bugün ne yapalım?</translation>
+    </message>
+</context>
+<context>
+    <name>ProjectScreen</name>
+    <message>
+        <location filename="../ui/qml/shell/ProjectScreen.qml" line="+1"/>
+        <source>Chat</source>
+        <translation>Sohbet</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Choose a project folder</source>
+        <translation>Proje klasörü seç</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Choose folder…</source>
+        <translation>Klasör seç…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Continue in chat</source>
+        <translation>Sohbete devam et</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Files</source>
+        <translation>Dosyalar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Listen</source>
+        <translation>Dinle</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Open another folder</source>
+        <translation>Başka klasör aç</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Open a project folder</source>
+        <translation>Bir proje klasörü aç</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Project</source>
+        <translation>Proje</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Project notes · kept by Sentinel</source>
+        <translation>Proje notları · Sentinel tutar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Recent projects</source>
+        <translation>Son projeler</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Recent sessions</source>
+        <translation>Son oturumlar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Risks and open problems Sentinel noticed.</source>
+        <translation>Sentinel'in fark ettiği riskler ve açık sorunlar.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Saved to memory</source>
+        <translation>Belleğe yazılanlar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sentinel has not taken notes in this project yet. They will appear here after your first chat.</source>
+        <translation>Sentinel bu projede henüz not tutmadı. İlk sohbetten sonra burada görünecek.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sentinel reads the short summary aloud.</source>
+        <translation>Sentinel kısa özeti sesli okur.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sentinel sees the files in the folder, keeps its notes in a .sentinel folder there, and writes code or runs commands only with your approval.</source>
+        <translation>Sentinel klasördeki dosyaları görür, notlarını oradaki .sentinel klasöründe tutar; kod yazmak ve komut çalıştırmak için senin onayını ister.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sentinel's notes for this project are in .sentinel/Notlar.md.</source>
+        <translation>Sentinel'in bu projedeki notları .sentinel/Notlar.md dosyasında.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Short summary</source>
+        <translation>Kısa özet</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Spoken summary</source>
+        <translation>Sesli özet</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Summary</source>
+        <translation>Özet</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Up one folder</source>
+        <translation>Üst klasör</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Watch out for</source>
+        <translation>Dikkat edilecekler</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>What Sentinel will remember about this project.</source>
+        <translation>Sentinel'in bu proje hakkında hatırlayacakları.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>What was done, newest first.</source>
+        <translation>Yapılanlar, en yenisi üstte.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Where the project stands and what is next, written by the model after each session.</source>
+        <translation>Projenin durumu ve sıradaki iş; her oturumdan sonra model yazar.</translation>
+    </message>
+</context>
+<context>
+    <name>ResourcesPanel</name>
+    <message>
+        <location filename="../ui/qml/shell/ResourcesPanel.qml" line="+1"/>
+        <source>%1 tokens/s</source>
+        <translation>%1 token/sn</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Context</source>
+        <translation>Bağlam</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>CPU temperature</source>
+        <translation>CPU sıcaklığı</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Disk</source>
+        <translation>Disk</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Engine</source>
+        <translation>Motor</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>GB</source>
+        <translation>GB</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>GPU</source>
+        <translation>GPU</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>GPU · %1</source>
+        <translation>GPU · %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>GPU temperature</source>
+        <translation>GPU sıcaklığı</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Live measurements are not connected yet.</source>
+        <translation>Canlı ölçümler henüz bağlı değil.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Memory</source>
+        <translation>Bellek (RAM)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Processor</source>
+        <translation>İşlemci</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Resources</source>
+        <translation>Kaynaklar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Speed</source>
+        <translation>Hız</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Video memory</source>
+        <translation>Ekran belleği (VRAM)</translation>
+    </message>
+</context>
+<context>
+    <name>UserNameSetup</name>
+    <message>
+        <location filename="../ui/qml/shell/UserNameSetup.qml" line="+1"/>
+        <source>Hello!</source>
+        <translation>Merhaba!</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Let's start</source>
+        <translation>Başlayalım</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>What should Sentinel call you? Every model will remember this name.</source>
+        <translation>Sana nasıl seslenelim? Her model bu adı hatırlayacak.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Your name</source>
+        <translation>Adın</translation>
+    </message>
+</context>
+<context>
+    <name>VoiceLiveOverlay</name>
+    <message>
+        <location filename="../ui/qml/shell/VoiceLiveOverlay.qml" line="+1"/>
+        <source>End conversation</source>
+        <translation>Konuşmayı bitir</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Listening…</source>
+        <translation>Dinliyorum…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Speaking</source>
+        <translation>Konuşuyor</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Start listening</source>
+        <translation>Dinlemeye başla</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Stop listening</source>
+        <translation>Dinlemeyi durdur</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Tap the microphone and talk</source>
+        <translation>Mikrofona dokun ve konuş</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Thinking…</source>
+        <translation>Düşünüyorum…</translation>
+    </message>
+</context>
 </TS>

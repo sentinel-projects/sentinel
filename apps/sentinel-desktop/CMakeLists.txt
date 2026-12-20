@@ -295,6 +295,12 @@ set(SENTINEL_DESKTOP_QML_FILES
     ${CMAKE_SOURCE_DIR}/ui/qml/components/dialogs/TrayCompanionWindow.qml
     ${CMAKE_SOURCE_DIR}/ui/qml/components/dialogs/UpdateProgressModal.qml
     ${CMAKE_SOURCE_DIR}/ui/qml/components/navigation/NavigationRail.qml
+    ${CMAKE_SOURCE_DIR}/ui/qml/shell/AppTopBar.qml
+    ${CMAKE_SOURCE_DIR}/ui/qml/shell/HomeScreen.qml
+    ${CMAKE_SOURCE_DIR}/ui/qml/shell/ProjectScreen.qml
+    ${CMAKE_SOURCE_DIR}/ui/qml/shell/ResourcesPanel.qml
+    ${CMAKE_SOURCE_DIR}/ui/qml/shell/UserNameSetup.qml
+    ${CMAKE_SOURCE_DIR}/ui/qml/shell/VoiceLiveOverlay.qml
     ${CMAKE_SOURCE_DIR}/ui/qml/components/navigation/CommandPalette.qml
     ${CMAKE_SOURCE_DIR}/ui/qml/components/navigation/HeaderBar.qml
     ${CMAKE_SOURCE_DIR}/ui/qml/components/navigation/ShellPanel.qml

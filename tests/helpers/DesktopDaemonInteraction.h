@@ -114,6 +114,22 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
         QTest::qWait(30);
         return true;
     };
+    // Memory and the inspector live in the top bar's "More" menu: open it, then press the
+    // entry once its popup is shown.
+    auto activateMenuEntry = [&](const QString& name) {
+        if (!activate("moreNavigationButton"))
+            return false;
+        QQuickItem* entry = nullptr;
+        if (!wait([&] {
+                entry = desktopItem(window->contentItem(), name);
+                return entry && entry->isVisible() && entry->isEnabled();
+            }))
+            return false;
+        entry->forceActiveFocus();
+        QTest::keyClick(window, Qt::Key_Space);
+        QTest::qWait(30);
+        return true;
+    };
     auto type = [&](const QByteArray& text) {
         auto* prompt = item("chatPromptInput");
         if (!prompt || !prompt->isEnabled()) {
@@ -223,6 +239,14 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
     window->setHeight(720);
     window->requestActivate();
     P606_CHECK(!vm.daemonConnected() && !runtime.ready());
+    // First run asks for the user's name, then the home screen leads to chat.
+    if (auto* setup = item("userNameSetup"); setup && setup->isVisible()) {
+        P606_CHECK(item("userNameField"));
+        item("userNameField")->setProperty("text", QStringLiteral("P606"));
+        P606_CHECK(activate("userNameContinueButton"));
+        P606_CHECK(wait([&] { return !setup->isVisible(); }));
+    }
+    P606_CHECK(activate("homeChatButton"));
     P606_CHECK(desktopContains(window->contentItem(), "Disconnected"));
     P606_CHECK(type("disconnected text"));
     P606_CHECK(item("chatSendButton") && !item("chatSendButton")->isEnabled());
@@ -375,7 +399,7 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
         }
     }
     P606_CHECK(!completedRun.isEmpty());
-    P606_CHECK(activate("InspectorNavigationButton"));
+    P606_CHECK(activateMenuEntry("InspectorNavigationButton"));
     P606_CHECK(wait([&] { return inspector.runs()->rowCount() >= 2; }));
     auto* row = item("inspectorRun-" + completedRun);
     P606_CHECK(row);
@@ -437,7 +461,7 @@ inline int runDesktopDaemonInteraction(QQuickWindow* window, desktop::DesktopShe
     };
     // P8-03: exercise the production Memory page through the real daemon/client bridge.
     P606_CHECK(wait([&] { return runtime.ready(); }));
-    P606_CHECK(activate("MemoryNavigationButton"));
+    P606_CHECK(activateMenuEntry("MemoryNavigationButton"));
     P606_CHECK(wait([&] { return item("memoryCreate") && item("memoryCreate")->isEnabled(); }));
     P606_CHECK(activate("memoryCreate"));
     P606_CHECK(wait([&] { return item("memoryKey") && item("memoryKey")->isVisible(); }));
