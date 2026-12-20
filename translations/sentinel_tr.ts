@@ -4,12 +4,12 @@
 <context>
     <name>ActiveAgentsPanel</name>
     <message>
-        <location filename="../ui/qml/components/chat/ActiveAgentsPanel.qml" line="28"/>
+        <location filename="../ui/qml/components/chat/ActiveAgentsPanel.qml" line="+28"/>
         <source>AGENT METADATA</source>
         <translation>TEMSİLCİ METAVERİLERİ</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/ActiveAgentsPanel.qml" line="97"/>
+        <location line="+69"/>
         <source>metadata</source>
         <translation>meta veri</translation>
     </message>
@@ -17,256 +17,256 @@
 <context>
     <name>AgentInspectorPage</name>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="32"/>
+        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="+32"/>
         <source>Agent Inspector</source>
-        <translation type="unfinished"></translation>
+        <translation>Agent Denetçisi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="39"/>
+        <location line="+7"/>
         <source>Hide history</source>
-        <translation type="unfinished"></translation>
+        <translation>Geçmişi gizle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="39"/>
+        <location line="+0"/>
         <source>Show history</source>
-        <translation type="unfinished"></translation>
+        <translation>Geçmişi göster</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="43"/>
+        <location line="+4"/>
         <source>Refresh</source>
-        <translation type="unfinished">Yenile</translation>
+        <translation>Yenile</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="46"/>
+        <location line="+3"/>
         <source>Refresh run history</source>
-        <translation type="unfinished"></translation>
+        <translation>Çalıştırma geçmişini yenile</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="64"/>
+        <location line="+18"/>
         <source>All states</source>
-        <translation type="unfinished"></translation>
+        <translation>Tüm durumlar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="70"/>
+        <location line="+6"/>
         <source>All types</source>
-        <translation type="unfinished"></translation>
+        <translation>Tüm türler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="70"/>
+        <location line="+0"/>
         <source>Interactive Agent</source>
-        <translation type="unfinished"></translation>
+        <translation>Etkileşimli Agent</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="70"/>
+        <location line="+0"/>
         <source>Controlled Task</source>
-        <translation type="unfinished"></translation>
+        <translation>Denetimli Görev</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="70"/>
+        <location line="+0"/>
         <source>Subagent</source>
-        <translation type="unfinished"></translation>
+        <translation>Alt agent</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="75"/>
+        <location line="+5"/>
         <source>Provider or model</source>
-        <translation type="unfinished"></translation>
+        <translation>Sağlayıcı veya model</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="81"/>
+        <location line="+6"/>
         <source>Search summaries</source>
-        <translation type="unfinished"></translation>
+        <translation>Özetlerde ara</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="106"/>
+        <location line="+25"/>
         <source>Recent runs</source>
-        <translation type="unfinished"></translation>
+        <translation>Son çalıştırmalar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="129"/>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="185"/>
+        <location line="+24"/>
+        <location line="+56"/>
         <source>Agent run</source>
-        <translation type="unfinished"></translation>
+        <translation>Agent çalıştırması</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="132"/>
+        <location line="-53"/>
         <source> steps</source>
-        <translation type="unfinished"></translation>
+        <translation> adım</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="139"/>
+        <location line="+7"/>
         <source>No runs in this view</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu görünümde çalıştırma yok</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="146"/>
+        <location line="+7"/>
         <source>Load more</source>
-        <translation type="unfinished"></translation>
+        <translation>Daha fazla yükle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="171"/>
+        <location line="+25"/>
         <source>Back to runs</source>
-        <translation type="unfinished"></translation>
+        <translation>Çalıştırmalara dön</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="176"/>
+        <location line="+5"/>
         <source>Select a run</source>
-        <translation type="unfinished"></translation>
+        <translation>Bir çalıştırma seçin</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="187"/>
+        <location line="+11"/>
         <source>Run ID: </source>
-        <translation type="unfinished"></translation>
+        <translation>Çalıştırma kimliği: </translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="187"/>
+        <location line="+0"/>
         <source>Session: </source>
-        <translation type="unfinished"></translation>
+        <translation>Oturum: </translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="189"/>
+        <location line="+2"/>
         <source>Current catalog: </source>
-        <translation type="unfinished"></translation>
+        <translation>Güncel katalog: </translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="189"/>
+        <location line="+0"/>
         <source>Unverified</source>
-        <translation type="unfinished"></translation>
+        <translation>Doğrulanmadı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="190"/>
+        <location line="+1"/>
         <source>Context: %1 tokens, %2 items, %3 omitted%4</source>
-        <translation type="unfinished"></translation>
+        <translation>Bağlam: %1 token, %2 öğe, %3 atlandı%4</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="190"/>
+        <location line="+0"/>
         <source>, compacted</source>
-        <translation type="unfinished"></translation>
+        <translation>, sıkıştırıldı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="192"/>
+        <location line="+2"/>
         <source>Grounding: </source>
-        <translation type="unfinished"></translation>
+        <translation>Dayanak: </translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="192"/>
+        <location line="+0"/>
         <source>Not recorded</source>
-        <translation type="unfinished"></translation>
+        <translation>Kaydedilmedi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="195"/>
+        <location line="+3"/>
         <source>Parent run</source>
-        <translation type="unfinished"></translation>
+        <translation>Üst çalıştırma</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="198"/>
+        <location line="+3"/>
         <source>Child runs</source>
-        <translation type="unfinished"></translation>
+        <translation>Alt çalıştırmalar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="208"/>
+        <location line="+10"/>
         <source>Timeline</source>
-        <translation type="unfinished"></translation>
+        <translation>Zaman çizelgesi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="218"/>
+        <location line="+10"/>
         <source>Batch %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Toplu işlem %1</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="218"/>
+        <location line="+0"/>
         <source>Observation %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Gözlem %1</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="221"/>
+        <location line="+3"/>
         <source>Approvals</source>
-        <translation type="unfinished"></translation>
+        <translation>Onaylar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="232"/>
+        <location line="+11"/>
         <source>Evidence and claims</source>
-        <translation type="unfinished"></translation>
+        <translation>Kanıtlar ve iddialar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="253"/>
+        <location line="+21"/>
         <source>Final answer</source>
-        <translation type="unfinished"></translation>
+        <translation>Nihai yanıt</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="255"/>
+        <location line="+2"/>
         <source>Failure: </source>
-        <translation type="unfinished"></translation>
+        <translation>Hata: </translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="257"/>
+        <location line="+2"/>
         <source>Provider failure: </source>
-        <translation type="unfinished"></translation>
+        <translation>Sağlayıcı hatası: </translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="258"/>
+        <location line="+1"/>
         <source>  /  HTTP: </source>
-        <translation type="unfinished"></translation>
+        <translation>  /  HTTP: </translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="259"/>
+        <location line="+1"/>
         <source>  /  Attempts: </source>
-        <translation type="unfinished"></translation>
+        <translation>  /  Deneme: </translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="260"/>
+        <location line="+1"/>
         <source>  /  Retry: </source>
-        <translation type="unfinished"></translation>
+        <translation>  /  Yeniden deneme: </translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="260"/>
+        <location line="+0"/>
         <source>yes</source>
-        <translation type="unfinished"></translation>
+        <translation>evet</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/AgentInspectorPage.qml" line="260"/>
+        <location line="+0"/>
         <source>no</source>
-        <translation type="unfinished"></translation>
+        <translation>hayır</translation>
     </message>
 </context>
 <context>
     <name>AppSettings</name>
     <message>
-        <location filename="../core/src/app/AppSettings.cpp" line="363"/>
+        <location filename="../core/src/app/AppSettings.cpp" line="+560"/>
         <source>Türkçe</source>
         <translation>Türkçe</translation>
     </message>
     <message>
-        <location filename="../core/src/app/AppSettings.cpp" line="366"/>
+        <location line="+3"/>
         <source>Deutsch</source>
         <translation>Almanca</translation>
     </message>
     <message>
-        <location filename="../core/src/app/AppSettings.cpp" line="369"/>
+        <location line="+3"/>
         <source>Español</source>
         <translation>İspanyolca</translation>
     </message>
     <message>
-        <location filename="../core/src/app/AppSettings.cpp" line="372"/>
+        <location line="+3"/>
         <source>Français</source>
         <translation>Fransızca</translation>
     </message>
     <message>
-        <location filename="../core/src/app/AppSettings.cpp" line="375"/>
+        <location line="+3"/>
         <source>中文</source>
         <translation>Çince</translation>
     </message>
     <message>
-        <location filename="../core/src/app/AppSettings.cpp" line="378"/>
+        <location line="+3"/>
         <source>日本語</source>
         <translation>Japonca</translation>
     </message>
     <message>
-        <location filename="../core/src/app/AppSettings.cpp" line="381"/>
+        <location line="+3"/>
         <source>العربية</source>
         <translation>Arapça</translation>
     </message>
     <message>
-        <location filename="../core/src/app/AppSettings.cpp" line="383"/>
+        <location line="+2"/>
         <source>English</source>
         <translation>English</translation>
     </message>
@@ -274,296 +274,231 @@
 <context>
     <name>AppearanceSettingsTab</name>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="25"/>
+        <location filename="../ui/qml/theme/SentinelTheme.qml" line="+12"/>
         <source>Daylight</source>
-        <translation type="unfinished"></translation>
+        <translation>Gündüz</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="25"/>
+        <location line="+0"/>
         <source>Obsidian</source>
-        <translation type="unfinished"></translation>
+        <translation>Obsidiyen</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="26"/>
+        <location line="+1"/>
         <source>Slate</source>
-        <translation type="unfinished"></translation>
+        <translation>Arduvaz</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="26"/>
+        <location line="+0"/>
         <source>Deep Ocean</source>
-        <translation type="unfinished"></translation>
+        <translation>Derin Okyanus</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="27"/>
+        <location line="+1"/>
         <source>Evergreen</source>
-        <translation type="unfinished"></translation>
+        <translation>Yaprak Yeşili</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="27"/>
+        <location line="+0"/>
         <source>Carbon</source>
-        <translation type="unfinished"></translation>
+        <translation>Karbon</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="28"/>
+        <location line="+1"/>
         <source>Honey</source>
-        <translation type="unfinished"></translation>
+        <translation>Bal</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="28"/>
+        <location line="+0"/>
         <source>Polar Night</source>
-        <translation type="unfinished"></translation>
+        <translation>Kutup Gecesi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="29"/>
+        <location line="+1"/>
         <source>Velvet</source>
-        <translation type="unfinished"></translation>
+        <translation>Kadife</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="29"/>
+        <location line="+0"/>
         <source>Indigo</source>
-        <translation type="unfinished"></translation>
+        <translation>Çivit</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="30"/>
+        <location line="+1"/>
         <source>Porcelain</source>
-        <translation type="unfinished"></translation>
+        <translation>Porselen</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="30"/>
+        <location line="+0"/>
         <source>Sandstone</source>
-        <translation type="unfinished"></translation>
+        <translation>Kumtaşı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="31"/>
+        <location line="+1"/>
         <source>Meadow</source>
-        <translation type="unfinished"></translation>
+        <translation>Çayır</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="31"/>
+        <location line="+0"/>
         <source>Blue Mist</source>
-        <translation type="unfinished"></translation>
+        <translation>Mavi Sis</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="59"/>
+        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="+47"/>
+        <source>Core Warden</source>
+        <translation>Core Warden</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Local Desktop preference. Reduced motion uses a static frame.</source>
+        <translation>Yerel Masaüstü tercihi. Azaltılmış hareket, sabit bir kare kullanır.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Mascot presentation</source>
+        <translation>Maskot gösterimi</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Auto animates verified activity; inactive and disconnected remain static.</source>
+        <translation>Otomatik, doğrulanmış etkinliği canlandırır; etkin olmayan ve bağlantısı kopuk durumlar sabit kalır.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Synthetic artwork preview</source>
+        <translation>Yapay çizim önizlemesi</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Preview only — does not indicate Agent or voice activity.</source>
+        <translation>Yalnızca önizleme — Agent veya ses etkinliğini göstermez.</translation>
+    </message>
+    <message>
+        <location line="+19"/>
         <source>Desktop shell and localization preferences.</source>
         <translation>Masaüstü kabuğu ve dil tercihleri.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="67"/>
+        <location line="+8"/>
         <source>Application interface display language.</source>
         <translation>Uygulama arayüzünün görüntüleme dili.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="89"/>
+        <location line="+22"/>
         <source>Theme foundation and visual presets for desktop UI.</source>
         <translation>Masaüstü arayüzü için tema ve görünüm hazır ayarları.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="97"/>
+        <location line="+8"/>
         <source>Active Theme</source>
         <translation>Etkin Tema</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="98"/>
+        <location line="+1"/>
         <source>Primary color theme palette.</source>
         <translation>Ana renk teması paleti.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="245"/>
+        <location line="+147"/>
         <source>Comfort, motion, contrast, and density preferences.</source>
         <translation>Konfor, hareket, kontrast ve yoğunluk tercihleri.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="254"/>
+        <location line="+9"/>
         <source>Disables decorative motion and makes transitions immediate. Loading indicators remain visible.</source>
-        <translation type="unfinished"></translation>
+        <translation>Dekoratif hareketi kapatır ve geçişleri anında yapar. Yükleme göstergeleri görünür kalır.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="263"/>
+        <location line="+9"/>
         <source>Reduce Transparency</source>
-        <translation type="unfinished"></translation>
+        <translation>Saydamlığı azalt</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="264"/>
+        <location line="+1"/>
         <source>Use solid panels and controls for clearer separation from the background.</source>
-        <translation type="unfinished"></translation>
+        <translation>Arka plandan daha net ayrım için düz paneller ve denetimler kullanın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="284"/>
+        <location line="+20"/>
         <source>Scale layout density for compact or spacious controls.</source>
         <translation>Sıkışık veya geniş kontroller için düzen yoğunluğunu ayarlayın.</translation>
     </message>
     <message>
-        <source>General</source>
-        <translation type="vanished">Genel</translation>
-    </message>
-    <message>
-        <source>Desktop shell preferences.</source>
-        <translation type="vanished">Masaüstü kabuk tercihleri.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="58"/>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="66"/>
+        <location line="-226"/>
+        <location line="+8"/>
         <source>Language</source>
         <translation>Dil</translation>
     </message>
     <message>
-        <source>Appearance</source>
-        <translation type="vanished">Görünüm</translation>
-    </message>
-    <message>
-        <source>Theme foundation for a calm native desktop UI.</source>
-        <translation type="vanished">Sakin ve yerel bir masaüstü kullanıcı arayüzü için tema temeli.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="88"/>
+        <location line="+22"/>
         <source>Theme</source>
         <translation>Tema</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="124"/>
+        <location line="+36"/>
         <source>Visual Theme Presets</source>
         <translation>Görsel Tema Ön Ayarları</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="244"/>
+        <location line="+120"/>
         <source>Accessibility</source>
         <translation>Erişilebilirlik</translation>
     </message>
     <message>
-        <source>Comfort, motion, contrast, and density preferences. Changes take effect immediately.</source>
-        <translation type="vanished">Konfor, hareket, kontrast ve yoğunluk tercihleri. Değişiklikler anında yürürlüğe girer.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="253"/>
+        <location line="+9"/>
         <source>Reduced Motion</source>
         <translation>Azaltılmış Hareket</translation>
     </message>
     <message>
-        <source>Disables all animations and transitions throughout the UI.</source>
-        <translation type="vanished">Kullanıcı arayüzündeki tüm animasyonları ve geçişleri devre dışı bırakır.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="273"/>
+        <location line="+20"/>
         <source>High Contrast</source>
         <translation>Yüksek Kontrast</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="274"/>
+        <location line="+1"/>
         <source>Increases text and border contrast for better readability.</source>
         <translation>Daha iyi okunabilirlik için metin ve kenarlık kontrastını artırır.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="283"/>
+        <location line="+9"/>
         <source>UI Density</source>
         <translation>Arayüz Yoğunluğu</translation>
     </message>
     <message>
-        <source>Liquid Glass Light</source>
-        <translation type="vanished">Likit Cam Açık</translation>
-    </message>
-    <message>
-        <source>Liquid Glass Dark</source>
-        <translation type="vanished">Likit Cam Koyu</translation>
-    </message>
-    <message>
-        <source>Sentinel Classic</source>
-        <translation type="vanished">Sentinel Klasik</translation>
-    </message>
-    <message>
-        <source>Midnight Blue</source>
-        <translation type="vanished">Gece Yarısı Mavisi</translation>
-    </message>
-    <message>
-        <source>Aurora Teal</source>
-        <translation type="vanished">Kutup Işığı Camgöbeği</translation>
-    </message>
-    <message>
-        <source>Graphite Grey</source>
-        <translation type="vanished">Grafit Grisi</translation>
-    </message>
-    <message>
-        <source>Solarized Light</source>
-        <translation type="vanished">Solarize Açık</translation>
-    </message>
-    <message>
-        <source>Nord Frost</source>
-        <translation type="vanished">Nord Ayazı</translation>
-    </message>
-    <message>
-        <source>Dracula</source>
-        <translation type="vanished">Dracula</translation>
-    </message>
-    <message>
-        <source>Tokyo Night</source>
-        <translation type="vanished">Tokyo Gecesi</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="38"/>
+        <location line="-282"/>
         <source>Compact</source>
         <translation>Sıkışık</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="39"/>
+        <location line="+1"/>
         <source>Comfortable</source>
         <translation>Rahat</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/AppearanceSettingsTab.qml" line="40"/>
+        <location line="+1"/>
         <source>Large</source>
         <translation>Geniş</translation>
     </message>
 </context>
 <context>
-    <name>AppearanceStep</name>
-    <message>
-        <source>Language &amp; Appearance</source>
-        <translation type="vanished">Dil ve Görünüm</translation>
-    </message>
-    <message>
-        <source>Choose your preferred display language and theme preset.</source>
-        <translation type="vanished">Tercih ettiğiniz görüntüleme dilini ve tema ön ayarını seçin.</translation>
-    </message>
-    <message>
-        <source>Language</source>
-        <translation type="vanished">Dil</translation>
-    </message>
-    <message>
-        <source>Theme</source>
-        <translation type="vanished">Tema</translation>
-    </message>
-    <message>
-        <source>Dark (Default)</source>
-        <translation type="vanished">Karanlık (Varsayılan)</translation>
-    </message>
-    <message>
-        <source>Light</source>
-        <translation type="vanished">Aydınlık</translation>
-    </message>
-    <message>
-        <source>System</source>
-        <translation type="vanished">Sistem</translation>
-    </message>
-</context>
-<context>
     <name>ApplicationController</name>
     <message>
-        <location filename="../core/src/app/ApplicationController.cpp" line="3901"/>
+        <location filename="../core/src/app/ApplicationController.cpp" line="+3933"/>
         <source>Select a provider and model before sending.</source>
         <translation>Göndermeden önce bir sağlayıcı ve model seçin.</translation>
     </message>
     <message>
-        <location filename="../core/src/app/ApplicationController.cpp" line="3895"/>
+        <location line="-6"/>
         <source>A chat response is active.</source>
         <translation>Bir sohbet yanıtı oluşturuluyor.</translation>
     </message>
     <message>
-        <location filename="../core/src/app/ApplicationController.cpp" line="3897"/>
+        <location line="+2"/>
         <source>Another local request is active.</source>
         <translation>Başka bir yerel istek sürüyor.</translation>
     </message>
     <message>
-        <location filename="../core/src/app/ApplicationController.cpp" line="3903"/>
+        <location line="+6"/>
         <source>Ready to send.</source>
         <translation>Göndermeye hazır.</translation>
     </message>
@@ -571,277 +506,251 @@
 <context>
     <name>BottomDock</name>
     <message>
-        <location filename="../ui/qml/components/navigation/BottomDock.qml" line="25"/>
+        <location filename="../ui/qml/components/navigation/BottomDock.qml" line="+25"/>
         <source>Home</source>
         <translation>Ana Sayfa</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/BottomDock.qml" line="26"/>
+        <location line="+1"/>
         <source>Models</source>
         <translation>Modeller</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/BottomDock.qml" line="27"/>
+        <location line="+1"/>
         <source>Inspector</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>CapabilitiesStep</name>
-    <message>
-        <source>Capabilities</source>
-        <translation type="vanished">Yetenekler</translation>
-    </message>
-    <message>
-        <source>Overview of local tools, document RAG, and agent capabilities.</source>
-        <translation type="vanished">Yerel araçların, belge RAG sisteminin ve temsilci yeteneklerinin genel görünümü.</translation>
-    </message>
-</context>
-<context>
-    <name>ChatMessageListModel</name>
-    <message>
-        <source>Response interrupted.</source>
-        <translation type="vanished">Yanıt kesintiye uğradı.</translation>
-    </message>
-    <message>
-        <source>Response cancelled.</source>
-        <translation type="vanished">Yanıt iptal edildi.</translation>
-    </message>
-    <message>
-        <source>Response failed.</source>
-        <translation type="vanished">Yanıt başarısız oldu.</translation>
+        <translation>Denetçi</translation>
     </message>
 </context>
 <context>
     <name>ChatPanel</name>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="204"/>
+        <location filename="../ui/qml/pages/ChatPanel.qml" line="+204"/>
         <source>Conversations</source>
         <translation>Sohbetler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="219"/>
+        <location line="+15"/>
         <source>New</source>
         <translation>Yeni</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="568"/>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="693"/>
+        <location line="+349"/>
+        <location line="+125"/>
         <source>Rename</source>
         <translation>Yeniden Adlandır</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="591"/>
+        <location line="-102"/>
         <source>Archive</source>
         <translation>Arşivle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="591"/>
+        <location line="+0"/>
         <source>Unarchive</source>
         <translation>Arşivden Çıkar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="579"/>
+        <location line="-12"/>
         <source>Pin</source>
         <translation>Sabitle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="77"/>
+        <location line="-502"/>
         <source>PINNED</source>
-        <translation type="unfinished"></translation>
+        <translation>SABİTLENENLER</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="78"/>
+        <location line="+1"/>
         <source>RECENT</source>
-        <translation type="unfinished"></translation>
+        <translation>SON</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="79"/>
+        <location line="+1"/>
         <source>ARCHIVED</source>
-        <translation type="unfinished"></translation>
+        <translation>ARŞİVLENENLER</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="143"/>
+        <location line="+64"/>
         <source>AI BRIDGE</source>
         <translation>YAPAY ZEKA KÖPRÜSÜ</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="164"/>
+        <location line="+21"/>
         <source>Provider</source>
         <translation>Sağlayıcı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="171"/>
+        <location line="+7"/>
         <source>Model</source>
         <translation>Model</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="174"/>
+        <location line="+3"/>
         <source>No model</source>
         <translation>Model yok</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="180"/>
+        <location line="+6"/>
         <source>Runtime</source>
         <translation>Çalışma Zamanı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="187"/>
+        <location line="+7"/>
         <source>Restored</source>
         <translation>Geri Yüklendi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="211"/>
+        <location line="+24"/>
         <source>%1 active / %2 archived</source>
         <translation>%1 aktif / %2 arşivlenmiş</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="223"/>
+        <location line="+12"/>
         <source>Conversation </source>
         <translation>Sohbet </translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="224"/>
+        <location line="+1"/>
         <source>New conversation created.</source>
         <translation>Yeni sohbet oluşturuldu.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="224"/>
+        <location line="+0"/>
         <source>New conversation unavailable.</source>
         <translation>Yeni sohbet kullanılamıyor.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="233"/>
+        <location line="+9"/>
         <source>Filter conversations locally</source>
         <translation>Sohbetleri yerel olarak filtrele</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="251"/>
+        <location line="+18"/>
         <source>All</source>
         <translation>Tümü</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="252"/>
+        <location line="+1"/>
         <source>Pinned</source>
         <translation>Sabitlenenler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="253"/>
+        <location line="+1"/>
         <source>Recent</source>
         <translation>Son Kullanılanlar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="254"/>
+        <location line="+1"/>
         <source>Archived</source>
         <translation>Arşivlenenler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="306"/>
+        <location line="+52"/>
         <source>No pinned conversations yet</source>
         <translation>Henüz sabitlenmiş konuşma yok</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="308"/>
+        <location line="+2"/>
         <source>No conversations match your search</source>
         <translation>Aramanızla eşleşen konuşma bulunamadı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="309"/>
+        <location line="+1"/>
         <source>Start a conversation</source>
         <translation>Bir konuşma başlatın</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="311"/>
+        <location line="+2"/>
         <source>Pin a conversation to see it here.</source>
         <translation>Burada görmek için bir konuşmayı sabitleyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="313"/>
+        <location line="+2"/>
         <source>Try a different search term.</source>
         <translation>Farklı bir arama terimi deneyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="314"/>
+        <location line="+1"/>
         <source>Your conversations will appear here once you start chatting.</source>
         <translation>Sohbet etmeye başladığınızda konuşmalarınız burada görünecektir.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="471"/>
+        <location line="+157"/>
         <source>PIN</source>
         <translation>SABİTLE</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="579"/>
+        <location line="+108"/>
         <source>Unpin</source>
         <translation>Sabitlemeyi Kaldır</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="585"/>
+        <location line="+6"/>
         <source>Conversation unpinned.</source>
         <translation>Sohbet sabitlemesi kaldırıldı.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="585"/>
+        <location line="+0"/>
         <source>Conversation pinned.</source>
         <translation>Sohbet sabitlendi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="586"/>
+        <location line="+1"/>
         <source>Conversation pin update refused.</source>
         <translation>Sohbet sabitleme güncellemesi reddedildi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="597"/>
+        <location line="+11"/>
         <source>Conversation unarchived.</source>
         <translation>Sohbet arşivden çıkarıldı.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="597"/>
+        <location line="+0"/>
         <source>Conversation archived.</source>
         <translation>Sohbet arşivlendi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="598"/>
+        <location line="+1"/>
         <source>Conversation update refused.</source>
         <translation>Sohbet güncellemesi reddedildi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="605"/>
+        <location line="+7"/>
         <source>Duplicate</source>
         <translation>Kopyasını Oluştur</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="611"/>
+        <location line="+6"/>
         <source>Conversation duplicate refused.</source>
         <translation>Sohbet kopyasını oluşturma reddedildi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="617"/>
+        <location line="+6"/>
         <source>Permanent delete is not enabled yet. Archive is available.</source>
         <translation>Kalıcı silme henüz aktif değil. Arşivleme seçeneğini kullanabilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="658"/>
+        <location line="+41"/>
         <source>Current</source>
         <translation>Mevcut</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="665"/>
+        <location line="+7"/>
         <source>Continuity</source>
         <translation>Süreklilik</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="679"/>
+        <location line="+14"/>
         <source>Rename current conversation</source>
         <translation>Mevcut sohbeti yeniden adlandır</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="700"/>
+        <location line="+21"/>
         <source>Rename saved.</source>
         <translation>Yeniden adlandırma kaydedildi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/ChatPanel.qml" line="700"/>
+        <location line="+0"/>
         <source>Rename refused.</source>
         <translation>Yeniden adlandırma reddedildi.</translation>
     </message>
@@ -849,16 +758,12 @@
 <context>
     <name>CognitionStreamPanel</name>
     <message>
-        <source>COGNITION STREAM</source>
-        <translation type="vanished">BİLİŞSEL AKIŞ</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/CognitionStreamPanel.qml" line="32"/>
+        <location filename="../ui/qml/components/chat/CognitionStreamPanel.qml" line="+32"/>
         <source>AGENT ACTIVITY</source>
-        <translation type="unfinished"></translation>
+        <translation>AGENT ETKİNLİĞİ</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/CognitionStreamPanel.qml" line="43"/>
+        <location line="+11"/>
         <source>LIVE / %1</source>
         <translation>CANLI / %1</translation>
     </message>
@@ -866,467 +771,754 @@
 <context>
     <name>CommandPalette</name>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="23"/>
+        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="+23"/>
         <source>Ask Sentinel</source>
         <translation>Sentinel&apos;a Sor</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="23"/>
+        <location line="+0"/>
         <source>Focus the fixed chat composer</source>
         <translation>Sabit sohbet oluşturucuya odaklan</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="23"/>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="24"/>
+        <location line="+0"/>
+        <location line="+1"/>
         <source>Chat</source>
         <translation>Sohbet</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="24"/>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="73"/>
+        <location line="+0"/>
+        <location line="+50"/>
         <source>New Chat</source>
         <translation>Yeni Sohbet</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="24"/>
+        <location line="-50"/>
         <source>Create a local conversation</source>
         <translation>Yerel bir sohbet oluştur</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="25"/>
+        <location line="+1"/>
         <source>Search Chats</source>
         <translation>Sohbetleri Ara</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="25"/>
-        <source>Filter conversations by title or id</source>
-        <translation>Sohbetleri başlığa veya kimliğe göre filtrele</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="25"/>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="35"/>
+        <location line="+0"/>
+        <location line="+10"/>
         <source>Search</source>
         <translation>Ara</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="26"/>
+        <location line="-10"/>
+        <source>Conversation search is not available in this palette</source>
+        <translation>Bu palette sohbet araması kullanılamıyor</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Open Workspace</source>
         <translation>Çalışma Alanını Aç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="26"/>
+        <location line="+0"/>
         <source>Open workspace controls in Settings</source>
         <translation>Ayarlar&apos;da çalışma alanı kontrollerini aç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="26"/>
+        <location line="+0"/>
         <source>Workspace</source>
         <translation>Çalışma Alanı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="27"/>
+        <location line="+1"/>
         <source>Open Settings</source>
         <translation>Ayarları Aç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="27"/>
-        <source>Open floating preferences</source>
-        <translation>Yüzen tercihleri aç</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="27"/>
-        <source>Modal</source>
-        <translation>Modal</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="28"/>
+        <location line="+1"/>
         <source>Check Updates</source>
         <translation>Güncellemeleri Kontrol Et</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="55"/>
+        <location line="+5"/>
+        <source>Cycle through all available theme presets</source>
+        <translation>Tüm kullanılabilir tema ön ayarlarında dolaşın</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Only command filtering is available; global search is not implemented</source>
+        <translation>Yalnızca komut filtreleme kullanılabilir; genel arama uygulanmadı</translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <source>Select an action or search commands.</source>
         <translation>Bir eylem seçin veya komutları arayın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="28"/>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="29"/>
+        <location line="-27"/>
+        <location line="+1"/>
         <source>Updates</source>
         <translation>Güncellemeler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="28"/>
-        <source>Check release boundary and open update installer modal</source>
-        <translation>Sürüm sınırını kontrol et ve güncelleme yükleyici penceresini aç</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="29"/>
+        <location line="+0"/>
         <source>Open Updates</source>
         <translation>Güncellemeleri Aç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="29"/>
-        <source>Open manual update and release notes surfaces</source>
-        <translation>Manuel güncelleme ve sürüm notları arayüzlerini aç</translation>
+        <location line="-2"/>
+        <source>Open the full Settings page</source>
+        <translation>Ayarlar sayfasının tamamını aç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="30"/>
+        <location line="+0"/>
+        <source>Settings</source>
+        <translation>Ayarlar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Check for updates in the update dialog</source>
+        <translation>Güncellemeleri güncelleme penceresinde denetle</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Open the update status dialog</source>
+        <translation>Güncelleme durumu penceresini aç</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Open Notifications</source>
         <translation>Bildirimleri Aç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="30"/>
+        <location line="+0"/>
         <source>Open notification center controls</source>
         <translation>Bildirim merkezi kontrollerini aç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="30"/>
+        <location line="+0"/>
         <source>Notifications</source>
         <translation>Bildirimler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="31"/>
+        <location line="+1"/>
         <source>Export Current Chat</source>
         <translation>Mevcut Sohbeti Dışa Aktar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="31"/>
+        <location line="+0"/>
         <source>Save Markdown in the controlled export directory</source>
         <translation>Markdown dosyasını kontrollü dışa aktarma dizinine kaydet</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="31"/>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="32"/>
+        <location line="+0"/>
+        <location line="+1"/>
         <source>Export</source>
         <translation>Dışa Aktar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="32"/>
+        <location line="+0"/>
         <source>Export Data</source>
         <translation>Verileri Dışa Aktar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="32"/>
+        <location line="+0"/>
         <source>Prepare export preview for local data</source>
         <translation>Yerel veriler için dışa aktarma önizlemesi hazırla</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="33"/>
+        <location line="+1"/>
         <source>Change Theme</source>
         <translation>Temayı Değiştir</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="33"/>
+        <location line="+0"/>
         <source>Appearance</source>
         <translation>Görünüm</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="33"/>
-        <source>Cycle through available Light, Dark, Glass, and Adaptive themes</source>
-        <translation>Mevcut Açık, Koyu, Cam ve Uyarlanabilir temalar arasında geçiş yapın</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="34"/>
+        <location line="+1"/>
         <source>Switch Model</source>
         <translation>Model Değiştir</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="34"/>
+        <location line="+0"/>
         <source>Open Models settings</source>
         <translation>Model ayarlarını aç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="34"/>
+        <location line="+0"/>
         <source>Models</source>
         <translation>Modeller</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="35"/>
+        <location line="+1"/>
         <source>Universal Search</source>
         <translation>Evrensel Arama</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="35"/>
-        <source>Search chats, settings, models, and profiles</source>
-        <translation>Sohbetleri, ayarları, modelleri ve profilleri ara</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="92"/>
+        <location line="+62"/>
         <source>Theme changed to %1.</source>
         <translation>Tema %1 olarak değiştirildi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="94"/>
-        <source>Type to search commands, chats, settings, models, and profiles.</source>
-        <translation>Komutları, sohbetleri, ayarları, modelleri ve profilleri aramak için yazın.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="96"/>
+        <location line="+3"/>
         <source>%1 is unavailable.</source>
         <translation>%1 kullanılamıyor.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="125"/>
+        <location line="+29"/>
         <source>Command Palette</source>
         <translation>Komut Paleti</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/CommandPalette.qml" line="152"/>
+        <location line="+27"/>
         <source>Search local commands</source>
         <translation>Yerel komutlarda ara</translation>
     </message>
 </context>
 <context>
-    <name>DesktopShellViewModel</name>
+    <name>CoreWarden</name>
     <message>
-        <source>Updates</source>
-        <translation type="vanished">Güncellemeler</translation>
+        <location filename="../ui/qml/components/base/CoreWarden.qml" line="+40"/>
+        <source>Core Warden</source>
+        <translation>Core Warden</translation>
     </message>
     <message>
-        <source>Manual updates only</source>
-        <translation type="vanished">Yalnızca manuel güncellemeler</translation>
+        <location line="+8"/>
+        <source>Synthetic preview: %1</source>
+        <translation>Yapay önizleme: %1</translation>
     </message>
     <message>
-        <source>Sentinel checks for updates only after explicit user action.</source>
-        <translation type="vanished">Sentinel güncellemeleri yalnızca kullanıcının açık isteği üzerine kontrol eder.</translation>
+        <location line="+1"/>
+        <source>Disconnected</source>
+        <translation>Bağlantı kesildi</translation>
     </message>
     <message>
-        <source>Security</source>
-        <translation type="vanished">Güvenlik</translation>
+        <location line="+1"/>
+        <source>Ready</source>
+        <translation>Hazır</translation>
     </message>
     <message>
-        <source>Privacy guarantees active</source>
-        <translation type="vanished">Gizlilik garantileri etkin</translation>
-    </message>
-    <message>
-        <source>No telemetry, hidden uploads, silent updates, or hidden cloud activation.</source>
-        <translation type="vanished">Telemetri, gizli karşıya yüklemeler, sessiz güncellemeler veya arka planda bulut aktivasyonu yoktur.</translation>
-    </message>
-    <message>
-        <source>Tasks</source>
-        <translation type="vanished">Görevler</translation>
-    </message>
-    <message>
-        <source>Controlled tasks require approval</source>
-        <translation type="vanished">Kontrollü görevler onay gerektirir</translation>
-    </message>
-    <message>
-        <source>Task execution advances only through visible user actions.</source>
-        <translation type="vanished">Görev yürütme yalnızca görünür kullanıcı eylemleriyle ilerler.</translation>
-    </message>
-    <message>
-        <source>Brain</source>
-        <translation type="vanished">Beyin</translation>
-    </message>
-    <message>
-        <source>Brain data stays local</source>
-        <translation type="vanished">Beyin verileri yerel kalır</translation>
-    </message>
-    <message>
-        <source>Memory, chat history, Local RAG metadata, and diagnostics remain local.</source>
-        <translation type="vanished">Bellek, sohbet geçmişi, yerel RAG verileri ve teşhis bilgileri cihazınızda kalır.</translation>
-    </message>
-    <message>
-        <source>Workspace</source>
-        <translation type="vanished">Çalışma Alanı</translation>
-    </message>
-    <message>
-        <source>Workspace scope selected</source>
-        <translation type="vanished">Çalışma alanı kapsamı seçildi</translation>
-    </message>
-    <message>
-        <source>Workspace metadata does not grant folder scans or filesystem authority.</source>
-        <translation type="vanished">Çalışma alanı meta verileri klasör tarama veya dosya sistemi yetkisi vermez.</translation>
-    </message>
-    <message>
-        <source>Models</source>
-        <translation type="vanished">Modeller</translation>
-    </message>
-    <message>
-        <source>Local provider selected</source>
-        <translation type="vanished">Yerel sağlayıcı seçildi</translation>
-    </message>
-    <message>
-        <source>Ollama can execute foreground local chat; other local endpoints require configuration.</source>
-        <translation type="vanished">Ollama ön planda yerel sohbet çalıştırabilir; diğer yerel uç noktalar yapılandırma gerektirir.</translation>
-    </message>
-    <message>
-        <source>Model Role Changed</source>
-        <translation type="vanished">Model Rolü Değiştirildi</translation>
-    </message>
-    <message>
-        <source>Shown when the user changes local model-role metadata.</source>
-        <translation type="vanished">Kullanıcı yerel model-rolü meta verilerini değiştirdiğinde gösterilir.</translation>
-    </message>
-    <message>
-        <source>Error: Audio recording (rec) stopped unexpectedly.
-Detail: </source>
-        <translation type="vanished">Hata: Ses kaydı (rec) beklenmedik şekilde durdu.
-Detay: </translation>
-    </message>
-    <message>
-        <source>Error: Audio recording (rec) could not be started.</source>
-        <translation type="vanished">Hata: Ses kaydı (rec) başlatılamadı.</translation>
-    </message>
-    <message>
-        <source>Error: Could not start audio recording. </source>
-        <translation type="vanished">Hata: Ses kaydı başlatılamadı. </translation>
-    </message>
-    <message>
-        <source>Could not open audio input devices on this system. Please check microphone permissions and default audio input device.</source>
-        <translation type="vanished">Bu sistemdeki ses giriş cihazları açılamadı. Lütfen mikrofon izinlerini ve varsayılan ses giriş cihazını kontrol edin.</translation>
-    </message>
-    <message>
-        <source>
-Detail: </source>
-        <translation type="vanished">
-Detay: </translation>
-    </message>
-    <message>
-        <source>&apos;ffmpeg&apos; was not found on this system. Please download ffmpeg from the official site and add it to PATH.</source>
-        <translation type="vanished">&apos;ffmpeg&apos; bu sistemde bulunamadı. Lütfen resmi siteden ffmpeg&apos;i indirin ve PATH ortam değişkenine ekleyin.</translation>
-    </message>
-    <message>
-        <source>&apos;ffmpeg&apos; or &apos;sox&apos; (rec) was not found on this system. Please install ffmpeg using &apos;brew install ffmpeg&apos; (macOS) or your package manager.</source>
-        <translation type="vanished">&apos;ffmpeg&apos; veya &apos;sox&apos; (rec) bu sistemde bulunamadı. Lütfen &apos;brew install ffmpeg&apos; (macOS) veya paket yöneticinizi kullanarak ffmpeg&apos;i yükleyin.</translation>
+        <location line="+7"/>
+        <source>Artwork unavailable</source>
+        <translation>Çizim kullanılamıyor</translation>
     </message>
 </context>
 <context>
     <name>EmptyState</name>
     <message>
-        <location filename="../ui/qml/components/base/EmptyState.qml" line="14"/>
+        <location filename="../ui/qml/components/base/EmptyState.qml" line="+14"/>
         <source>Nothing here yet</source>
         <translation>Henüz burada bir şey yok</translation>
     </message>
 </context>
 <context>
+    <name>ExtensionsHubPage</name>
+    <message>
+        <location filename="../ui/qml/pages/ExtensionsHubPage.qml" line="+19"/>
+        <source>Plugins</source>
+        <translation>Eklentiler</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>MCP Servers</source>
+        <translation>MCP Sunucuları</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Skills</source>
+        <translation>Beceriler</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Tools</source>
+        <translation>Araçlar</translation>
+    </message>
+    <message>
+        <location line="+44"/>
+        <source>Extensions</source>
+        <translation>Eklentiler</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Plugins, MCP servers, skills and tools from your daemon.</source>
+        <translation>daemon&apos;unuzdaki eklentiler, MCP sunucuları, beceriler ve araçlar.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Refresh</source>
+        <translation>Yenile</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Refresh extension metadata</source>
+        <translation>Eklenti meta verilerini yenile</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Applying extension action…</source>
+        <translation>Eklenti eylemi uygulanıyor…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Action accepted. The inventory shows the latest backend state.</source>
+        <translation>Eylem kabul edildi. Envanter, arka ucun en son durumunu gösterir.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Action could not be confirmed. Refresh before retrying.</source>
+        <translation>Eylem doğrulanamadı. Yeniden denemeden önce yenileyin.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The daemon rejected the extension action. Review current state before retrying.</source>
+        <translation>Daemon eklenti eylemini reddetti. Yeniden denemeden önce geçerli durumu inceleyin.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Inventory is bounded. Additional entries are not shown.</source>
+        <translation>Envanter sınırlıdır. Ek girdiler gösterilmez.</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Extensions section</source>
+        <translation>Eklentiler bölümü</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Loading extension metadata…</source>
+        <translation>Eklenti meta verileri yükleniyor…</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Loading extension metadata</source>
+        <translation>Eklenti meta verileri yükleniyor</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Filter this section by name or ID…</source>
+        <translation>Bu bölümü ada veya kimliğe göre filtreleyin…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Filter extensions</source>
+        <translation>Eklentileri filtrele</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Daemon disconnected</source>
+        <translation>Daemon bağlantısı kesildi</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Metadata unavailable</source>
+        <translation>Meta veriler kullanılamıyor</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No matching items</source>
+        <translation>Eşleşen öğe yok</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No items reported</source>
+        <translation>Bildirilen öğe yok</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Connect the daemon and refresh to inspect extension state.</source>
+        <translation>Eklenti durumunu incelemek için daemon&apos;a bağlanın ve yenileyin.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Refresh metadata or review the daemon connection details.</source>
+        <translation>Meta verileri yenileyin veya daemon bağlantı ayrıntılarını inceleyin.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Try a different name or ID.</source>
+        <translation>Farklı bir ad veya kimlik deneyin.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No inventory was reported for this section. Desktop cannot verify whether discovery is supported or whether no items are installed.</source>
+        <translation>Bu bölüm için envanter bildirilmedi. Masaüstü uygulaması, keşfin desteklenip desteklenmediğini veya hiç öğe kurulu olmadığını doğrulayamaz.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Registry metadata is not an execution grant. Each invocation still requires gateway, permission and sandbox evaluation.</source>
+        <translation>Kayıt defteri meta verileri bir yürütme izni değildir. Her çağrı yine de ağ geçidi, izin ve korumalı alan değerlendirmesi gerektirir.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Live lifecycle state comes from the daemon. Disable and disconnect use existing backend contracts; enable, connect, reload and installation are unavailable here.</source>
+        <translation>Canlı yaşam döngüsü durumu daemon&apos;dan gelir. Devre dışı bırakma ve bağlantıyı kesme mevcut arka uç sözleşmelerini kullanır; etkinleştirme, bağlanma, yeniden yükleme ve kurulum burada kullanılamaz.</translation>
+    </message>
+    <message>
+        <location line="+41"/>
+        <source>Origin: %1 · Enabled: %2 · Handler: %3</source>
+        <translation>Kaynak: %1 · Etkin: %2 · İşleyici: %3</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Yes</source>
+        <translation>Evet</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No</source>
+        <translation>Hayır</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Registered</source>
+        <translation>Kayıtlı</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location line="+56"/>
+        <source>Unavailable</source>
+        <translation>Kullanılamıyor</translation>
+    </message>
+    <message>
+        <location line="-54"/>
+        <source>Metadata only</source>
+        <translation>Yalnızca meta veri</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Permission: %1 · Risk: %2 · Invocation authorization required</source>
+        <translation>İzin: %1 · Risk: %2 · Çağrı yetkilendirmesi gerekli</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Not reported</source>
+        <translation>Bildirilmedi</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location line="+11"/>
+        <location line="+1"/>
+        <location line="+4"/>
+        <source>Unknown</source>
+        <translation>Bilinmiyor</translation>
+    </message>
+    <message>
+        <location line="-15"/>
+        <source>Discovered · Execution eligibility not reported</source>
+        <translation>Keşfedildi · Yürütme uygunluğu bildirilmedi</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Effective enablement not reported</source>
+        <translation>Fiili etkinleştirme durumu bildirilmedi</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Effectively enabled</source>
+        <translation>Fiilen etkin</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Effectively disabled</source>
+        <translation>Fiilen devre dışı</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Stale metadata</source>
+        <translation>Eski meta veri</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>PluginHost: %1 · Sandbox: %2</source>
+        <translation>PluginHost: %1 · Korumalı alan: %2</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Running</source>
+        <translation>Çalışıyor</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Not running</source>
+        <translation>Çalışmıyor</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Disconnect</source>
+        <translation>Bağlantıyı kes</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Disable skill</source>
+        <translation>Beceriyi devre dışı bırak</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Disable for this daemon</source>
+        <translation>Bu daemon için devre dışı bırak</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Reported issue: %1</source>
+        <translation>Bildirilen sorun: %1</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Hide details</source>
+        <translation>Ayrıntıları gizle</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Inspect availability</source>
+        <translation>Kullanılabilirliği incele</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Loading availability…</source>
+        <translation>Kullanılabilirlik yükleniyor…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Availability details unavailable</source>
+        <translation>Kullanılabilirlik ayrıntıları yok</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Availability not reported</source>
+        <translation>Kullanılabilirlik bildirilmedi</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Available</source>
+        <translation>Kullanılabilir</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Version %1</source>
+        <translation>Sürüm %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Requested permissions: %1</source>
+        <translation>İstenen izinler: %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Declared capabilities: %1</source>
+        <translation>Bildirilen yetenekler: %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Registered tools: %1</source>
+        <translation>Kayıtlı araçlar: %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Requirements: %1</source>
+        <translation>Gereksinimler: %1</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Registry policy metadata</source>
+        <translation>Kayıt defteri ilke meta verileri</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Existing registry summaries describe policy contracts; they are not per-tool execution grants.</source>
+        <translation>Mevcut kayıt defteri özetleri ilke sözleşmelerini açıklar; araç başına yürütme izni değildir.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Registry policy details are not reported by this daemon.</source>
+        <translation>Kayıt defteri ilke ayrıntıları bu daemon tarafından bildirilmiyor.</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Privacy &amp; Permissions</source>
+        <translation>Gizlilik ve İzinler</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Open existing privacy and permission settings</source>
+        <translation>Mevcut gizlilik ve izin ayarlarını aç</translation>
+    </message>
+</context>
+<context>
     <name>FinishStep</name>
     <message>
-        <location filename="../ui/qml/onboarding/FinishStep.qml" line="48"/>
+        <location filename="../ui/qml/onboarding/FinishStep.qml" line="+30"/>
+        <source>Preferences saved</source>
+        <translation>Tercihler kaydedildi</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Click Finish to open Sentinel. Inference readiness is checked separately.</source>
+        <translation>Sentinel&apos;i açmak için Bitir&apos;e tıklayın. Çıkarım hazırlığı ayrıca denetlenir.</translation>
+    </message>
+    <message>
+        <location line="+31"/>
         <source>Your configuration has been saved locally.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yapılandırmanız yerel olarak kaydedildi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/FinishStep.qml" line="54"/>
+        <location line="+8"/>
         <source>You can change anything anytime from Settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>Her şeyi istediğiniz zaman Ayarlar&apos;dan değiştirebilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/FinishStep.qml" line="64"/>
+        <location line="+10"/>
         <source>Summary</source>
-        <translation type="unfinished"></translation>
+        <translation>Özet</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/FinishStep.qml" line="72"/>
+        <location line="+8"/>
         <source>Processing</source>
         <translation>İşleme</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/FinishStep.qml" line="73"/>
+        <location line="+1"/>
         <source>Local</source>
         <translation>Yerel</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/FinishStep.qml" line="74"/>
+        <location line="+0"/>
         <source>Cloud</source>
         <translation>Bulut</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/FinishStep.qml" line="75"/>
+        <location line="+0"/>
         <source>Hybrid</source>
         <translation>Karma</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/FinishStep.qml" line="81"/>
+        <location line="+6"/>
         <source>Provider</source>
-        <translation type="unfinished">Sağlayıcı</translation>
+        <translation>Sağlayıcı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/FinishStep.qml" line="82"/>
-        <location filename="../ui/qml/onboarding/FinishStep.qml" line="89"/>
+        <location line="+1"/>
+        <location line="+7"/>
         <source>Set up later</source>
         <translation>Daha sonra ayarla</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/FinishStep.qml" line="88"/>
+        <location line="-1"/>
         <source>Model</source>
-        <translation type="unfinished">Model</translation>
+        <translation>Model</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/FinishStep.qml" line="95"/>
+        <location line="+7"/>
         <source>Language</source>
-        <translation type="unfinished">Dil</translation>
+        <translation>Dil</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/FinishStep.qml" line="102"/>
+        <location line="+7"/>
         <source>Theme</source>
-        <translation type="unfinished">Tema</translation>
+        <translation>Tema</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/FinishStep.qml" line="103"/>
+        <location line="+1"/>
         <source>Default</source>
-        <translation type="unfinished"></translation>
+        <translation>Varsayılan</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/FinishStep.qml" line="115"/>
-        <source>Thanks for setting up Sentinel. Your assistant is ready when you are.</source>
-        <translation type="unfinished"></translation>
+        <location line="+7"/>
+        <source>Daemon</source>
+        <translation>Daemon</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/FinishStep.qml" line="20"/>
-        <source>You&apos;re ready!</source>
-        <translation>Hazırsınız!</translation>
+        <location line="+1"/>
+        <source>Connected</source>
+        <translation>Bağlı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/FinishStep.qml" line="21"/>
-        <source>Sentinel setup is complete. Click finish to open your workspace.</source>
-        <translation>Sentinel kurulumu tamamlandı. Çalışma alanınızı açmak için bitir&apos;e tıklayın.</translation>
+        <location line="+0"/>
+        <source>Disconnected</source>
+        <translation>Bağlantı kesildi</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Provider available</source>
+        <translation>Sağlayıcı kullanılabilir</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+6"/>
+        <source>Confirmed by daemon</source>
+        <translation>Daemon tarafından doğrulandı</translation>
+    </message>
+    <message>
+        <location line="-6"/>
+        <location line="+6"/>
+        <source>Not confirmed</source>
+        <translation>Doğrulanmadı</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Model runnable</source>
+        <translation>Model çalıştırılabilir</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Finish and configure models</source>
+        <translation>Bitir ve modelleri yapılandır</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>The daemon reports the selected provider and model available. Send your first message to verify inference.</source>
+        <translation>Daemon, seçilen sağlayıcı ve modelin kullanılabilir olduğunu bildiriyor. Çıkarımı doğrulamak için ilk iletinizi gönderin.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Preferences are saved. Inference is not ready yet. Connect the daemon and configure a runnable model in Settings → Models &amp; Providers.</source>
+        <translation>Tercihler kaydedildi. Çıkarım henüz hazır değil. Daemon&apos;a bağlanın ve Ayarlar → Modeller ve Sağlayıcılar bölümünde çalıştırılabilir bir model yapılandırın.</translation>
     </message>
 </context>
 <context>
     <name>HeaderBar</name>
     <message>
-        <location filename="../ui/qml/components/navigation/HeaderBar.qml" line="17"/>
+        <location filename="../ui/qml/components/navigation/HeaderBar.qml" line="+17"/>
         <source>Chat through configured local providers.</source>
         <translation>Yapılandırılmış yerel sağlayıcılar aracılığıyla sohbet edin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/HeaderBar.qml" line="19"/>
+        <location line="+2"/>
         <source>Floating local preferences and readiness controls.</source>
         <translation>Yüzen yerel tercihler ve hazır olma kontrolleri.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/HeaderBar.qml" line="25"/>
+        <location line="+6"/>
         <source>Good morning, Operator.</source>
         <translation>Günaydın, Operatör.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/HeaderBar.qml" line="27"/>
+        <location line="+2"/>
         <source>Good afternoon, Operator.</source>
         <translation>İyi günler, Operatör.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/HeaderBar.qml" line="28"/>
+        <location line="+1"/>
         <source>Good evening, Operator.</source>
         <translation>İyi akşamlar, Operatör.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/HeaderBar.qml" line="73"/>
+        <location line="+45"/>
         <source>SENTINEL</source>
         <translation>SENTINEL</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/HeaderBar.qml" line="111"/>
+        <location line="+38"/>
         <source>Toggle System Tray Companion Chat</source>
         <translation>Sistem Tepsi Yardımcısı Sohbetini Aç/Kapat</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/HeaderBar.qml" line="134"/>
+        <location line="+23"/>
         <source>Do Not Disturb is on. Click to disable.</source>
         <translation>Rahatsız Etmeyin açık. Devre dışı bırakmak için tıklayın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/HeaderBar.qml" line="135"/>
+        <location line="+1"/>
         <source>Disable do not disturb</source>
         <translation>Rahatsız Etmeyin modunu kapat</translation>
     </message>
@@ -1334,839 +1526,720 @@ Detay: </translation>
 <context>
     <name>HomeChatSurface</name>
     <message>
-        <source>No model selected</source>
-        <translation type="vanished">Model seçilmedi</translation>
-    </message>
-    <message>
-        <source>A model becomes selectable when the active runtime reports one</source>
-        <translation type="vanished">Etkin çalışma ortamı bir model bildirdiğinde model seçilebilir.</translation>
-    </message>
-    <message>
-        <source>Choose the model for the next response</source>
-        <translation type="vanished">Sonraki yanıt için modeli seçin</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1343"/>
+        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="+1343"/>
         <source>Retry</source>
         <translation>Yeniden Dene</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1589"/>
+        <location line="+225"/>
         <source>Provider</source>
         <translation>Sağlayıcı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1325"/>
+        <location line="-235"/>
         <source>Edit</source>
         <translation>Düzenle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1335"/>
+        <location line="-24"/>
         <source>Regenerate</source>
         <translation>Yeniden Oluştur</translation>
     </message>
     <message>
-        <source>Regenerate the previous response.</source>
-        <translation type="vanished">Önceki yanıtı yeniden oluştur.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1354"/>
-        <source>Copy Text</source>
-        <translation>Metni Kopyala</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1370"/>
+        <location line="+48"/>
         <source>Unpin conversation</source>
         <translation>Sohbetin sabitlemesini kaldır</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1370"/>
+        <location line="+0"/>
         <source>Pin conversation</source>
         <translation>Sohbeti sabitle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1386"/>
+        <location line="+16"/>
         <source>Unarchive conversation</source>
         <translation>Sohbeti arşivden çıkar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1386"/>
+        <location line="+0"/>
         <source>Archive conversation</source>
         <translation>Sohbeti arşivle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1398"/>
+        <location line="+12"/>
         <source>Export Markdown</source>
         <translation>Markdown Dışa Aktar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1402"/>
+        <location line="+4"/>
         <source>Export TXT</source>
         <translation>TXT Dışa Aktar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1409"/>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1725"/>
+        <location line="+7"/>
+        <location line="+316"/>
         <source>Delete conversation</source>
         <translation>Sohbeti sil</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1488"/>
+        <location line="-259"/>
         <source>Clear attachments</source>
-        <translation type="unfinished"></translation>
+        <translation>Ekleri temizle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1496"/>
+        <location line="+8"/>
         <source>Ask Sentinel</source>
         <translation>Sentinel&apos;e Sor</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="334"/>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="403"/>
+        <location line="-1138"/>
+        <location line="+443"/>
         <source>New Chat</source>
         <translation>Yeni Sohbet</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="63"/>
-        <source>Merhaba, Operator</source>
-        <translation>Merhaba Operatör</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="63"/>
-        <source>Sentinel tüm yerel yapay zeka gücüyle hizmetinizde. Nasıl yardımcı olabilirim?</source>
-        <translation>Sentinel tüm yerel yapay zeka gücüyle hizmetinizde. Nasıl yardımcı olabilirim?</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="100"/>
-        <source>Günaydın, Operator</source>
-        <translation>Günaydın, Operatör</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="100"/>
-        <source>Bugün yeni projeler üretmek ve hedeflerine ulaşmak için harika bir gün. Nasıl yardımcı olabilirim?</source>
-        <translation>Bugün yeni modellerin üretilebilmesi ve gerçekleştirilebilmesi için harika bir gün. Nasıl yardımcı olabilirim?</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="101"/>
-        <source>Güzel Bir Sabah</source>
-        <translation>Güzel Bir Sabah</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="101"/>
-        <source>Zihnini taze tut, üretkenlik senin elinde. Bugün birlikte ne inşa edelim?</source>
-        <translation>Zihnini taze tut, üretkenlik senin elinde. Bugün birlikte ne inşa edelim?</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="102"/>
-        <source>Günaydın, Sentinel Hazır</source>
-        <translation>Günaydın, Sentinel Hazır</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="103"/>
-        <source>Sabah Odaklanması Başladı</source>
-        <translation>Sabah Odaklanması Başladı</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="104"/>
-        <source>Günaydın! Yeni Hedefler</source>
-        <translation>Günaydın! Yeni Hedefler</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="104"/>
-        <source>Günün ilk saatlerinde zihnindeki o parlak fikri birlikte hayata geçirelim mi?</source>
-        <translation>Günün ilk günlerinde zihnindeki o parlak fikri birlikte hayata geçirelim mi?</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="105"/>
-        <source>Harika Bir Sabah Başlangıcı</source>
-        <translation>Harika Bir Sabah Başlangıcı</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="108"/>
-        <source>İyi Günler, Operator</source>
-        <translation>İyi Günler, Operatör</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="108"/>
-        <source>İş akışını hızlandırmak ve operasyonlarını yönetmek için hazır mıyım? Nasıl destek olabilirim?</source>
-        <translation>İş oranlarını hızlandırmak ve operasyonlarını tamamlamak için hazırlıyor muyum? Nasıl destek olabilirim?</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="109"/>
-        <source>Tünaydın! Üretkenliğe Devam</source>
-        <translation>Tünaydın! Üretkenliğe Devam</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="109"/>
-        <source>Günün en verimli saatindeyiz. Projelerindeki tıkanıklıkları birlikte çözelim mi?</source>
-        <translation>Günün en verimli saatindeyiz. Projelerdeki tıkanıklıkları birlikte çözelim mi?</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="110"/>
-        <source>Verimli Bir Gün</source>
-        <translation>Verimli Bir Gün</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="111"/>
-        <source>Tünaydın! Odaklanma Zamanı</source>
-        <translation>Tünaydın! Odaklanma Zamanı</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="112"/>
-        <source>Tünaydın! Sentinel Göreve Hazır</source>
-        <translation>Tünaydın! Sentinel Göreve Hazır</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="112"/>
-        <source>Günün temposunu yakalamışken, yerel yapay zeka gücüyle iş akışını bir üst seviyeye taşıyalım.</source>
-        <translation>Günün temposunu yakalamışken, yerel yapay zeka gücüyle iş gücünü bir üst seviyeye taşıyalım.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="113"/>
-        <source>Öğleden Sonra Sinerjisi</source>
-        <translation>Öğleden Sonra Sinerjisi</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="116"/>
-        <source>İyi Akşamlar, Operator</source>
-        <translation>İyi Akşamlar, Operatör</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="116"/>
-        <source>Günün geri kalanını başarılı ve verimli bir şekilde kapatmana nasıl yardımcı olabilirim?</source>
-        <translation>Günün geri kalanını başarılı ve verimli bir şekilde kapatmana nasıl yardımcı olabilirim?</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="117"/>
-        <source>Keyifli Bir Akşam Seansı</source>
-        <translation>Keyifli Bir Akşam Seansı</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="117"/>
-        <source>Günün yorgunluğunu hafifletelim. Sentinel tüm yerel zekasıyla seni destekliyor.</source>
-        <translation>Günün yorgunluğunu hafifletirim. Sentinel tüm yerel zekasıyla seni destekliyor.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="118"/>
-        <source>İyi Akşamlar! Fikirler Canlansın</source>
-        <translation>İyi Akşamlar! Fikirler Canlansın</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="120"/>
-        <source>İyi Akşamlar! Sentinel Yanında</source>
-        <translation>İyi Akşamlar! Nöbetçi Yanında</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="120"/>
-        <source>Sakin bir akşam seansında, en karmaşık problemleri adım adım analiz etmek için buradayım.</source>
-        <translation>Sakin bir akşam seansında, en karmaşık problemleri adım adım analiz etmek için buradayım.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="121"/>
-        <source>Akşam Üretkenliği</source>
-        <translation>Akşam Üretkenliği</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="124"/>
-        <source>İyi Geceler, Operator</source>
-        <translation>İyi Geceler, Operator</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="125"/>
-        <source>Gece Sessizliği ve Odaklanma</source>
-        <translation>Gece Sessizliği ve Odaklanma</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="126"/>
-        <source>İyi Geceler! Sentinel Aktif</source>
-        <translation>İyi Geceler! Sentinel Aktif</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="126"/>
-        <source>Günü kapatmadan önce yarım kalan işleri veya yarına dair planları organize edebiliriz.</source>
-        <translation>Günü kapatmadan önce yarım kalan işler veya yarına günlük planlar organize edilebilir.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="128"/>
-        <source>İyi Geceler! Gece Seansı Başladı</source>
-        <translation>İyi Geceler! Gece Seansı Başladı</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="129"/>
-        <source>Gece Yarısı Yaratıcılığı</source>
-        <translation>Gece Yarısı Yaratıcılığı</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="129"/>
-        <source>Herkes uyurken yeni projelerin temellerini yerel yapay zeka asistanınla güvenle at.</source>
-        <translation>Herkes uyurken yeni sistemlerin temellerini yerel yapay zeka ile dağıtılıyor.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="363"/>
+        <location line="+31"/>
         <source>Show sidebar</source>
         <translation>Kenar çubuğunu göster</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="463"/>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="481"/>
+        <location line="-414"/>
+        <location line="+18"/>
         <source>Search</source>
         <translation>Ara</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="505"/>
+        <location line="+24"/>
         <source>Hide sidebar</source>
         <translation>Kenar çubuğunu gizle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="534"/>
+        <location line="+29"/>
         <source>Recent chats</source>
         <translation>Son sohbetler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="537"/>
+        <location line="+3"/>
         <source>Recent</source>
         <translation>Son Kullanılanlar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="561"/>
+        <location line="+24"/>
         <source>Pinned chats</source>
         <translation>Sabitlenmiş sohbetler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="587"/>
+        <location line="+26"/>
         <source>Archived chats</source>
         <translation>Arşivlenmiş sohbetler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="745"/>
+        <location line="+159"/>
         <source>Unpin</source>
         <translation>Sabitlemeyi Kaldır</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="745"/>
+        <location line="+0"/>
         <source>Pin</source>
         <translation>Sabitle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="757"/>
+        <location line="+12"/>
         <source>Unarchive</source>
         <translation>Arşivden Çıkar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="757"/>
+        <location line="+0"/>
         <source>Archive</source>
         <translation>Arşivle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="771"/>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1805"/>
+        <location line="+15"/>
+        <location line="+1103"/>
         <source>Delete</source>
         <translation>Sil</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="803"/>
+        <location line="-1071"/>
         <source>No pinned chats</source>
         <translation>Sabitlenmiş sohbet yok</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="804"/>
+        <location line="+1"/>
         <source>No archived chats</source>
         <translation>Arşivlenmiş sohbet yok</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="805"/>
+        <location line="+1"/>
         <source>No chats yet</source>
         <translation>Henüz sohbet yok</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="957"/>
+        <location line="+241"/>
         <source>Python CSV İşleme</source>
         <translation>Python CSV İşleme</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="939"/>
+        <location line="-18"/>
         <source>Özet Çıkarma</source>
         <translation>Özet Çıkarma</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="939"/>
+        <location line="-867"/>
+        <source>Welcome to Sentinel</source>
+        <translation>Sentinel&apos;e hoş geldiniz</translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>Good morning</source>
+        <translation>Günaydın</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Good afternoon</source>
+        <translation>İyi öğlenler</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Good evening</source>
+        <translation>İyi akşamlar</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Good night</source>
+        <translation>İyi geceler</translation>
+    </message>
+    <message>
+        <location line="+829"/>
         <source>Eklediğim PDF belgesinin yönetici özetini ve ana hatlarını çıkar</source>
         <translation>Eklediğim PDF belgesinin yönetici özetini ve ana hatlarını çıkar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="941"/>
+        <location line="+2"/>
         <source>İş E-postası</source>
         <translation>İş E-postası</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="949"/>
+        <location line="+8"/>
         <source>Toplantı Tutanakları</source>
         <translation>Toplantı Tutanakları</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="952"/>
+        <location line="+3"/>
         <source>Hedef Planlama</source>
         <translation>Hedef Planlama</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1496"/>
+        <location line="+498"/>
         <source>Sentinel is responding</source>
         <translation>Sentinel yanıtlıyor</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1519"/>
+        <location line="+23"/>
         <source>Add image or file</source>
-        <translation type="unfinished"></translation>
+        <translation>Görsel veya dosya ekle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1526"/>
+        <location line="+7"/>
         <source>Add image</source>
-        <translation type="unfinished"></translation>
+        <translation>Görsel ekle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1527"/>
+        <location line="+1"/>
         <source>Add file</source>
-        <translation type="unfinished"></translation>
+        <translation>Dosya ekle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1531"/>
+        <location line="+4"/>
         <source>Chat</source>
-        <translation type="unfinished">Sohbet</translation>
+        <translation>Sohbet</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1531"/>
+        <location line="+0"/>
         <source>Agent</source>
-        <translation type="unfinished">Temsilci</translation>
+        <translation>Agent</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1564"/>
+        <location line="+47"/>
         <source>Stop recording</source>
-        <translation type="unfinished"></translation>
+        <translation>Kaydı durdur</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1564"/>
+        <location line="+0"/>
         <source>Voice input</source>
-        <translation type="unfinished"></translation>
+        <translation>Sesli giriş</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1608"/>
+        <location line="+44"/>
         <source>Choose model</source>
         <translation>Model seçin</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1619"/>
+        <location line="+11"/>
         <source>Send</source>
         <translation>Gönder</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1619"/>
+        <location line="+0"/>
         <source>Stop</source>
         <translation>Durdur</translation>
     </message>
     <message>
-        <source>Mode</source>
-        <translation type="vanished">Mod</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1604"/>
+        <location line="-15"/>
         <source>Model</source>
         <translation>Model</translation>
     </message>
     <message>
-        <source>No model</source>
-        <translation type="vanished">Model yok</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1242"/>
-        <source>You</source>
-        <translation>Siz</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1242"/>
-        <source>Sentinel</source>
-        <translation>Sentinel</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1254"/>
+        <location line="-283"/>
         <source>Copy</source>
         <translation>Kopyala</translation>
     </message>
     <message>
-        <source>Özet Oluştur</source>
-        <translation type="vanished">Özet Oluştur</translation>
-    </message>
-    <message>
-        <source> Local %1 only. No cloud provider active.</source>
-        <translation type="vanished"> Yalnızca yerel %1. Etkin bir bulut sağlayıcı yok.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1656"/>
+        <location line="+342"/>
         <source>Images (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</source>
         <translation>Görseller (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1667"/>
+        <location line="+11"/>
         <source>Documents (*.pdf *.txt *.md *.markdown *.docx *.csv *.json)</source>
         <translation>Belgeler (*.pdf *.txt *.md *.markdown *.docx *.csv *.json)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1657"/>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1669"/>
+        <location line="-10"/>
+        <location line="+12"/>
         <source>All files (*)</source>
         <translation>Tüm dosyalar (*)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1668"/>
+        <location line="-1"/>
         <source>Source code files (*.cpp *.h *.hpp *.qml *.js *.ts *.py *.java *.cs *.go *.rs *.swift)</source>
         <translation>Kaynak kod dosyaları (*.cpp *.h *.hpp *.qml *.js *.ts *.py *.java *.cs *.go *.rs *.swift)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1759"/>
+        <location line="+92"/>
         <source>This action cannot be undone. The conversation will be permanently removed.</source>
         <translation>Bu işlem geri alınamaz. Sohbet kalıcı olarak kaldırılacaktır.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1782"/>
+        <location line="+25"/>
         <source>Cancel</source>
         <translation>İptal</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="102"/>
-        <source>Yeni bir güne başlarken tüm yerel arama, analiz ve yapay zeka araçlarınla yanındayım.</source>
-        <translation>Yeni bir güne başlarken tüm yerel arama, analiz ve yapay zeka araçlarınla yanındayım.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="63"/>
-        <source>Sentinel bulut yapay zeka gücüyle hizmetinizde. Nasıl yardımcı olabilirim?</source>
-        <translation>Sentinel bulut yapay zeka gücüyle hizmetinizde. Nasıl yardımcı olabilirim?</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="103"/>
-        <source>Taze bir zihinle günlük planları yapmaya, işleri organize etmeye veya yeni araştırmalara başlamaya hazırız.</source>
-        <translation>Taze bir zihinle günlük planları yapmaya, işleri organize etmeye veya yeni araştırmalara başlamaya hazırız.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="105"/>
-        <source>Günün üretkenliğini tetikleyecek en iyi çözümleri, yerel zekamızla harmanlayalım.</source>
-        <translation>Günün üretkenliğini tetikleyecek en iyi çözümleri, yerel zekamızla harmanlayalım.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="110"/>
-        <source>Kişisel ve profesyonel hedeflerini gerçekleştirelim. Yazılarında, planlarında veya analizlerinde yardım etmeye hazırım.</source>
-        <translation>Kişisel ve profesyonel hedeflerini gerçekleştirelim. Yazılarında, planlarında veya analizlerinde yardım etmeye hazırım.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="111"/>
-        <source>Hız kesmeden projelere devam ediyoruz. Metin yazma, araştırma yapma veya analiz süreçlerinde yanındayım.</source>
-        <translation>Hız kesmeden projelere devam ediyoruz. Metin yazma, araştırma yapma veya analiz süreçlerinde yanındayım.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="113"/>
-        <source>Yaratıcı fikirleri, raporları ve doküman analizlerini birlikte çözmenin tam vakti.</source>
-        <translation>Yaratıcı fikirleri, raporları ve doküman analizlerini birlikte çözmenin tam vakti.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="118"/>
-        <source>Günün hedeflerini tamamlayalım. Akşam sessizliğinde üretkenliği zirveye çıkarabiliriz.</source>
-        <translation>Günün hedeflerini tamamlayalım. Akşam sessizliğinde üretkenliği zirveye çıkarabiliriz.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="119"/>
-        <source>Akşam Saatleri ve Odaklanma</source>
-        <translation>Akşam Saatleri ve Odaklanma</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="119"/>
-        <source>Günün raporlarını gözden geçirelim, yarım kalan işleri toparlayalım veya yeni fikirleri hayata geçirelim.</source>
-        <translation>Günün raporlarını gözden geçirelim, yarım kalan işleri toparlayalım veya yeni fikirleri hayata geçirelim.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="121"/>
-        <source>Günün son adımlarını atarken yerel arama gücüyle en kritik belgelere ve bilgilere ulaş.</source>
-        <translation>Günün son adımlarını atarken yerel arama gücüyle en kritik belgelere ve bilgilere ulaş.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="124"/>
-        <source>Son detayları gözden geçirmek, planlarını hazırlamak veya yaratıcı yazılar yazmak için burayım.</source>
-        <translation>Son detayları gözden geçirmek, planlarını hazırlamak veya yaratıcı yazılar yazmak için burayım.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="125"/>
-        <source>Sessiz ve odaklanmış bir çalışma seansı için hazırım. Zihnindeki fikirleri hayata geçirelim mi?</source>
-        <translation>Sessiz ve odaklanmış bir çalışma seansı için hazırım. Zihnindeki fikirleri hayata geçirelim mi?</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="127"/>
-        <source>Gece Boyu Üretkenlik</source>
-        <translation>Gece Boyu Üretkenlik</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="127"/>
-        <source>Gece sessizliğinin getirdiği o benzersiz odakla, en karmaşık soruları ve projeleri birlikte analiz edelim.</source>
-        <translation>Gece sessizliğinin getirdiği o benzersiz odakla, en karmaşık soruları ve projeleri birlikte analiz edelim.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="128"/>
-        <source>Uykudan önce son bir okuma mı? Yoksa yarına dair hedeflerin yapılandırılması mı?</source>
-        <translation>Uykudan önce son bir okuma mı? Yoksa yarına dair hedeflerin yapılandırılması mı?</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="940"/>
+        <location line="-820"/>
         <source>Excel Formül Asistanı</source>
         <translation>Excel Formül Asistanı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="940"/>
+        <location line="+0"/>
         <source>İki farklı sütundaki verileri karşılaştırıp eşleşmeyenleri bulan bir Excel formülü yaz</source>
         <translation>İki farklı sütundaki verileri karşılaştırıp eşleşmeyenleri bulan bir Excel formülü yaz</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="941"/>
+        <location line="+1"/>
         <source>Müşteriye veya yöneticiye durumu açıklayan kibar ve profesyonel bir e-posta taslağı yaz</source>
         <translation>Müşteriye veya yöneticiye durumu açıklayan kibar ve profesyonel bir e-posta taslağı yaz</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="942"/>
+        <location line="+1"/>
         <source>İçerik Fikirleri</source>
         <translation>İçerik Fikirleri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="942"/>
+        <location line="+0"/>
         <source>Sosyal medya veya blog için ilgi çekici 5 içerik fikri ve başlığı bul</source>
         <translation>Sosyal medya veya blog için ilgi çekici 5 içerik fikri ve başlığı bul</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="943"/>
+        <location line="+1"/>
         <source>Basitçe Açıkla</source>
         <translation>Basitçe Açıkla</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="943"/>
+        <location line="+0"/>
         <source>Karmaşık bir kavramı veya teoriyi 10 yaşındaki birine anlatır gibi sade ve anlaşılır biçimde açıkla</source>
         <translation>Karmaşık bir kavramı veya teoriyi 10 yaşındaki birine anlatır gibi sade ve anlaşılır biçimde açıkla</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="944"/>
+        <location line="+1"/>
         <source>Dil Öğrenimi</source>
         <translation>Dil Öğrenimi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="944"/>
+        <location line="+0"/>
         <source>Verilen bir metni İngilizceye doğal ve akıcı bir şekilde çevir ve kullanılan önemli kalıpları göster</source>
         <translation>Verilen bir metni İngilizceye doğal ve akıcı bir şekilde çevir ve kullanılan önemli kalıpları göster</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="945"/>
+        <location line="+1"/>
         <source>Haftalık Yemek Planı</source>
         <translation>Haftalık Yemek Planı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="945"/>
+        <location line="+0"/>
         <source>Sağlıklı, pratik ve bütçe dostu 5 günlük akşam yemeği menüsü ve alışveriş listesi oluştur</source>
         <translation>Sağlıklı, pratik ve bütçe dostu 5 günlük akşam yemeği menüsü ve alışveriş listesi oluştur</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="946"/>
+        <location line="+1"/>
         <source>Seyahat Rotası</source>
         <translation>Seyahat Rotası</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="946"/>
+        <location line="+0"/>
         <source>3 günlük bir şehir gezisi (örneğin Kapadokya veya Roma) için ayrıntılı ve optimize edilmiş bir rota planla</source>
         <translation>3 günlük bir şehir gezisi (örneğin Kapadokya veya Roma) için ayrıntılı ve optimize edilmiş bir rota planla</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="947"/>
+        <location line="+1"/>
         <source>Hediye Önerileri</source>
         <translation>Hediye Önerileri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="947"/>
+        <location line="+0"/>
         <source>Belirli bir bütçeye ve ilgi alanlarına göre arkadaşım/ailem için 5 özgün hediye önerisi sun</source>
         <translation>Belirli bir bütçeye ve ilgi alanlarına göre arkadaşım/ailem için 5 özgün hediye önerisi sun</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="948"/>
+        <location line="+1"/>
         <source>Zaman Yönetimi</source>
         <translation>Zaman Yönetimi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="948"/>
+        <location line="+0"/>
         <source>Günün yoğun temposunu yönetmek ve ertelemeyi önlemek için Pomodoro tabanlı bir günlük plan hazırlamamda yardımcı ol</source>
         <translation>Günün yoğun temposunu yönetmek ve ertelemeyi önlemek için Pomodoro tabanlı bir günlük plan hazırlamamda yardımcı ol</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="949"/>
+        <location line="+1"/>
         <source>Toplantıda karışık olarak aldığım notları maddeler halinde düzenli bir toplantı özetine dönüştür</source>
         <translation>Toplantıda karışık olarak aldığım notları maddeler halinde düzenli bir toplantı özetine dönüştür</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="950"/>
+        <location line="+1"/>
         <source>Temel Otomasyon</source>
         <translation>Temel Otomasyon</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="950"/>
+        <location line="+0"/>
         <source>Bilgisayardaki dosya adlarını topluca değiştiren veya düzenleyen basit bir betik veya komut satırı kodu yaz</source>
         <translation>Bilgisayardaki dosya adlarını topluca değiştiren veya düzenleyen basit bir betik veya komut satırı kodu yaz</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="951"/>
+        <location line="+1"/>
         <source>Metin Düzenleme</source>
         <translation>Metin Düzenleme</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="951"/>
+        <location line="+0"/>
         <source>Yazdığım bu metni dil bilgisi, imla ve anlatım bozuklukları açısından inceleyip daha profesyonel hale getir</source>
         <translation>Yazdığım bu metni dil bilgisi, imla ve anlatım bozuklukları açısından inceleyip daha profesyonel hale getir</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="952"/>
+        <location line="+1"/>
         <source>Kişisel hedeflerimi veya bir projenin çeyreklik hedeflerini (OKR) belirlemek için bir çerçeve öner</source>
         <translation>Kişisel hedeflerimi veya bir projenin çeyreklik hedeflerini (OKR) belirlemek için bir çerçeve öner</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="953"/>
+        <location line="+1"/>
         <source>Veri Analizi</source>
         <translation>Veri Analizi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="953"/>
+        <location line="+0"/>
         <source>Bir tablo veya veri setindeki önemli eğilimleri, desenleri ve anomalileri özetleyen bir rapor taslağı hazırla</source>
         <translation>Bir tablo veya veri setindeki önemli eğilimleri, desenleri ve anomalileri özetleyen bir rapor taslağı hazırla</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="954"/>
+        <location line="+1"/>
         <source>Diplomatik Yanıt</source>
         <translation>Diplomatik Yanıt</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="954"/>
+        <location line="+0"/>
         <source>Müşteri veya iş ortağından gelen beklenmedik bir talebe ya da gecikmeye karşı profesyonel ve yapıcı bir yanıt yaz</source>
         <translation>Müşteri veya iş ortağından gelen beklenmedik bir talebe ya da gecikmeye karşı profesyonel ve yapıcı bir yanıt yaz</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="955"/>
+        <location line="+1"/>
         <source>Yaratıcı Yazarlık</source>
         <translation>Yaratıcı Yazarlık</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="955"/>
+        <location line="+0"/>
         <source>Belirli bir tema etrafında ilgi çekici bir kısa hikaye başlangıcı veya yaratıcı yazı taslağı oluştur</source>
         <translation>Belirli bir tema etrafında ilgi çekici bir kısa hikaye başlangıcı veya yaratıcı yazı taslağı oluştur</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="956"/>
+        <location line="+1"/>
         <source>Bülten Hazırlama</source>
         <translation>Bülten Hazırlama</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="956"/>
+        <location line="+0"/>
         <source>Aylık güncellemelerimizi veya ürün lansmanımızı duyuran ilgi çekici bir e-bülten taslağı yaz</source>
         <translation>Aylık güncellemelerimizi veya ürün lansmanımızı duyuran ilgi çekici bir e-bülten taslağı yaz</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="957"/>
+        <location line="+1"/>
         <source>İki CSV dosyasını birleştiren ve filtreleyen basit bir Python betiği yaz</source>
         <translation>İki CSV dosyasını birleştiren ve filtreleyen basit bir Python betiği yaz</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="958"/>
+        <location line="+1"/>
         <source>Sunum Taslağı</source>
         <translation>Sunum Taslağı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="958"/>
+        <location line="+0"/>
         <source>Belirli bir konuda etkileyici ve akıcı bir sunum slayt yapısı ve konuşma notları tasarla</source>
         <translation>Belirli bir konuda etkileyici ve akıcı bir sunum slayt yapısı ve konuşma notları tasarla</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="959"/>
+        <location line="+1"/>
         <source>Klavye Kısayolları</source>
         <translation>Klavye Kısayolları</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="959"/>
+        <location line="+0"/>
         <source>İşletim sisteminde veya sık kullanılan bir uygulamada iş akışını hızlandıracak en pratik kısayolları listele</source>
         <translation>İşletim sisteminde veya sık kullanılan bir uygulamada iş akışını hızlandıracak en pratik kısayolları listele</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="960"/>
+        <location line="+1"/>
         <source>Öğrenme Planı</source>
         <translation>Öğrenme Planı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="960"/>
+        <location line="+0"/>
         <source>Yeni bir konuyu sıfırdan öğrenmek için (örneğin temel finans veya temel fotoğrafçılık) 4 haftalık adım adım çalışma planı hazırla</source>
         <translation>Yeni bir konuyu sıfırdan öğrenmek için (örneğin temel finans veya temel fotoğrafçılık) 4 haftalık adım adım çalışma planı hazırla</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="961"/>
+        <location line="+1"/>
         <source>Sağlıklı Yaşam</source>
         <translation>Sağlıklı Yaşam</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="961"/>
+        <location line="+0"/>
         <source>Masa başında çalışanlar için gün içinde yapılabilecek esneme egzersizleri ve duruş düzeltme önerileri listele</source>
         <translation>Masa başında çalışanlar için gün içinde yapılabilecek esneme egzersizleri ve duruş düzeltme önerileri listele</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="962"/>
+        <location line="+1"/>
         <source>Blog Yazısı Taslağı</source>
         <translation>Blog Yazısı Taslağı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="962"/>
+        <location line="+0"/>
         <source>Belirli bir konuda SEO uyumlu, alt başlıkları ve giriş paragrafı hazır olan detaylı bir blog yazısı şablonu oluştur</source>
         <translation>Belirli bir konuda SEO uyumlu, alt başlıkları ve giriş paragrafı hazır olan detaylı bir blog yazısı şablonu oluştur</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1809"/>
+        <location line="+344"/>
+        <source>More</source>
+        <translation>Daha fazla</translation>
+    </message>
+    <message>
+        <location line="+300"/>
+        <source>Voice &amp; Audio settings</source>
+        <translation>Ses ayarları</translation>
+    </message>
+    <message>
+        <location line="+186"/>
         <source>The conversation could not be deleted. Check the daemon connection and stop any active request before retrying.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sohbet silinemedi. Yeniden denemeden önce daemon bağlantısını denetleyin ve etkin istekleri durdurun.</translation>
     </message>
     <message>
-        <source>Add or Actions</source>
-        <translation type="vanished">Ekle veya Eylemler</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1653"/>
+        <location line="-164"/>
         <source>Upload Image</source>
         <translation>Görsel Yükle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/HomeChatSurface.qml" line="1664"/>
+        <location line="+11"/>
         <source>Upload File</source>
         <translation>Dosya Yükle</translation>
     </message>
+</context>
+<context>
+    <name>InferenceTimeoutSettings</name>
     <message>
-        <source>Stop Recording</source>
-        <translation type="vanished">Kaydı Durdur</translation>
+        <location filename="../ui/qml/pages/settings/InferenceTimeoutSettings.qml" line="+26"/>
+        <location line="+0"/>
+        <source>Default / Compatibility</source>
+        <translation>Varsayılan / Uyumluluk</translation>
     </message>
     <message>
-        <source>Voice Input</source>
-        <translation type="vanished">Sesli Giriş</translation>
+        <location line="+0"/>
+        <source>Extended</source>
+        <translation>Genişletilmiş</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Custom</source>
+        <translation>Özel</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Timeout preference saved. It applies to the next Chat request.</source>
+        <translation>Zaman aşımı tercihi kaydedildi. Sonraki Sohbet isteğinde geçerli olur.</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>The saved profile is invalid. Reset to Compatibility before starting Chat.</source>
+        <translation>Kayıtlı profil geçersiz. Sohbeti başlatmadan önce Uyumluluk&apos;a sıfırlayın.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Enter valid seconds. Total must be positive; Extended also requires positive initial and idle limits.</source>
+        <translation>Geçerli saniye değerleri girin. Toplam pozitif olmalıdır; Genişletilmiş için ilk ve boşta sınırları da pozitif olmalıdır.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Waiting for the daemon to confirm the saved preference…</source>
+        <translation>Daemon&apos;un kayıtlı tercihi doğrulaması bekleniyor…</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This provider/model cannot honor the requested policy. Choose Compatibility or a supported text stream.</source>
+        <translation>Bu sağlayıcı/model istenen ilkeyi karşılayamıyor. Uyumluluk&apos;u veya desteklenen bir metin akışını seçin.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Could not save the timeout preference. Check the values, connection and writable settings storage.</source>
+        <translation>Zaman aşımı tercihi kaydedilemedi. Değerleri, bağlantıyı ve yazılabilir ayar depolamasını denetleyin.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Connection lost. The save outcome is unknown. Reconnect to inspect the saved value; the change will not be replayed.</source>
+        <translation>Bağlantı koptu. Kaydetme sonucu bilinmiyor. Kayıtlı değeri incelemek için yeniden bağlanın; değişiklik yeniden uygulanmayacak.</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Save was not confirmed. Inspect the stored value after reconnecting; no change was replayed.</source>
+        <translation>Kaydetme doğrulanmadı. Yeniden bağlandıktan sonra depolanan değeri inceleyin; hiçbir değişiklik yeniden uygulanmadı.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+18"/>
+        <source>Chat waiting policy</source>
+        <translation>Sohbet bekleme ilkesi</translation>
+    </message>
+    <message>
+        <location line="-11"/>
+        <source>Connect to the daemon to view the effective policy.</source>
+        <translation>Geçerli ilkeyi görmek için daemon&apos;a bağlanın.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Timeout settings are unavailable from this daemon. Check its version and connection; no preference was changed.</source>
+        <translation>Zaman aşımı ayarları bu daemon&apos;dan kullanılamıyor. Sürümünü ve bağlantısını denetleyin; hiçbir tercih değiştirilmedi.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Loading timeout preferences…</source>
+        <translation>Zaman aşımı tercihleri yükleniyor…</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Adaptive waiting is unavailable for this provider/model. Compatibility remains available. Ollama, Claude/Gemini native and structured Agent requests do not support this profile.</source>
+        <translation>Uyarlanabilir bekleme bu sağlayıcı/model için kullanılamıyor. Uyumluluk kullanılabilir durumda kalır. Ollama, Claude/Gemini yerel ve yapılandırılmış Agent istekleri bu profili desteklemez.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Useful progress means parsed visible text, not network traffic or heartbeats. Stop remains available. Hardware-specific defaults have not been calibrated.</source>
+        <translation>Yararlı ilerleme, ağ trafiği veya sinyaller değil, ayrıştırılmış görünür metin anlamına gelir. Durdur kullanılabilir kalır. Donanıma özgü varsayılanlar kalibre edilmedi.</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Choose longer finite limits for this operation. No duration is guessed from your hardware.</source>
+        <translation>Bu işlem için daha uzun sonlu sınırlar seçin. Donanımınıza göre hiçbir süre tahmin edilmez.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Zero disables initial or idle waiting checks. Total must remain finite. Limits use seconds, with up to three decimal places (use a decimal point).</source>
+        <translation>Sıfır, ilk veya boşta bekleme denetimlerini kapatır. Toplam sonlu kalmalıdır. Sınırlar saniye cinsindendir ve en fazla üç ondalık basamak içerebilir (ondalık nokta kullanın).</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Initial response (seconds)</source>
+        <translation>İlk yanıt (saniye)</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Initial response timeout in seconds</source>
+        <translation>Saniye cinsinden ilk yanıt zaman aşımı</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>No useful progress (seconds)</source>
+        <translation>Yararlı ilerleme yok (saniye)</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Useful progress idle timeout in seconds</source>
+        <translation>Saniye cinsinden yararlı ilerleme boşta zaman aşımı</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Entire inference (seconds)</source>
+        <translation>Tüm çıkarım (saniye)</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Total inference timeout in seconds</source>
+        <translation>Saniye cinsinden toplam çıkarım zaman aşımı</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Effective policy is unavailable while disconnected.</source>
+        <translation>Bağlantı yokken geçerli ilke kullanılamıyor.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>The saved policy cannot run on this provider/model or is invalid. Reset to Compatibility or choose a supported text-streaming provider.</source>
+        <translation>Kayıtlı ilke bu sağlayıcı/modelde çalışamaz veya geçersizdir. Uyumluluk&apos;a sıfırlayın veya desteklenen bir metin akışı sağlayıcısı seçin.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Effective for the model selected above — initial: %1 s; no useful progress: %2 s; total: %3 s. Zero means that check is disabled. A shorter configured provider or parent limit takes priority for explicit profiles. Agent classification/planning and approvals retain their separate limits.</source>
+        <translation>Yukarıda seçilen model için geçerli — ilk: %1 sn; yararlı ilerleme yok: %2 sn; toplam: %3 sn. Sıfır, o denetimin kapalı olduğu anlamına gelir. Açık profillerde yapılandırılmış daha kısa bir sağlayıcı veya üst sınır önceliklidir. Agent sınıflandırma/planlama ve onaylar kendi ayrı sınırlarını korur.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Saving…</source>
+        <translation>Kaydediliyor…</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Save waiting policy</source>
+        <translation>Bekleme ilkesini kaydet</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Reset to Compatibility</source>
+        <translation>Uyumluluk&apos;a sıfırla</translation>
     </message>
 </context>
 <context>
     <name>LocalModelsTab</name>
     <message>
-        <location filename="../ui/qml/pages/models/LocalModelsTab.qml" line="33"/>
+        <location filename="../ui/qml/pages/models/LocalModelsTab.qml" line="+33"/>
         <source>Installed Runtimes &amp; Models</source>
         <translation>Yüklü Çalışma Zamanları ve Modeller</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/LocalModelsTab.qml" line="86"/>
+        <location line="+53"/>
         <source>Local</source>
         <translation>Yerel</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/LocalModelsTab.qml" line="96"/>
+        <location line="+10"/>
         <source>Select</source>
         <translation>Seç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/LocalModelsTab.qml" line="102"/>
+        <location line="+6"/>
         <source>Delete</source>
         <translation>Sil</translation>
     </message>
@@ -2174,797 +2247,1509 @@ Detay: </translation>
 <context>
     <name>Main</name>
     <message>
-        <location filename="../ui/qml/Main.qml" line="20"/>
+        <location filename="../ui/qml/Main.qml" line="+20"/>
         <source>Sentinel</source>
         <translation>Sentinel</translation>
     </message>
     <message>
-        <location filename="../ui/qml/Main.qml" line="320"/>
+        <location line="+339"/>
         <source>Restore previous session?</source>
         <translation>Önceki oturum geri yüklensin mi?</translation>
     </message>
     <message>
-        <location filename="../ui/qml/Main.qml" line="329"/>
+        <location line="-5"/>
+        <location line="+16"/>
         <source>Sentinel saved your last draft locally. Restore it into the composer or discard it.</source>
         <translation>Sentinel son taslağınızı yerel olarak kaydetti. Taslağı düzenleyiciye geri yükleyin veya silin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/Main.qml" line="337"/>
+        <location line="-17"/>
+        <source>Restore previous session</source>
+        <translation>Önceki oturumu geri yükle</translation>
+    </message>
+    <message>
+        <location line="+25"/>
         <source>Discard</source>
         <translation>Sil</translation>
     </message>
     <message>
-        <location filename="../ui/qml/Main.qml" line="345"/>
+        <location line="+9"/>
         <source>Restore</source>
         <translation>Geri Yükle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/Main.qml" line="416"/>
+        <location line="+73"/>
         <source>Download failed. Please check your network connection and try again.</source>
         <translation>İndirme başarısız oldu. Lütfen ağ bağlantınızı kontrol edip tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/Main.qml" line="434"/>
+        <location line="+18"/>
+        <location line="+6"/>
         <source>Tool approval required</source>
-        <translation type="unfinished"></translation>
+        <translation>Araç onayı gerekli</translation>
     </message>
     <message>
-        <location filename="../ui/qml/Main.qml" line="444"/>
+        <location line="-5"/>
+        <source>An agent requested permission to run a tool. Review the request, then deny, allow once, or cancel the run.</source>
+        <translation>Bir agent bir aracı çalıştırmak için izin istedi. İsteği inceleyin, ardından reddedin, bir kez izin verin veya çalıştırmayı iptal edin.</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Search for files</source>
+        <translation>Dosya ara</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Search inside files</source>
+        <translation>Dosyaların içinde ara</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Read a file</source>
+        <translation>Dosya oku</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>List a folder</source>
+        <translation>Klasör listele</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Check a file</source>
+        <translation>Dosyayı denetle</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Write a file</source>
+        <translation>Dosya yaz</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Edit a file</source>
+        <translation>Dosya düzenle</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Change files</source>
+        <translation>Dosyaları değiştir</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Delete a file</source>
+        <translation>Dosya sil</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Run a command</source>
+        <translation>Komut çalıştır</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Open a web page</source>
+        <translation>Web sayfası aç</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Search the web</source>
+        <translation>Web&apos;de ara</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Low</source>
+        <translation>Düşük</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Medium</source>
+        <translation>Orta</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>High</source>
+        <translation>Yüksek</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Files</source>
+        <translation>Dosyalar</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Programs</source>
+        <translation>Programlar</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Network</source>
+        <translation>Ağ</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Clipboard</source>
+        <translation>Pano</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Applications</source>
+        <translation>Uygulamalar</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>System</source>
+        <translation>Sistem</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Memory</source>
+        <translation>Bellek</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Conversation</source>
+        <translation>Konuşma</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Audio</source>
+        <translation>Ses</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Browser</source>
+        <translation>Tarayıcı</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Agent</source>
+        <translation>Agent</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>External service</source>
+        <translation>Harici hizmet</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Read</source>
+        <translation>Okuma</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Write</source>
+        <translation>Yazma</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Delete</source>
+        <translation>Silme</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Run</source>
+        <translation>Çalıştırma</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Control</source>
+        <translation>Denetim</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Use</source>
+        <translation>Kullanım</translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>Risk: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Risk: %1</translation>
     </message>
     <message>
-        <location filename="../ui/qml/Main.qml" line="446"/>
-        <source>Resource: %1 (domain %2, access %3)</source>
-        <translation type="unfinished"></translation>
+        <location line="+2"/>
+        <source>%1 · %2: %3</source>
+        <translation>%1 · %2: %3</translation>
     </message>
     <message>
-        <location filename="../ui/qml/Main.qml" line="456"/>
+        <location line="+16"/>
         <source>Cancel run</source>
-        <translation type="unfinished"></translation>
+        <translation>Çalıştırmayı iptal et</translation>
     </message>
     <message>
-        <location filename="../ui/qml/Main.qml" line="462"/>
+        <location line="+7"/>
         <source>Deny</source>
-        <translation type="unfinished"></translation>
+        <translation>Reddet</translation>
     </message>
     <message>
-        <location filename="../ui/qml/Main.qml" line="466"/>
+        <location line="+5"/>
         <source>Allow once</source>
-        <translation type="unfinished"></translation>
+        <translation>Bir kez izin ver</translation>
+    </message>
+</context>
+<context>
+    <name>MemoryPage</name>
+    <message>
+        <location filename="../ui/qml/pages/MemoryPage.qml" line="+47"/>
+        <location line="+73"/>
+        <source>Legacy</source>
+        <translation>Eski</translation>
+    </message>
+    <message>
+        <location line="-73"/>
+        <location line="+73"/>
+        <location line="+100"/>
+        <source>Session</source>
+        <translation>Oturum</translation>
+    </message>
+    <message>
+        <location line="-173"/>
+        <location line="+73"/>
+        <location line="+100"/>
+        <source>Project</source>
+        <translation>Proje</translation>
+    </message>
+    <message>
+        <location line="-173"/>
+        <location line="+73"/>
+        <location line="+100"/>
+        <source>Personal</source>
+        <translation>Kişisel</translation>
+    </message>
+    <message>
+        <location line="-172"/>
+        <location line="+147"/>
+        <location line="+0"/>
+        <source>Unknown</source>
+        <translation>Bilinmiyor</translation>
+    </message>
+    <message>
+        <location line="-147"/>
+        <source>User provided</source>
+        <translation>Kullanıcı tarafından sağlandı</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Conversation content</source>
+        <translation>Konuşma içeriği</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Project derived</source>
+        <translation>Projeden türetildi</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Retrieval result</source>
+        <translation>Geri getirme sonucu</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Generated summary</source>
+        <translation>Üretilmiş özet</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Inferred</source>
+        <translation>Çıkarım</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Loading…</source>
+        <translation>Yükleniyor…</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Authorized records</source>
+        <translation>Yetkili kayıtlar</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No authorized records in this scope.</source>
+        <translation>Bu kapsamda yetkili kayıt yok.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The record or active context changed. Reload before trying again. No overwrite was applied.</source>
+        <translation>Kayıt veya etkin bağlam değişti. Yeniden denemeden önce yeniden yükleyin. Üzerine yazma uygulanmadı.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This scope or record is not authorized for the active conversation/workspace. Personal management requires explicit consent.</source>
+        <translation>Bu kapsam veya kayıt, etkin konuşma/çalışma alanı için yetkili değil. Kişisel yönetim açık onay gerektirir.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The record is no longer available in this context.</source>
+        <translation>Kayıt artık bu bağlamda kullanılamıyor.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Operation exceeds the bounded limit (500 records / 96 KiB archive or 256 correction receipts; v1 export retains its 64-receipt bound). Nothing was partially applied.</source>
+        <translation>İşlem sınırlı üst değeri aşıyor (500 kayıt / 96 KiB arşiv veya 256 düzeltme makbuzu; v1 dışa aktarımı 64 makbuz sınırını korur). Hiçbir şey kısmen uygulanmadı.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Memory storage or the daemon is unavailable. Reconnect and reload.</source>
+        <translation>Bellek depolaması veya daemon kullanılamıyor. Yeniden bağlanın ve yeniden yükleyin.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Invalid or unsupported data. Check the fields, archive version and integrity. Nothing was partially applied.</source>
+        <translation>Geçersiz veya desteklenmeyen veri. Alanları, arşiv sürümünü ve bütünlüğü denetleyin. Hiçbir şey kısmen uygulanmadı.</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source> · Lexical ranking; %1 candidates examined%2. Semantic similarity unavailable.</source>
+        <translation> · Sözcüksel sıralama; %1 aday incelendi%2. Anlamsal benzerlik kullanılamıyor.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source> (candidate cap reached)</source>
+        <translation> (aday sınırına ulaşıldı)</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Index: %1. %2 projection rows refreshed. Repeat a batch if stale; stored memory is unchanged.</source>
+        <translation>Dizin: %1. %2 projeksiyon satırı yenilendi. Eskimişse bir toplu işlemi yineleyin; depolanan bellek değişmez.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Choose where to save this scope archive.</source>
+        <translation>Bu kapsam arşivinin nereye kaydedileceğini seçin.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Memory</source>
+        <translation>Bellek</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Manage data for the active conversation and verified workspace. Memory is untrusted historical data. Personal management does not enable Personal recall. Legacy records remain excluded until explicitly reclassified.</source>
+        <translation>Etkin konuşma ve doğrulanmış çalışma alanı için verileri yönetin. Bellek, güvenilmeyen geçmiş veridir. Kişisel yönetim, Kişisel geri getirmeyi etkinleştirmez. Eski kayıtlar açıkça yeniden sınıflandırılana kadar dışarıda kalır.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Search this scope</source>
+        <translation>Bu kapsamda ara</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Reload</source>
+        <translation>Yeniden yükle</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Ranked recall preview</source>
+        <translation>Sıralı geri getirme önizlemesi</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Refresh index batch</source>
+        <translation>Dizin toplu yenileme</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>New memory</source>
+        <translation>Yeni bellek</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Archive options</source>
+        <translation>Arşiv seçenekleri</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Export archive…</source>
+        <translation>Arşivi dışa aktar…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Inspect / import…</source>
+        <translation>İncele / içe aktar…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Delete selected…</source>
+        <translation>Seçilenleri sil…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Clear this scope…</source>
+        <translation>Bu kapsamı temizle…</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Export v1 (small scope)</source>
+        <translation>v1 dışa aktar (küçük kapsam)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Import v1 (small scope)…</source>
+        <translation>v1 içe aktar (küçük kapsam)…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Large archive limits (bounded):</source>
+        <translation>Büyük arşiv sınırları (sınırlı):</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Maximum archive MiB</source>
+        <translation>En fazla arşiv MiB</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>MiB</source>
+        <translation>MiB</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Maximum archive records</source>
+        <translation>En fazla arşiv kaydı</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Cancel archive</source>
+        <translation>Arşivi iptal et</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>I explicitly authorize Personal memory management in this profile (recall stays off)</source>
+        <translation>Bu profilde Kişisel bellek yönetimine açıkça izin veriyorum (geri getirme kapalı kalır)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Conversation: %1 · Workspace: %2</source>
+        <translation>Konuşma: %1 · Çalışma alanı: %2</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Unavailable</source>
+        <translation>Kullanılamıyor</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>None</source>
+        <translation>Yok</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Search index: %1 · Semantic similarity unavailable. %2</source>
+        <translation>Arama dizini: %1 · Anlamsal benzerlik kullanılamıyor. %2</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Authorized lexical fallback; explicit bounded refresh available.</source>
+        <translation>Yetkili sözcüksel yedek yöntem; açık, sınırlı yenileme kullanılabilir.</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Select %1</source>
+        <translation>%1 seç</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Lexical score %1 · Exact key: %2 · Phrase: %3 · Terms: %4/%5 · Semantic: unavailable</source>
+        <translation>Sözcüksel puan %1 · Tam anahtar: %2 · İfade: %3 · Terimler: %4/%5 · Anlamsal: kullanılamıyor</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Inspect / edit</source>
+        <translation>İncele / düzenle</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>First page</source>
+        <translation>İlk sayfa</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Next page</source>
+        <translation>Sonraki sayfa</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>10 records per page</source>
+        <translation>Sayfa başına 10 kayıt</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Inspect / correct memory</source>
+        <translation>Belleği incele / düzelt</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Create %1 memory</source>
+        <translation>%1 belleği oluştur</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>ID: %1
+Owner: %2
+Workspace: %3
+Provenance: %4
+Source: %5
+Created: %6
+Modified: %7
+Recall eligible: %8
+Correction / import receipts: %9</source>
+        <translation>Kimlik: %1
+Sahip: %2
+Çalışma alanı: %3
+Köken: %4
+Kaynak: %5
+Oluşturulma: %6
+Değiştirilme: %7
+Geri getirmeye uygun: %8
+Düzeltme / içe aktarma makbuzları: %9</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Yes, subject to scope/budget</source>
+        <translation>Evet, kapsam/bütçeye bağlı</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No</source>
+        <translation>Hayır</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Key</source>
+        <translation>Anahtar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Stored value (plain text)</source>
+        <translation>Depolanan değer (düz metin)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A correction preserves original provenance and source, with a separate user correction receipt.</source>
+        <translation>Bir düzeltme, özgün kökeni ve kaynağı korur; ayrı bir kullanıcı düzeltme makbuzu oluşturur.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <location line="+21"/>
+        <location line="+21"/>
+        <location line="+22"/>
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <location line="-63"/>
+        <source>Save</source>
+        <translation>Kaydet</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>History pages…</source>
+        <translation>Geçmiş sayfaları…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Delete…</source>
+        <translation>Sil…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Change scope…</source>
+        <translation>Kapsamı değiştir…</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Confirm bounded index refresh</source>
+        <translation>Sınırlı dizin yenilemeyi onayla</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Explicit scope migration</source>
+        <translation>Açık kapsam taşıma</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Confirm deletion</source>
+        <translation>Silmeyi onayla</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Refresh only the authorized scope index in bounded batches. No memory content is changed, no embeddings are generated. Type REFRESH to proceed.</source>
+        <translation>Yalnızca yetkili kapsam dizinini sınırlı toplu işlemlerle yenileyin. Bellek içeriği değişmez, gömme üretilmez. Devam etmek için REFRESH yazın.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Scope: %1. This action affects stored memory only. It does not retract data sent to providers, erase historical backups or promise physical secure erasure. A scope move requires both source and destination authorization.</source>
+        <translation>Kapsam: %1. Bu eylem yalnızca depolanan belleği etkiler. Sağlayıcılara gönderilen verileri geri almaz, geçmiş yedekleri silmez ve fiziksel güvenli silme vaat etmez. Kapsam taşıma, hem kaynak hem hedef için yetki gerektirir.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Explicitly authorize this Personal destination only</source>
+        <translation>Yalnızca bu Kişisel hedefe açıkça izin ver</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Type DELETE, MOVE or REFRESH for the selected action</source>
+        <translation>Seçilen eylem için DELETE, MOVE veya REFRESH yazın</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Confirm</source>
+        <translation>Onayla</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Export authorized memory scope</source>
+        <translation>Yetkili bellek kapsamını dışa aktar</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location line="+1"/>
+        <source>Sentinel memory archive (*.json)</source>
+        <translation>Sentinel bellek arşivi (*.json)</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Scope archive saved.</source>
+        <translation>Kapsam arşivi kaydedildi.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Archive could not be saved. No full backup was claimed.</source>
+        <translation>Arşiv kaydedilemedi. Tam yedek alındığı iddia edilmiyor.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Import memory archive into selected scope</source>
+        <translation>Bellek arşivini seçilen kapsama içe aktar</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Import authorized memory</source>
+        <translation>Yetkili belleği içe aktar</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Import %1 records into %2 only. Serialized owners must match this context. Archive provenance is unverified imported data; no commands or paths are executed. Conflicting edits are never overwritten.</source>
+        <translation>%1 kayıt yalnızca %2 kapsamına içe aktarılır. Serileştirilmiş sahipler bu bağlamla eşleşmelidir. Arşiv kökeni doğrulanmamış içe aktarılmış veridir; hiçbir komut veya yol çalıştırılmaz. Çakışan düzenlemelerin üzerine asla yazılmaz.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Reject all duplicate UUIDs</source>
+        <translation>Yinelenen tüm UUID&apos;leri reddet</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Skip identical records; reject conflicts</source>
+        <translation>Aynı kayıtları atla; çakışanları reddet</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Import</source>
+        <translation>İçe aktar</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Export consistent scope archive to a NEW file</source>
+        <translation>Tutarlı kapsam arşivini YENİ bir dosyaya aktar</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Sentinel memory archive (*.smem)</source>
+        <translation>Sentinel bellek arşivi (*.smem)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Inspect scoped memory archive v1 or v2</source>
+        <translation>Kapsamlı bellek arşivi v1 veya v2&apos;yi incele</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Sentinel memory archives (*.smem *.json)</source>
+        <translation>Sentinel bellek arşivleri (*.smem *.json)</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Confirm scoped archive import</source>
+        <translation>Kapsamlı arşiv içe aktarmayı onayla</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Reject duplicate UUIDs</source>
+        <translation>Yinelenen UUID&apos;leri reddet</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Skip identical; reject differing records</source>
+        <translation>Aynıları atla; farklı kayıtları reddet</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Merge only: existing differing records are never replaced. Import attribution remains unverified historical data.</source>
+        <translation>Yalnızca birleştirme: mevcut farklı kayıtlar asla değiştirilmez. İçe aktarma atfı doğrulanmamış geçmiş veri olarak kalır.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Import atomically</source>
+        <translation>Atomik olarak içe aktar</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Correction / import history (%1 receipts)</source>
+        <translation>Düzeltme / içe aktarma geçmişi (%1 makbuz)</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Close</source>
+        <translation>Kapat</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Next 16 receipts</source>
+        <translation>Sonraki 16 makbuz</translation>
     </message>
 </context>
 <context>
     <name>ModelDetailPopup</name>
     <message>
-        <source>by %1</source>
-        <translation type="vanished">%1 tarafından</translation>
-    </message>
-    <message>
-        <source>INTERFACE</source>
-        <translation type="vanished">ARAYÜZ</translation>
-    </message>
-    <message>
-        <source>CONTEXT</source>
-        <translation type="vanished">BAĞLAM</translation>
-    </message>
-    <message>
-        <source>%1 tokens</source>
-        <translation type="vanished">%1 jeton</translation>
-    </message>
-    <message>
-        <source>DEFAULT PORT</source>
-        <translation type="vanished">VARSAYILAN BAĞLANTI NOKTASI</translation>
-    </message>
-    <message>
-        <source>INPUT TYPE</source>
-        <translation type="vanished">GİRİŞ TİPİ</translation>
-    </message>
-    <message>
-        <source>Downloading model…</source>
-        <translation type="vanished">Model indiriliyor…</translation>
-    </message>
-    <message>
-        <source>Remove Model</source>
-        <translation type="vanished">Modeli Kaldır</translation>
-    </message>
-    <message>
-        <source>Downloading…</source>
-        <translation type="vanished">İndiriliyor…</translation>
-    </message>
-    <message>
-        <source>Install Model</source>
-        <translation type="vanished">Modeli Kur</translation>
-    </message>
-    <message>
+        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="+262"/>
         <source>Cancel</source>
-        <translation type="vanished">İptal</translation>
+        <translation>İptal</translation>
     </message>
     <message>
-        <source>Text / Image</source>
-        <translation type="vanished">Metin / Görsel</translation>
-    </message>
-    <message>
-        <source>Audio</source>
-        <translation type="vanished">Ses</translation>
-    </message>
-    <message>
-        <source>Text</source>
-        <translation type="vanished">Metin</translation>
-    </message>
-    <message>
-        <source>Visit provider website ↗</source>
-        <translation type="vanished">Sağlayıcı web sitesini ziyaret et ↗</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="37"/>
+        <location line="-218"/>
         <source>Download the selected artifact from its pinned Hugging Face revision. Formats other than GGUF require their own compatible engine; downloading a file does not install that engine.</source>
-        <translation type="unfinished"></translation>
+        <translation>Seçilen yapıtı sabitlenmiş Hugging Face revizyonundan indirin. GGUF dışındaki biçimler kendi uyumlu motorlarını gerektirir; dosyayı indirmek o motoru kurmaz.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="38"/>
+        <location line="+1"/>
         <source>This catalog entry is cloud-only. No local download is available; use the model source for cloud availability.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu katalog girdisi yalnızca buluttur. Yerel indirme yok; bulut erişilebilirliği için model kaynağını kullanın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="40"/>
+        <location line="+2"/>
         <source>Download the selected variant into Ollama, regardless of your chat provider.</source>
-        <translation type="unfinished"></translation>
+        <translation>Seçilen varyantı, sohbet sağlayıcınızdan bağımsız olarak Ollama&apos;ya indirin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="40"/>
+        <location line="+0"/>
         <source>No verified Ollama variant is available for this model.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu model için doğrulanmış bir Ollama varyantı yok.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="42"/>
+        <location line="+2"/>
         <source>Download or select this GGUF model for llama.cpp.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu GGUF modelini llama.cpp için indirin veya seçin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="42"/>
+        <location line="+0"/>
         <source>This GGUF file requires runtime capabilities that Sentinel chat does not currently support. Review its Hugging Face files and requirements.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu GGUF dosyası, Sentinel sohbetinin şu an desteklemediği çalışma zamanı yetenekleri gerektiriyor. Hugging Face dosyalarını ve gereksinimlerini inceleyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="42"/>
+        <location line="+0"/>
         <source>Find compatible GGUF files, then choose a quantization to download for llama.cpp.</source>
-        <translation type="unfinished"></translation>
+        <translation>Uyumlu GGUF dosyalarını bulun, ardından llama.cpp için indirilecek bir niceleme seçin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="42"/>
+        <location line="+0"/>
         <source>This model requires a different runtime; no compatible llama.cpp download is available.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu model farklı bir çalışma zamanı gerektiriyor; uyumlu bir llama.cpp indirmesi yok.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="43"/>
+        <location line="+1"/>
         <source>Open this model in LM Studio&apos;s download screen. LM Studio manages the download.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu modeli LM Studio&apos;nun indirme ekranında açın. İndirmeyi LM Studio yönetir.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="43"/>
+        <location line="+0"/>
         <source>Open the model catalog page to review available LM Studio downloads.</source>
-        <translation type="unfinished"></translation>
+        <translation>Kullanılabilir LM Studio indirmelerini incelemek için model katalog sayfasını açın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="43"/>
+        <location line="+0"/>
         <source>This model requires a different runtime; it is not supported by LM Studio chat inference.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu model farklı bir çalışma zamanı gerektiriyor; LM Studio sohbet çıkarımı tarafından desteklenmiyor.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="47"/>
+        <location line="+4"/>
         <source>Open runtime setup ↗</source>
-        <translation type="unfinished"></translation>
+        <translation>Çalışma zamanı kurulumunu aç ↗</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="47"/>
+        <location line="+0"/>
         <source>Download with Ollama</source>
-        <translation type="unfinished"></translation>
+        <translation>Ollama ile indir</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="48"/>
+        <location line="+1"/>
         <source>Use with llama.cpp</source>
-        <translation type="unfinished"></translation>
+        <translation>llama.cpp ile kullan</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="48"/>
+        <location line="+0"/>
         <source>Download for llama.cpp</source>
-        <translation type="unfinished"></translation>
+        <translation>llama.cpp için indir</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="48"/>
+        <location line="+0"/>
         <source>Choose GGUF for llama.cpp</source>
-        <translation type="unfinished"></translation>
+        <translation>llama.cpp için GGUF seç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="49"/>
+        <location line="+1"/>
         <source>Download selected file</source>
-        <translation type="unfinished"></translation>
+        <translation>Seçilen dosyayı indir</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="49"/>
+        <location line="+0"/>
         <source>Open LM Studio downloads ↗</source>
-        <translation type="unfinished"></translation>
+        <translation>LM Studio indirmelerini aç ↗</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="49"/>
+        <location line="+0"/>
         <source>Open LM Studio catalog ↗</source>
-        <translation type="unfinished"></translation>
+        <translation>LM Studio kataloğunu aç ↗</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="59"/>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="154"/>
+        <location line="+10"/>
+        <location line="+95"/>
         <source>Not reported</source>
-        <translation type="unfinished"></translation>
+        <translation>Bildirilmedi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="100"/>
+        <location line="-54"/>
         <source>Close model details</source>
-        <translation type="unfinished"></translation>
+        <translation>Model ayrıntılarını kapat</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="102"/>
+        <location line="+2"/>
         <source>Publisher: %1 • Type: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Yayıncı: %1 • Tür: %2</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="108"/>
+        <location line="+6"/>
         <source>Model file or version</source>
-        <translation type="unfinished"></translation>
+        <translation>Model dosyası veya sürümü</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="126"/>
+        <location line="+18"/>
         <source>Best for: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>En uygun kullanım: %1</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="134"/>
+        <location line="+8"/>
         <source>Supported platforms</source>
-        <translation type="unfinished"></translation>
+        <translation>Desteklenen platformlar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="135"/>
+        <location line="+1"/>
         <source>Model formats</source>
-        <translation type="unfinished"></translation>
+        <translation>Model biçimleri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="136"/>
+        <location line="+1"/>
         <source>Sentinel integration</source>
-        <translation type="unfinished"></translation>
+        <translation>Sentinel entegrasyonu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="137"/>
+        <location line="+1"/>
         <source>Source checked</source>
-        <translation type="unfinished"></translation>
+        <translation>Kaynak denetlendi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="139"/>
+        <location line="+2"/>
         <source>Context window</source>
-        <translation type="unfinished"></translation>
+        <translation>Bağlam penceresi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="140"/>
+        <location line="+1"/>
         <source>Input</source>
-        <translation type="unfinished"></translation>
+        <translation>Girdi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="141"/>
+        <location line="+1"/>
         <source>Format</source>
-        <translation type="unfinished"></translation>
+        <translation>Biçim</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="142"/>
+        <location line="+1"/>
         <source>Quantization</source>
-        <translation type="unfinished"></translation>
+        <translation>Niceleme</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="143"/>
+        <location line="+1"/>
         <source>Download size</source>
-        <translation type="unfinished"></translation>
+        <translation>İndirme boyutu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="143"/>
+        <location line="+0"/>
         <source>Retrieving exact file size…</source>
-        <translation type="unfinished"></translation>
+        <translation>Tam dosya boyutu alınıyor…</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="144"/>
+        <location line="+1"/>
         <source>License</source>
-        <translation type="unfinished">Lisans</translation>
+        <translation>Lisans</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="145"/>
+        <location line="+1"/>
         <source>Architecture</source>
-        <translation type="unfinished"></translation>
+        <translation>Mimari</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="146"/>
+        <location line="+1"/>
         <source>Source task</source>
-        <translation type="unfinished"></translation>
+        <translation>Kaynak görevi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="147"/>
+        <location line="+1"/>
         <source>Last updated</source>
-        <translation type="unfinished"></translation>
+        <translation>Son güncelleme</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="148"/>
+        <location line="+1"/>
         <source>Source downloads</source>
-        <translation type="unfinished"></translation>
+        <translation>Kaynak indirmeleri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="149"/>
+        <location line="+1"/>
         <source>Source likes</source>
-        <translation type="unfinished"></translation>
+        <translation>Kaynak beğenileri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="150"/>
+        <location line="+1"/>
         <source>Revision</source>
-        <translation type="unfinished"></translation>
+        <translation>Revizyon</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="151"/>
+        <location line="+1"/>
         <source>Repository</source>
-        <translation type="unfinished"></translation>
+        <translation>Depo</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="152"/>
+        <location line="+1"/>
         <source>Artifact</source>
-        <translation type="unfinished"></translation>
+        <translation>Yapıt</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="153"/>
+        <location line="+1"/>
         <source>Local file</source>
-        <translation type="unfinished"></translation>
+        <translation>Yerel dosya</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="154"/>
+        <location line="+1"/>
         <source>Tags / capabilities</source>
-        <translation type="unfinished"></translation>
+        <translation>Etiketler / yetenekler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="172"/>
+        <location line="+18"/>
         <source>Model variant and quantization</source>
-        <translation type="unfinished"></translation>
+        <translation>Model varyantı ve niceleme</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="203"/>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="210"/>
+        <location line="+31"/>
+        <location line="+7"/>
         <source>Download destination</source>
-        <translation type="unfinished"></translation>
+        <translation>İndirme hedefi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="239"/>
+        <location line="+16"/>
+        <source>Fits this computer</source>
+        <translation>Bu bilgisayara sığar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Likely fits this computer</source>
+        <translation>Büyük olasılıkla bu bilgisayara sığar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Tight fit for this computer</source>
+        <translation>Bu bilgisayar için sınırda</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Does not fit this computer</source>
+        <translation>Bu bilgisayara sığmaz</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Unverified file: the source did not publish a checksum and size for it, so Sentinel cannot check that the download is complete and unmodified. It is downloaded only if you confirm.</source>
+        <translation>Doğrulanmamış dosya: kaynak bunun için sağlama toplamı ve boyut yayımlamadı; bu yüzden Sentinel indirmenin eksiksiz ve değiştirilmemiş olduğunu denetleyemez. Yalnızca onaylarsanız indirilir.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Confirm unverified download</source>
+        <translation>Doğrulanmamış indirmeyi onayla</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Download unverified file</source>
+        <translation>Doğrulanmamış dosyayı indir</translation>
+    </message>
+    <message>
+        <location line="+34"/>
         <source>Model source ↗</source>
-        <translation type="unfinished"></translation>
+        <translation>Model kaynağı ↗</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/ModelDetailPopup.qml" line="240"/>
+        <location line="+1"/>
         <source>Cancel download</source>
-        <translation type="unfinished"></translation>
+        <translation>İndirmeyi iptal et</translation>
     </message>
 </context>
 <context>
     <name>ModelSettingsTab</name>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="35"/>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="40"/>
+        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="+43"/>
+        <location line="+5"/>
         <source>Precise</source>
-        <translation type="unfinished"></translation>
+        <translation>Kesin</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="36"/>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="41"/>
+        <location line="-4"/>
+        <location line="+5"/>
         <source>Balanced</source>
-        <translation type="unfinished"></translation>
+        <translation>Dengeli</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="37"/>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="42"/>
+        <location line="-4"/>
+        <location line="+5"/>
         <source>Creative</source>
-        <translation type="unfinished"></translation>
+        <translation>Yaratıcı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="54"/>
+        <location line="+12"/>
         <source>Streaming</source>
-        <translation type="unfinished">Akış (Streaming)</translation>
+        <translation>Akış</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="55"/>
+        <location line="+1"/>
         <source>Structured Output</source>
-        <translation type="unfinished"></translation>
+        <translation>Yapılandırılmış çıktı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="56"/>
+        <location line="+1"/>
         <source>Native Tool Calling</source>
-        <translation type="unfinished"></translation>
+        <translation>Yerel araç çağırma</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="57"/>
+        <location line="+1"/>
         <source>Vision Input</source>
-        <translation type="unfinished"></translation>
+        <translation>Görüntü girdisi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="58"/>
+        <location line="+1"/>
         <source>Audio Input</source>
-        <translation type="unfinished"></translation>
+        <translation>Ses girdisi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="59"/>
+        <location line="+1"/>
         <source>Audio Output</source>
-        <translation type="unfinished"></translation>
+        <translation>Ses çıktısı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="60"/>
+        <location line="+1"/>
         <source>Context Window</source>
-        <translation type="unfinished"></translation>
+        <translation>Bağlam penceresi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="61"/>
+        <location line="+1"/>
         <source>Maximum Output Tokens</source>
-        <translation type="unfinished"></translation>
+        <translation>En fazla çıktı token&apos;ı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="67"/>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="265"/>
+        <location line="+6"/>
+        <location line="+198"/>
         <source>Supported</source>
-        <translation type="unfinished">Destekleniyor</translation>
+        <translation>Destekleniyor</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="68"/>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="265"/>
+        <location line="-197"/>
+        <location line="+197"/>
         <source>Unsupported</source>
-        <translation type="unfinished"></translation>
+        <translation>Desteklenmiyor</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="69"/>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="285"/>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="596"/>
+        <location line="-196"/>
+        <location line="+216"/>
+        <location line="+337"/>
         <source>Custom</source>
-        <translation type="unfinished"></translation>
+        <translation>Özel</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="70"/>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="265"/>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="285"/>
+        <location line="-552"/>
+        <location line="+195"/>
+        <location line="+20"/>
         <source>Automatic</source>
-        <translation type="unfinished"></translation>
+        <translation>Otomatik</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="105"/>
+        <location line="-180"/>
         <source>AI Settings &amp; Runtimes</source>
         <translation>Yapay Zeka Ayarları ve Çalışma Zamanları</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="106"/>
+        <location line="+1"/>
         <source>Configure and inspect local AI inference runtimes, providers, and endpoints.</source>
         <translation>Yerel yapay zeka çıkarım çalışma zamanlarını, sağlayıcıları ve uç noktaları yapılandırın ve inceleyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="111"/>
+        <location line="+5"/>
         <source>Active Runtime Status</source>
-        <translation type="unfinished"></translation>
+        <translation>Etkin çalışma zamanı durumu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="114"/>
+        <location line="+3"/>
         <source>Provider</source>
         <translation>Sağlayıcı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="115"/>
+        <location line="+1"/>
         <source>Active LLM engine backend.</source>
-        <translation type="unfinished"></translation>
+        <translation>Etkin LLM motoru arka ucu.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="162"/>
+        <location line="+47"/>
         <source>Runtime status: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Çalışma zamanı durumu: %1</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="162"/>
+        <location line="+0"/>
         <source>Waiting</source>
-        <translation type="unfinished"></translation>
+        <translation>Bekleniyor</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="172"/>
+        <location line="+10"/>
         <source>Provider Catalog</source>
-        <translation type="unfinished"></translation>
+        <translation>Sağlayıcı kataloğu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="233"/>
+        <location line="+61"/>
         <source>Model Capabilities</source>
-        <translation type="unfinished"></translation>
+        <translation>Model yetenekleri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="234"/>
+        <location line="+1"/>
         <source>No model selected</source>
-        <translation type="unfinished">Model seçilmedi</translation>
+        <translation>Model seçilmedi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="238"/>
+        <location line="+4"/>
         <source>Select a model to edit capabilities.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yetenekleri düzenlemek için bir model seçin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="253"/>
+        <location line="+15"/>
         <source>Resolved: %1 | Override: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Çözümlenen: %1 | Geçersiz kılma: %2</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="271"/>
+        <location line="+18"/>
         <source>Unable to save capability override.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yetenek geçersiz kılması kaydedilemedi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="291"/>
+        <location line="+20"/>
         <source>Output tokens must be below the context window.</source>
-        <translation type="unfinished"></translation>
+        <translation>Çıktı token&apos;ları bağlam penceresinden küçük olmalıdır.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="308"/>
+        <location line="+17"/>
         <source>Enter a positive value below the context window.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bağlam penceresinden küçük pozitif bir değer girin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="344"/>
+        <location line="+36"/>
         <source>Reset capability overrides</source>
-        <translation type="unfinished"></translation>
+        <translation>Yetenek geçersiz kılmalarını sıfırla</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="355"/>
+        <location line="+11"/>
         <source>Endpoints &amp; Routing</source>
-        <translation type="unfinished"></translation>
+        <translation>Uç noktalar ve yönlendirme</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="356"/>
+        <location line="+1"/>
         <source>Configure server URLs and provider routing logic.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sunucu URL&apos;lerini ve sağlayıcı yönlendirme mantığını yapılandırın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="359"/>
+        <location line="+3"/>
         <source>Routing Mode</source>
-        <translation type="unfinished"></translation>
+        <translation>Yönlendirme modu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="360"/>
+        <location line="+1"/>
         <source>Strategy for selecting between local models and cloud providers.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yerel modeller ile bulut sağlayıcıları arasında seçim stratejisi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="603"/>
+        <location line="+117"/>
+        <source>Cloud API Key</source>
+        <translation>Bulut API anahtarı</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>API key for the Cloud API Endpoint above, including OpenAI-compatible services.</source>
+        <translation>Yukarıdaki Bulut API uç noktası için API anahtarı; OpenAI uyumlu hizmetler dahil.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Authentication key for OpenAI endpoints.</source>
+        <translation>OpenAI uç noktaları için kimlik doğrulama anahtarı.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Paste API key</source>
+        <translation>API anahtarını yapıştırın</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>API key stored. Model catalog available.</source>
+        <translation>API anahtarı kaydedildi. Model kataloğu kullanılabilir.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>API key stored. %1</source>
+        <translation>API anahtarı kaydedildi. %1</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Connection has not been verified.</source>
+        <translation>Bağlantı doğrulanmadı.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No API key confirmed. Paste a key and press Tab to save it.</source>
+        <translation>Onaylanmış API anahtarı yok. Bir anahtar yapıştırın ve kaydetmek için Tab tuşuna basın.</translation>
+    </message>
+    <message>
+        <location line="+85"/>
+        <source>Chat response waiting</source>
+        <translation>Sohbet yanıtı bekleme</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Choose how a supported text stream waits for response and useful progress.</source>
+        <translation>Desteklenen bir metin akışının yanıtı ve anlamlı ilerlemeyi nasıl bekleyeceğini seçin.</translation>
+    </message>
+    <message>
+        <location line="+34"/>
         <source>Higher values produce more creative responses, lower values make output more deterministic.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yüksek değerler daha yaratıcı yanıtlar üretir, düşük değerler çıktıyı daha belirleyici yapar.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="621"/>
+        <location line="+18"/>
         <source>Top-P (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation>Top-P (%1)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="622"/>
+        <location line="+1"/>
         <source>Nucleus sampling cumulative probability threshold.</source>
-        <translation type="unfinished"></translation>
+        <translation>Çekirdek örneklemenin birikimli olasılık eşiği.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="640"/>
+        <location line="+18"/>
         <source>Max Tokens</source>
-        <translation type="unfinished"></translation>
+        <translation>En fazla token</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="641"/>
+        <location line="+1"/>
         <source>Maximum token generation length per response.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yanıt başına en fazla token üretim uzunluğu.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="660"/>
-        <source>Request timeout</source>
-        <translation type="unfinished"></translation>
+        <location line="+19"/>
+        <source>Provider time limit</source>
+        <translation>Sağlayıcı zaman sınırı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="662"/>
-        <source>Stop a request after the selected limit.</source>
-        <translation type="unfinished"></translation>
+        <location line="+2"/>
+        <source>Provider limit enabled. A separate operation limit may be shorter.</source>
+        <translation>Sağlayıcı sınırı etkin. Ayrı bir işlem sınırı daha kısa olabilir.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="663"/>
-        <source>No client-side time limit. You can still stop a response manually.</source>
-        <translation type="unfinished"></translation>
+        <location line="+1"/>
+        <source>No provider time limit. Chat or Agent may still have a separate total limit; Stop remains available.</source>
+        <translation>Sağlayıcı zaman sınırı yok. Sohbet veya Agent için ayrı bir toplam sınır olabilir; Durdur kullanılabilir kalır.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="675"/>
+        <location line="+12"/>
         <source>Timeout (%1 ms)</source>
-        <translation type="unfinished"></translation>
+        <translation>Zaman aşımı (%1 ms)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="676"/>
+        <location line="+1"/>
         <source>Only applies while request timeout is enabled.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yalnızca istek zaman aşımı etkinken uygulanır.</translation>
     </message>
     <message>
-        <source>Runtime Status</source>
-        <translation type="vanished">Çalışma Zamanı Durumu</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="192"/>
+        <location line="-510"/>
         <source>Active Model</source>
         <translation>Aktif Model</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="200"/>
+        <location line="+8"/>
         <source>No models returned by the provider API.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sağlayıcı API&apos;si hiç model döndürmedi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="203"/>
+        <location line="+3"/>
         <source>Model selection is available after the active local runtime reports models.</source>
-        <translation type="unfinished"></translation>
+        <translation>Model seçimi, etkin yerel çalışma zamanı modelleri bildirdikten sonra kullanılabilir.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="213"/>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="222"/>
+        <location line="+10"/>
+        <location line="+9"/>
         <source>None selected</source>
         <translation>Hiçbiri seçilmedi</translation>
     </message>
     <message>
-        <source>Enable Local Chat Inference</source>
-        <translation type="vanished">Yerel Sohbet Çıkarımını Etkinleştir</translation>
-    </message>
-    <message>
-        <source>Enable Token Streaming</source>
-        <translation type="vanished">Jeton (Token) Akışını Etkinleştir</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="381"/>
+        <location line="+159"/>
         <source>Ollama Endpoint</source>
         <translation>Ollama Uç Noktası</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="382"/>
+        <location line="+1"/>
         <source>Local REST endpoint for Ollama daemon.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ollama daemon için yerel REST uç noktası.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="396"/>
+        <location line="+14"/>
         <source>LM Studio Endpoint</source>
-        <translation type="unfinished"></translation>
+        <translation>LM Studio uç noktası</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="397"/>
+        <location line="+1"/>
         <source>Local REST endpoint for LM Studio server.</source>
-        <translation type="unfinished"></translation>
+        <translation>LM Studio sunucusu için yerel REST uç noktası.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="411"/>
+        <location line="+14"/>
         <source>llama.cpp Endpoint</source>
-        <translation type="unfinished"></translation>
+        <translation>llama.cpp uç noktası</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="412"/>
+        <location line="+1"/>
         <source>Local REST endpoint for llama-server process.</source>
-        <translation type="unfinished"></translation>
+        <translation>llama-server işlemi için yerel REST uç noktası.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="426"/>
+        <location line="+14"/>
         <source>Cloud API Endpoint</source>
-        <translation type="unfinished"></translation>
+        <translation>Bulut API uç noktası</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="427"/>
+        <location line="+1"/>
         <source>Custom OpenAI-compatible cloud gateway endpoint.</source>
-        <translation type="unfinished"></translation>
+        <translation>Özel OpenAI uyumlu bulut ağ geçidi uç noktası.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="441"/>
+        <location line="+14"/>
         <source>Cloud Providers</source>
-        <translation type="unfinished"></translation>
+        <translation>Bulut sağlayıcıları</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="442"/>
+        <location line="+1"/>
         <source>Select a cloud provider and configure its API credentials. Credentials use the configured secure credential store.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bir bulut sağlayıcısı seçin ve API kimlik bilgilerini yapılandırın. Kimlik bilgileri yapılandırılmış güvenli kimlik bilgisi deposunu kullanır.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="445"/>
+        <location line="+3"/>
         <source>Active Cloud Provider</source>
-        <translation type="unfinished"></translation>
+        <translation>Etkin bulut sağlayıcısı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="446"/>
+        <location line="+1"/>
         <source>Primary provider for cloud LLM inference.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bulut LLM çıkarımı için birincil sağlayıcı.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="477"/>
+        <location line="+31"/>
         <source>OpenAI API Key</source>
-        <translation type="unfinished"></translation>
+        <translation>OpenAI API anahtarı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="478"/>
-        <source>Authentication key for GPT-4, GPT-4o, and OpenAI endpoints.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="493"/>
+        <location line="+37"/>
         <source>Claude API Key</source>
-        <translation type="unfinished"></translation>
+        <translation>Claude API anahtarı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="494"/>
+        <location line="+1"/>
         <source>Authentication key for Anthropic Claude 3.5 Sonnet and Opus models.</source>
-        <translation type="unfinished"></translation>
+        <translation>Anthropic Claude 3.5 Sonnet ve Opus modelleri için kimlik doğrulama anahtarı.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="509"/>
+        <location line="+15"/>
         <source>Gemini API Key</source>
-        <translation type="unfinished"></translation>
+        <translation>Gemini API anahtarı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="510"/>
+        <location line="+1"/>
         <source>Authentication key for Google Gemini Pro and Flash models.</source>
-        <translation type="unfinished"></translation>
+        <translation>Google Gemini Pro ve Flash modelleri için kimlik doğrulama anahtarı.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="525"/>
+        <location line="+15"/>
         <source>DeepSeek API Key</source>
-        <translation type="unfinished"></translation>
+        <translation>DeepSeek API anahtarı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="526"/>
+        <location line="+1"/>
         <source>Authentication key for DeepSeek V3 and DeepSeek R1 reasoning endpoints.</source>
-        <translation type="unfinished"></translation>
+        <translation>DeepSeek V3 ve DeepSeek R1 akıl yürütme uç noktaları için kimlik doğrulama anahtarı.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="541"/>
+        <location line="+15"/>
         <source>Groq API Key</source>
-        <translation type="unfinished"></translation>
+        <translation>Groq API anahtarı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="542"/>
+        <location line="+1"/>
         <source>Authentication key for ultra-fast Groq LPU inference.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ultra hızlı Groq LPU çıkarımı için kimlik doğrulama anahtarı.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="557"/>
+        <location line="+15"/>
         <source>Mistral API Key</source>
-        <translation type="unfinished"></translation>
+        <translation>Mistral API anahtarı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="558"/>
+        <location line="+1"/>
         <source>Authentication key for Mistral Large, Codestral, and NeMo endpoints.</source>
-        <translation type="unfinished"></translation>
+        <translation>Mistral Large, Codestral ve NeMo uç noktaları için kimlik doğrulama anahtarı.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="574"/>
+        <location line="+21"/>
         <source>Hide advanced settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Gelişmiş ayarları gizle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="574"/>
+        <location line="+0"/>
         <source>Show advanced settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Gelişmiş ayarları göster</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="579"/>
+        <location line="+5"/>
         <source>Inference Parameters</source>
-        <translation type="unfinished"></translation>
+        <translation>Çıkarım parametreleri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="580"/>
+        <location line="+1"/>
         <source>Fine-tune sampling temperature, top-p nucleus sampling, and context boundaries.</source>
-        <translation type="unfinished"></translation>
+        <translation>Örnekleme sıcaklığını, top-p çekirdek örneklemesini ve bağlam sınırlarını ince ayarlayın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="583"/>
+        <location line="+3"/>
         <source>Inference Presets</source>
-        <translation type="unfinished"></translation>
+        <translation>Çıkarım ön ayarları</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="584"/>
+        <location line="+1"/>
         <source>Quickly apply paired temperature and top-p values.</source>
-        <translation type="unfinished"></translation>
+        <translation>Eşleştirilmiş sıcaklık ve top-p değerlerini hızla uygulayın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/ModelSettingsTab.qml" line="602"/>
+        <location line="+18"/>
         <source>Temperature (%1)</source>
         <translation>Sıcaklık (%1)</translation>
     </message>
@@ -2972,740 +3757,432 @@ Detay: </translation>
 <context>
     <name>ModelSetupStep</name>
     <message>
-        <source>Choose &amp; Download Model</source>
-        <translation type="vanished">Model Seç ve İndir</translation>
-    </message>
-    <message>
-        <source>Select your default local AI model to get started.</source>
-        <translation type="vanished">Başlamak için varsayılan yerel yapay zeka modelinizi seçin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/onboarding/ModelSetupStep.qml" line="31"/>
+        <location filename="../ui/qml/onboarding/ModelSetupStep.qml" line="+37"/>
         <source>AI Model</source>
-        <translation type="unfinished">Yapay Zekâ Modeli</translation>
+        <translation>Yapay zekâ modeli</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ModelSetupStep.qml" line="32"/>
+        <location line="+1"/>
         <source>Select your default AI model to get started.</source>
-        <translation type="unfinished"></translation>
+        <translation>Başlamak için varsayılan yapay zekâ modelinizi seçin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ModelSetupStep.qml" line="43"/>
+        <location line="+11"/>
         <source>Model</source>
-        <translation type="unfinished">Model</translation>
+        <translation>Model</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ModelSetupStep.qml" line="70"/>
+        <location line="+27"/>
         <source>No local models found. Download one from the Models page after setup.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yerel model bulunamadı. Kurulumdan sonra Modeller sayfasından bir tane indirin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ModelSetupStep.qml" line="78"/>
+        <location line="+8"/>
         <source>Active Model</source>
-        <translation type="unfinished">Aktif Model</translation>
+        <translation>Etkin model</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ModelSetupStep.qml" line="79"/>
+        <location line="+1"/>
         <source>None selected</source>
-        <translation type="unfinished">Hiçbiri seçilmedi</translation>
+        <translation>Seçili değil</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ModelSetupStep.qml" line="85"/>
+        <location line="+6"/>
         <source>Model Status</source>
-        <translation type="unfinished"></translation>
+        <translation>Model durumu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ModelSetupStep.qml" line="86"/>
+        <location line="+1"/>
         <source>No model selected</source>
-        <translation type="unfinished">Model seçilmedi</translation>
+        <translation>Model seçilmedi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ModelSetupStep.qml" line="96"/>
+        <location line="+10"/>
         <source>Temperature (%1)</source>
-        <translation type="unfinished">Sıcaklık (%1)</translation>
+        <translation>Sıcaklık (%1)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ModelSetupStep.qml" line="114"/>
+        <location line="+18"/>
         <source>Higher temperature produces more creative output; lower is more focused.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yüksek sıcaklık daha yaratıcı çıktı üretir; düşük sıcaklık daha odaklıdır.</translation>
     </message>
 </context>
 <context>
     <name>ModelsPage</name>
     <message>
-        <source>High-capacity multilingual open-weight model. Strong at reasoning, coding, and long-context tasks.</source>
-        <translation type="vanished">Yüksek kapasiteli çok dilli açık ağırlıklı model. Akıl yürütme, kodlama ve uzun bağlamlı görevlerde güçlüdür.</translation>
-    </message>
-    <message>
-        <source>Lightweight on-device model ideal for edge inference and fast response.</source>
-        <translation type="vanished">Uç çıkarım ve hızlı yanıt için ideal, cihaz üzerinde çalışan hafif model.</translation>
-    </message>
-    <message>
-        <source>Ultra-compact model designed for low-latency Edge devices and mobile usage.</source>
-        <translation type="vanished">Düşük gecikmeli Uç cihazlar ve mobil kullanım için tasarlanmış ultra kompakt model.</translation>
-    </message>
-    <message>
-        <source>Balanced multilingual model with strong math and code capabilities.</source>
-        <translation type="vanished">Güçlü matematik ve kod yeteneklerine sahip dengeli çok dilli model.</translation>
-    </message>
-    <message>
-        <source>State-of-the-art coding specialist with broad programming language support and chat usability.</source>
-        <translation type="vanished">Geniş programlama dili desteği ve sohbet kullanılabilirliğine sahip son teknoloji kodlama uzmanı.</translation>
-    </message>
-    <message>
-        <source>Google&apos;s highly efficient open-weight model, delivering high quality and safety features.</source>
-        <translation type="vanished">Google&apos;ın yüksek kalite ve güvenlik özellikleri sunan son derece verimli açık ağırlıklı modeli.</translation>
-    </message>
-    <message>
-        <source>Chain-of-thought reasoning model trained with reinforcement learning.</source>
-        <translation type="vanished">Pekiştirmeli öğrenme ile eğitilmiş düşünce zinciri akıl yürütme modeli.</translation>
-    </message>
-    <message>
-        <source>Reasoning model distilled from DeepSeek R1 into Qwen 8B. Excellent logic.</source>
-        <translation type="vanished">DeepSeek R1&apos;den Qwen 8B&apos;ye damıtılmış akıl yürütme modeli. Mükemmel mantık.</translation>
-    </message>
-    <message>
-        <source>Efficient 7B instruction-tuned model with sliding window attention.</source>
-        <translation type="vanished">Kayan pencere dikkat mekanizmasına sahip, talimatla ince ayar yapılmış verimli 7B modeli.</translation>
-    </message>
-    <message>
-        <source>Complex reasoning, developer workflows, and multi-turn agents.</source>
-        <translation type="vanished">Karmaşık akıl yürütme, geliştirici iş akışları ve çok yönlü aracılar.</translation>
-    </message>
-    <message>
-        <source>Fast local chat, low-overhead agent automation, and daily assistance.</source>
-        <translation type="vanished">Hızlı yerel sohbet, düşük maliyetli temsilci otomasyonu ve günlük yardım.</translation>
-    </message>
-    <message>
-        <source>Ultra-fast autocomplete and resource-constrained edge computing.</source>
-        <translation type="vanished">Ultra hızlı otomatik tamamlama ve kaynak kısıtlı uç bilgi işlem.</translation>
-    </message>
-    <message>
-        <source>Meta Llama 3.1 8B Instruct. Highly capable multilingual model with expanded context window.</source>
-        <translation type="vanished">Meta Lama 3.1 8B Talimatı. Genişletilmiş içerik penceresine sahip son derece yetenekli çok dilli model.</translation>
-    </message>
-    <message>
-        <source>General-purpose agent workflows, daily coding assistance, and tool use.</source>
-        <translation type="vanished">Genel amaçlı aracı iş akışları, günlük kodlama yardımı ve araç kullanımı.</translation>
-    </message>
-    <message>
-        <source>Structured JSON formatting, multilingual writing, and mathematical queries.</source>
-        <translation type="vanished">Yapılandırılmış JSON biçimlendirmesi, çok dilli yazma ve matematiksel sorgular.</translation>
-    </message>
-    <message>
-        <source>Large multilingual model with exceptional coding, math and translation capabilities.</source>
-        <translation type="vanished">Olağanüstü kodlama, matematik ve çeviri yeteneklerine sahip büyük, çok dilli model.</translation>
-    </message>
-    <message>
-        <source>Professional coding, advanced text reasoning, and complex translation.</source>
-        <translation type="vanished">Profesyonel kodlama, gelişmiş metin muhakemesi ve karmaşık çeviri.</translation>
-    </message>
-    <message>
-        <source>Inline code completion, refactoring, unit test generation, and debugging.</source>
-        <translation type="vanished">Satır içi kod tamamlama, yeniden düzenleme, birim testi oluşturma ve hata ayıklama.</translation>
-    </message>
-    <message>
-        <source>Analytical text processing, summarization, and safe content generation.</source>
-        <translation type="vanished">Analitik metin işleme, özetleme ve güvenli içerik oluşturma.</translation>
-    </message>
-    <message>
-        <source>General text editing, summarization, and context-aware chat.</source>
-        <translation type="vanished">Genel metin düzenleme, özetleme ve bağlama duyarlı sohbet.</translation>
-    </message>
-    <message>
-        <source>State-of-the-art 12B model built in collaboration with NVIDIA. Very large token dictionary.</source>
-        <translation type="vanished">NVIDIA ile işbirliği içinde oluşturulmuş son teknoloji ürünü 12B modeli. Çok büyük jeton sözlüğü.</translation>
-    </message>
-    <message>
-        <source>Multilingual translation, conversational AI, and precise general writing.</source>
-        <translation type="vanished">Çok dilli çeviri, konuşmaya dayalı yapay zeka ve hassas genel yazı.</translation>
-    </message>
-    <message>
-        <source>Highly capable reasoning model distilled from DeepSeek R1 into Qwen 32B. Elite logical output.</source>
-        <translation type="vanished">DeepSeek R1&apos;den Qwen 32B&apos;ye damıtılan son derece yetenekli akıl yürütme modeli. Elit mantıksal çıktı.</translation>
-    </message>
-    <message>
-        <source>Scientific analysis, advanced competitive coding, and complex mathematical proofs.</source>
-        <translation type="vanished">Bilimsel analiz, gelişmiş rekabetçi kodlama ve karmaşık matematiksel kanıtlar.</translation>
-    </message>
-    <message>
-        <source>Deep mathematical problem solving, code logic verification, and complex logic.</source>
-        <translation type="vanished">Derin matematiksel problem çözme, kod mantığı doğrulama ve karmaşık mantık.</translation>
-    </message>
-    <message>
-        <source>Distilled step-by-step thinking, fast reasoning, and task planning.</source>
-        <translation type="vanished">Damıtılmış adım adım düşünme, hızlı muhakeme ve görev planlama.</translation>
-    </message>
-    <message>
-        <source>Ultra-lightweight reasoning model distilled from DeepSeek R1. Fast reasoning on any device.</source>
-        <translation type="vanished">DeepSeek R1&apos;den damıtılmış ultra hafif akıl yürütme modeli. Herhangi bir cihazda hızlı akıl yürütme.</translation>
-    </message>
-    <message>
-        <source>Low-overhead logical tasks, edge reasoning, and instant math/logic answers.</source>
-        <translation type="vanished">Düşük maliyetli mantıksal görevler, uç akıl yürütme ve anında matematik/mantık yanıtları.</translation>
-    </message>
-    <message>
-        <source>Small model with strong STEM reasoning. Punches well above its weight class.</source>
-        <translation type="vanished">Güçlü STEM akıl yürütmesine sahip küçük model. Sıkletinin çok üzerinde performans gösterir.</translation>
-    </message>
-    <message>
-        <source>STEM reasoning, scientific logic, and quick logic puzzles.</source>
-        <translation type="vanished">STEM muhakemesi, bilimsel mantık ve hızlı mantık bulmacaları.</translation>
-    </message>
-    <message>
-        <source>Apple Silicon optimized Llama 3.2 3B Instruct model using Apple&apos;s MLX framework.</source>
-        <translation type="vanished">Apple&apos;ın MLX çerçevesini kullanan, Apple Silicon için optimize edilmiş Llama 3.2 3B Instruct modeli.</translation>
-    </message>
-    <message>
-        <source>Mac-native low-latency chat and light task orchestration.</source>
-        <translation type="vanished">Mac&apos;te yerel düşük gecikmeli sohbet ve hafif görev düzenleme.</translation>
-    </message>
-    <message>
-        <source>Apple Silicon optimized DeepSeek R1 8B reasoning model using Apple&apos;s MLX framework.</source>
-        <translation type="vanished">Apple&apos;ın MLX çerçevesini kullanan, Apple Silicon için optimize edilmiş DeepSeek R1 8B akıl yürütme modeli.</translation>
-    </message>
-    <message>
-        <source>Apple Silicon accelerated logical reasoning and step-by-step thinking.</source>
-        <translation type="vanished">Apple Silicon mantıksal akıl yürütmeyi ve adım adım düşünmeyi hızlandırdı.</translation>
-    </message>
-    <message>
-        <source>Apple Silicon optimized Qwen 2.5 Coder 7B coding model using Apple&apos;s MLX framework.</source>
-        <translation type="vanished">Apple&apos;ın MLX çerçevesini kullanan, Apple Silicon için optimize edilmiş Qwen 2.5 Coder 7B kodlama modeli.</translation>
-    </message>
-    <message>
-        <source>Mac-optimized code completion, scripting, and developer tools integration.</source>
-        <translation type="vanished">Mac için optimize edilmiş kod tamamlama, komut dosyası oluşturma ve geliştirici araçları entegrasyonu.</translation>
-    </message>
-    <message>
-        <source>Apple Silicon optimized Gemma 2 9B instruction model using Apple&apos;s MLX framework.</source>
-        <translation type="vanished">Apple&apos;ın MLX çerçevesini kullanan, Apple Silicon için optimize edilmiş Gemma 2 9B talimat modeli.</translation>
-    </message>
-    <message>
-        <source>Efficient Google-grade conversational queries on Apple Silicon.</source>
-        <translation type="vanished">Apple Silicon&apos;da Google düzeyinde verimli konuşma sorguları.</translation>
-    </message>
-    <message>
-        <source>Apple Silicon optimized Phi-4 STEM reasoning model using Apple&apos;s MLX framework.</source>
-        <translation type="vanished">Apple&apos;ın MLX çerçevesini kullanan, Apple Silicon için optimize edilmiş Phi-4 STEM akıl yürütme modeli.</translation>
-    </message>
-    <message>
-        <source>Mac-accelerated STEM logical problem solving and mathematical proofs.</source>
-        <translation type="vanished">Mac ile hızlandırılmış STEM mantıksal problem çözme ve matematiksel kanıtlar.</translation>
-    </message>
-    <message>
-        <source>HuggingFace community model Llama 3 8B. General-purpose instruction tuned model. (Downloads via Ollama)</source>
-        <translation type="vanished">HuggingFace topluluk modeli Llama 3 8B. Genel amaçlı talimatla ince ayar yapılmış model. (Ollama aracılığıyla indirilir)</translation>
-    </message>
-    <message>
-        <source>Community-led fine-tunes, generic text generation, and roleplay.</source>
-        <translation type="vanished">Topluluk öncülüğünde ince ayarlar, genel metin oluşturma ve rol yapma.</translation>
-    </message>
-    <message>
-        <source>HuggingFace community model Gemma 2 2B. Highly efficient and lightweight model. (Downloads via Ollama)</source>
-        <translation type="vanished">HuggingFace topluluk modeli Gemma 2 2B. Son derece verimli ve hafif model. (Ollama aracılığıyla indirilir)</translation>
-    </message>
-    <message>
-        <source>Lightweight local task orchestration and edge device prototyping.</source>
-        <translation type="vanished">Hafif yerel görev düzenleme ve uç cihaz prototipleme.</translation>
-    </message>
-    <message>
-        <source>HuggingFace community model Phi 3.5. Lightweight 3.8B model with strong reasoning. (Downloads via Ollama)</source>
-        <translation type="vanished">HuggingFace topluluk modeli Phi 3.5. Güçlü akıl yürütmeye sahip hafif 3.8B model. (Ollama aracılığıyla indirilir)</translation>
-    </message>
-    <message>
-        <source>Long context text analysis, document summarization, and logical reasoning.</source>
-        <translation type="vanished">Uzun bağlam metin analizi, belge özetleme ve mantıksal akıl yürütme.</translation>
-    </message>
-    <message>
-        <source>Text-to-image generation with high fidelity and prompt adherence.</source>
-        <translation type="vanished">Yüksek sadakat ve istem uyumluluğu ile metinden görsele oluşturma.</translation>
-    </message>
-    <message>
-        <source>Creative artwork, graphic design, and precise text rendering in images.</source>
-        <translation type="vanished">Yaratıcı sanat eserleri, grafik tasarım ve görüntülerde hassas metin oluşturma.</translation>
-    </message>
-    <message>
-        <source>High-resolution photo-realistic image generation model. Base + Refiner system.</source>
-        <translation type="vanished">Yüksek çözünürlüklü foto-gerçekçi görüntü oluşturma modeli. Baz + Arındırıcı sistemi.</translation>
-    </message>
-    <message>
-        <source>Detailed art, photo-realism, textures, and digital painting generation.</source>
-        <translation type="vanished">Ayrıntılı sanat, fotogerçekçilik, dokular ve dijital resim üretimi.</translation>
-    </message>
-    <message>
-        <source>Ultra-fast 12B transformer model for high-quality image synthesis.</source>
-        <translation type="vanished">Yüksek kaliteli görsel sentezi için ultra hızlı 12B transformatör modeli.</translation>
-    </message>
-    <message>
-        <source>Photorealistic image synthesis, fast high-quality art generation.</source>
-        <translation type="vanished">Fotogerçekçi görüntü sentezi, hızlı, yüksek kaliteli sanat üretimi.</translation>
-    </message>
-    <message>
-        <source>Apple Silicon optimized FLUX.1 Schnell for rapid on-device image generation using MLX.</source>
-        <translation type="vanished">Apple Silicon, MLX kullanarak hızlı cihaz içi görüntü üretimi için FLUX.1 Schnell&apos;i optimize etti.</translation>
-    </message>
-    <message>
-        <source>Apple Silicon hardware-accelerated instant local text-to-image creation.</source>
-        <translation type="vanished">Apple Silicon donanımıyla hızlandırılmış, anında yerel metinden resme dönüştürme oluşturma.</translation>
-    </message>
-    <message>
-        <source>Open-source text-to-video generation model with high quality physics and prompt following.</source>
-        <translation type="vanished">Yüksek kaliteli fizik ve hızlı takip özelliklerine sahip açık kaynaklı metinden videoya oluşturma modeli.</translation>
-    </message>
-    <message>
-        <source>High-fidelity physics-guided video generation and clip creation.</source>
-        <translation type="vanished">Yüksek kaliteli fizik destekli video oluşturma ve klip oluşturma.</translation>
-    </message>
-    <message>
-        <source>Highly efficient real-time local text-to-video generation model.</source>
-        <translation type="vanished">Yüksek verimli, gerçek zamanlı yerel metinden videoya oluşturma modeli.</translation>
-    </message>
-    <message>
-        <source>Real-time local text-to-video prototyping and fast animations.</source>
-        <translation type="vanished">Gerçek zamanlı yerel metinden videoya prototip oluşturma ve hızlı animasyonlar.</translation>
-    </message>
-    <message>
-        <source>Highly efficient text-to-video generation model with high quality video output.</source>
-        <translation type="vanished">Yüksek kaliteli video çıkışıyla son derece verimli metinden videoya oluşturma modeli.</translation>
-    </message>
-    <message>
-        <source>Local high-quality cinematic video and animation production.</source>
-        <translation type="vanished">Yerel yüksek kaliteli sinematik video ve animasyon prodüksiyonu.</translation>
-    </message>
-    <message>
-        <source>Multimodal LLM that can answer questions about images and visual content.</source>
-        <translation type="vanished">Görseller ve görsel içerik hakkındaki soruları yanıtlayabilen çok modlu LLM.</translation>
-    </message>
-    <message>
-        <source>Describing images, analyzing graphs, and solving visual queries.</source>
-        <translation type="vanished">Görüntüleri açıklama, grafikleri analiz etme ve görsel sorguları çözme.</translation>
-    </message>
-    <message>
-        <source>Multimodal model from Meta. Understands visual inputs, charts, images, and text.</source>
-        <translation type="vanished">Meta&apos;dan multimodal model. Görsel girdileri, çizelgeleri, resimleri ve metni anlar.</translation>
-    </message>
-    <message>
-        <source>Visual reasoning, document understanding, optical character recognition (OCR), and visual QA.</source>
-        <translation type="vanished">Görsel muhakeme, belge anlama, optik karakter tanıma (OCR) ve görsel QA.</translation>
-    </message>
-    <message>
-        <source>State-of-the-art multilingual speech recognition model.</source>
-        <translation type="vanished">Son teknoloji çok dilli konuşma tanıma modeli.</translation>
-    </message>
-    <message>
-        <source>State-of-the-art multilingual voice transcription and dictation.</source>
-        <translation type="vanished">Son teknoloji ürünü çok dilli ses transkripsiyon ve dikte.</translation>
-    </message>
-    <message>
-        <source>Compact speech recognition for real-time transcription on-device.</source>
-        <translation type="vanished">Cihaz üzerinde gerçek zamanlı transkripsiyon için kompakt konuşma tanıma.</translation>
-    </message>
-    <message>
-        <source>Real-time low-latency English dictation and voice commands.</source>
-        <translation type="vanished">Gerçek zamanlı, düşük gecikmeli İngilizce dikte ve sesli komutlar.</translation>
-    </message>
-    <message>
-        <source>High-quality neural text-to-speech with multiple voice styles.</source>
-        <translation type="vanished">Çoklu ses stillerine sahip yüksek kaliteli nöral metinden sese dönüştürme.</translation>
-    </message>
-    <message>
-        <source>Studio-quality natural text-to-speech voicing for screen readers.</source>
-        <translation type="vanished">Ekran okuyucular için stüdyo kalitesinde doğal metinden konuşmaya seslendirme.</translation>
-    </message>
-    <message>
-        <source>Fast local TTS with natural-sounding voices. Low latency.</source>
-        <translation type="vanished">Doğal tınılı seslerle hızlı yerel TTS. Düşük gecikme.</translation>
-    </message>
-    <message>
-        <source>Ultra-low-latency real-time voice synthesis and speech feedback.</source>
-        <translation type="vanished">Ultra düşük gecikmeli, gerçek zamanlı ses sentezi ve konuşma geri bildirimi.</translation>
-    </message>
-    <message>
-        <source>Local model runner with OpenAI-compatible API. Supports Llama, Mistral, Qwen and more.</source>
-        <translation type="vanished">OpenAI uyumlu API&apos;ye sahip yerel model çalıştırıcı. Llama, Mistral, Qwen ve daha fazlasını destekler.</translation>
-    </message>
-    <message>
-        <source>Hosting local models, hosting APIs, and orchestrating edge runtimes.</source>
-        <translation type="vanished">Yerel modelleri barındırma, API&apos;leri barındırma ve uç çalışma sürelerini düzenleme.</translation>
-    </message>
-    <message>
-        <source>Desktop app for local inference. GUI model browser and OpenAI endpoint.</source>
-        <translation type="vanished">Yerel çıkarım için masaüstü uygulaması. Grafik arayüzlü model tarayıcısı ve OpenAI uç noktası.</translation>
-    </message>
-    <message>
-        <source>Exploring Hugging Face models, GUI playground, and running local endpoints.</source>
-        <translation type="vanished">Hugging Face modellerini, GUI oyun alanını ve yerel uç noktaları çalıştırmayı keşfetme.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="33"/>
+        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="+45"/>
         <source>Import a local GGUF model</source>
-        <translation type="unfinished"></translation>
+        <translation>Yerel bir GGUF modeli içe aktar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="34"/>
+        <location line="+1"/>
         <source>GGUF models (*.gguf)</source>
-        <translation type="unfinished"></translation>
+        <translation>GGUF modelleri (*.gguf)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="143"/>
+        <location line="+110"/>
         <source>Custom model installed locally via Ollama.</source>
         <translation>Ollama aracılığıyla yerel olarak yüklenen özel model.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="181"/>
+        <location line="+38"/>
         <source>Custom model loaded locally in LM Studio.</source>
         <translation>LM Studio&apos;da yerel olarak yüklenen özel model.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="182"/>
+        <location line="+1"/>
         <source>Loaded</source>
         <translation>Yüklendi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="363"/>
+        <location line="+189"/>
         <source>All Models</source>
         <translation>Tüm Modeller</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="364"/>
+        <location line="+1"/>
         <source>Text Models</source>
         <translation>Metin Modelleri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="365"/>
+        <location line="+1"/>
         <source>Reasoning Models</source>
         <translation>Muhakeme Modelleri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="366"/>
+        <location line="+1"/>
         <source>Vision Models</source>
         <translation>Vizyon Modelleri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="367"/>
+        <location line="+1"/>
         <source>Image Generation</source>
         <translation>Görüntü Üretimi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="368"/>
+        <location line="+1"/>
         <source>Video Generation</source>
         <translation>Video Oluşturma</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="369"/>
+        <location line="+1"/>
         <source>Speech to Text</source>
         <translation>Metne Konuşma</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="370"/>
+        <location line="+1"/>
         <source>Text to Speech</source>
         <translation>Metinden Konuşmaya</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="371"/>
+        <location line="+1"/>
         <source>Speech to Speech</source>
-        <translation type="unfinished"></translation>
+        <translation>Konuşmadan konuşmaya</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="372"/>
+        <location line="+1"/>
         <source>Embedding Models</source>
-        <translation type="unfinished"></translation>
+        <translation>Gömme modelleri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="373"/>
+        <location line="+1"/>
         <source>Other Tasks</source>
-        <translation type="unfinished"></translation>
+        <translation>Diğer görevler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="374"/>
+        <location line="+1"/>
         <source>Local Runtimes</source>
         <translation>Yerel Çalışma Zamanları</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="415"/>
+        <location line="+41"/>
         <source>Models</source>
         <translation>Modeller</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="456"/>
+        <location line="+41"/>
         <source>Expand Sidebar</source>
         <translation>Yan Menüyü Genişlet</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="456"/>
+        <location line="+0"/>
         <source>Collapse Sidebar</source>
         <translation>Yan Menüyü Daralt</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="588"/>
+        <location line="+132"/>
         <source>Import</source>
-        <translation type="unfinished"></translation>
+        <translation>İçe aktar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="589"/>
+        <location line="+1"/>
         <source>Import model</source>
-        <translation type="unfinished"></translation>
+        <translation>Modeli içe aktar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="596"/>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="597"/>
+        <location line="+7"/>
+        <location line="+1"/>
         <source>Runtime setup</source>
-        <translation type="unfinished"></translation>
+        <translation>Çalışma zamanı kurulumu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="641"/>
+        <location line="+44"/>
         <source>Search models…</source>
         <translation>Modelleri ara…</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="675"/>
+        <location line="+34"/>
         <source>All sources</source>
-        <translation type="unfinished"></translation>
+        <translation>Tüm kaynaklar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="676"/>
+        <location line="+1"/>
         <source>Model catalog source</source>
-        <translation type="unfinished"></translation>
+        <translation>Model kataloğu kaynağı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="695"/>
+        <location line="+19"/>
         <source>Fetching…</source>
         <translation>Getiriliyor…</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="761"/>
+        <location line="+66"/>
         <source>%1 installed</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 kurulu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="874"/>
+        <location line="+113"/>
         <source>Refresh the catalog or import a local GGUF model.</source>
-        <translation type="unfinished"></translation>
+        <translation>Kataloğu yenileyin veya yerel bir GGUF modeli içe aktarın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="941"/>
+        <location line="+67"/>
         <source>Text to video</source>
-        <translation type="unfinished"></translation>
+        <translation>Metinden videoya</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="941"/>
+        <location line="+0"/>
         <source>Image to video</source>
-        <translation type="unfinished"></translation>
+        <translation>Görselden videoya</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="941"/>
+        <location line="+0"/>
         <source>Text to image</source>
-        <translation type="unfinished"></translation>
+        <translation>Metinden görsele</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="941"/>
+        <location line="+0"/>
         <source>Image to image</source>
-        <translation type="unfinished"></translation>
+        <translation>Görselden görsele</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="948"/>
+        <location line="+7"/>
         <source>Hugging Face: Most downloaded</source>
-        <translation type="unfinished"></translation>
+        <translation>Hugging Face: En çok indirilen</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="948"/>
+        <location line="+0"/>
         <source>Hugging Face: Recently updated</source>
-        <translation type="unfinished"></translation>
+        <translation>Hugging Face: Son güncellenen</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="949"/>
+        <location line="+1"/>
         <source>Hugging Face discovery order</source>
-        <translation type="unfinished"></translation>
+        <translation>Hugging Face keşif sırası</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="955"/>
+        <location line="+6"/>
         <source>List: Installed first</source>
-        <translation type="unfinished"></translation>
+        <translation>Liste: Önce kurulu olanlar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="955"/>
+        <location line="+0"/>
         <source>List: Name A–Z</source>
-        <translation type="unfinished"></translation>
+        <translation>Liste: Ad A–Z</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="955"/>
+        <location line="+0"/>
         <source>List: Name Z–A</source>
-        <translation type="unfinished"></translation>
+        <translation>Liste: Ad Z–A</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="955"/>
+        <location line="+0"/>
         <source>List: Reported downloads</source>
-        <translation type="unfinished"></translation>
+        <translation>Liste: Bildirilen indirmeler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="955"/>
+        <location line="+0"/>
         <source>List: Last updated</source>
-        <translation type="unfinished"></translation>
+        <translation>Liste: Son güncelleme</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="955"/>
+        <location line="+0"/>
         <source>List: Smallest file</source>
-        <translation type="unfinished"></translation>
+        <translation>Liste: En küçük dosya</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="956"/>
+        <location line="+1"/>
         <source>Visible model list order</source>
-        <translation type="unfinished"></translation>
+        <translation>Görünür model listesi sırası</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="963"/>
+        <location line="+7"/>
         <source>Entries without reported metadata appear last. Sorting applies to the loaded catalog entries; discovery order selects the next Hugging Face batch.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bildirilen üst verisi olmayan girdiler en sonda görünür. Sıralama yüklenen katalog girdilerine uygulanır; keşif sırası sonraki Hugging Face grubunu seçer.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="1173"/>
+        <location line="+213"/>
         <source>Model version</source>
-        <translation type="unfinished"></translation>
+        <translation>Model sürümü</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="1242"/>
+        <location line="+69"/>
         <source>Setup &amp; compatibility</source>
-        <translation type="unfinished"></translation>
+        <translation>Kurulum ve uyumluluk</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="1242"/>
+        <location line="+0"/>
         <source>Details &amp; downloads</source>
-        <translation type="unfinished"></translation>
+        <translation>Ayrıntılar ve indirmeler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="1354"/>
+        <location line="+53"/>
+        <source>Use in chat</source>
+        <translation>Sohbette kullan</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Use %1 in chat</source>
+        <translation>%1 modelini sohbette kullan</translation>
+    </message>
+    <message>
+        <location line="+67"/>
+        <source>Previous page</source>
+        <translation>Önceki sayfa</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Page %1 / %2 · %3 per page</source>
+        <translation>Sayfa %1 / %2 · sayfa başına %3</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Next page</source>
+        <translation>Sonraki sayfa</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Previous catalog batch</source>
+        <translation>Önceki katalog grubu</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Hugging Face · Batch %1</source>
+        <translation>Hugging Face · Grup %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Next catalog batch</source>
+        <translation>Sonraki katalog grubu</translation>
+    </message>
+    <message>
+        <location line="+16"/>
         <source>Set up local AI</source>
-        <translation type="unfinished"></translation>
+        <translation>Yerel yapay zekâyı kur</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="1355"/>
+        <location line="+1"/>
         <source>llama.cpp is the default engine. Sentinel can install it using Homebrew, or build the official sources with Git, CMake and a C++ compiler. Then choose a GGUF model to download.</source>
-        <translation type="unfinished"></translation>
+        <translation>llama.cpp varsayılan motordur. Sentinel onu Homebrew ile kurabilir veya resmî kaynakları Git, CMake ve bir C++ derleyicisiyle derleyebilir. Ardından indirmek için bir GGUF modeli seçin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="1356"/>
+        <location line="+1"/>
         <source>llama.cpp is installed.</source>
-        <translation type="unfinished"></translation>
+        <translation>llama.cpp kurulu.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="1356"/>
+        <location line="+0"/>
         <source>llama.cpp is not installed.</source>
-        <translation type="unfinished"></translation>
+        <translation>llama.cpp kurulu değil.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="1362"/>
+        <location line="+6"/>
         <source>Install llama.cpp</source>
-        <translation type="unfinished"></translation>
+        <translation>llama.cpp&apos;yi kur</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="1363"/>
+        <location line="+1"/>
         <source>Cancel installation</source>
-        <translation type="unfinished"></translation>
+        <translation>Kurulumu iptal et</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="1364"/>
+        <location line="+1"/>
         <source>Ollama setup ↗</source>
-        <translation type="unfinished"></translation>
+        <translation>Ollama kurulumu ↗</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="1365"/>
+        <location line="+1"/>
         <source>LM Studio setup ↗</source>
-        <translation type="unfinished"></translation>
+        <translation>LM Studio kurulumu ↗</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="1366"/>
+        <location line="+1"/>
         <source>Close</source>
-        <translation type="unfinished">Kapat</translation>
+        <translation>Kapat</translation>
     </message>
     <message>
-        <source>Popular</source>
-        <translation type="vanished">Popüler</translation>
-    </message>
-    <message>
-        <source>Newest</source>
-        <translation type="vanished">En Yeni</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="721"/>
+        <location line="-705"/>
         <source>Refresh</source>
         <translation>Yenile</translation>
     </message>
     <message>
-        <source> loaded</source>
-        <translation type="vanished"> yüklendi</translation>
-    </message>
-    <message>
-        <source> installed</source>
-        <translation type="vanished"> kuruldu</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="780"/>
+        <location line="+59"/>
         <source>models</source>
         <translation>modeller</translation>
     </message>
     <message>
-        <source>Manage local AI models. Models must be downloaded and loaded inside the LM Studio application. Loaded models are listed below.</source>
-        <translation type="vanished">Yerel yapay zeka modellerini yönetin. Modeller LM Studio uygulaması içinde indirilmeli ve yüklenmelidir. Yüklenen modeller aşağıda listelenmiştir.</translation>
-    </message>
-    <message>
-        <source>Download and manage local AI models. Click a card to see details and install via Ollama.</source>
-        <translation type="vanished">Yerel yapay zeka modellerini indirin ve yönetin. Ayrıntıları görmek ve Ollama aracılığıyla yüklemek için bir karta tıklayın.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="834"/>
+        <location line="+54"/>
         <source>Retry</source>
         <translation>Yeniden Dene</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="869"/>
+        <location line="+35"/>
         <source>No models match your search</source>
         <translation>Aramanızla eşleşen model bulunamadı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="870"/>
+        <location line="+1"/>
         <source>No installed models yet</source>
         <translation>Henüz yüklü model yok</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="871"/>
+        <location line="+1"/>
         <source>No models available</source>
         <translation>Kullanılabilir model yok</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="872"/>
+        <location line="+1"/>
         <source>Try a different search term or browse categories.</source>
         <translation>Farklı bir arama terimi deneyin veya kategorilere göz atın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="873"/>
+        <location line="+1"/>
         <source>Download a model from the catalog to get started.</source>
         <translation>Başlamak için katalogdan bir model indirin.</translation>
     </message>
     <message>
-        <source>Check your Ollama connection or try a different provider.</source>
-        <translation type="vanished">Ollama bağlantınızı kontrol edin veya farklı bir sağlayıcı deneyin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="144"/>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="1136"/>
+        <location line="-737"/>
+        <location line="+1000"/>
         <source>Installed</source>
         <translation>Kuruldu</translation>
     </message>
     <message>
-        <source>↓ Download</source>
-        <translation type="vanished">↓ İndir</translation>
-    </message>
-    <message>
-        <source>External ↗</source>
-        <translation type="vanished">Harici ↗</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="1273"/>
+        <location line="+140"/>
         <source>Pulling via Ollama… %1%</source>
         <translation>Ollama aracılığıyla çekiliyor… %1%</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/ModelsPage.qml" line="1323"/>
+        <location line="+65"/>
         <source>Details</source>
         <translation>Detaylar</translation>
     </message>
@@ -3713,122 +4190,189 @@ Detay: </translation>
 <context>
     <name>NavigationRail</name>
     <message>
-        <location filename="../ui/qml/components/navigation/NavigationRail.qml" line="19"/>
+        <location filename="../ui/qml/components/navigation/NavigationRail.qml" line="+21"/>
         <source>Main navigation</source>
-        <translation type="unfinished"></translation>
+        <translation>Ana gezinme</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/NavigationRail.qml" line="27"/>
+        <location line="+8"/>
         <source>Home</source>
-        <translation type="unfinished">Ana Sayfa</translation>
+        <translation>Ana sayfa</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/NavigationRail.qml" line="28"/>
+        <location line="+1"/>
         <source>Models</source>
-        <translation type="unfinished">Modeller</translation>
+        <translation>Modeller</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/NavigationRail.qml" line="29"/>
+        <location line="+1"/>
+        <source>Memory</source>
+        <translation>Bellek</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Inspector</source>
-        <translation type="unfinished"></translation>
+        <translation>Denetçi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/NavigationRail.qml" line="86"/>
-        <location filename="../ui/qml/components/navigation/NavigationRail.qml" line="89"/>
+        <location line="+1"/>
+        <source>Tools</source>
+        <translation>Araçlar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Extensions</source>
+        <translation>Eklentiler</translation>
+    </message>
+    <message>
+        <location line="+42"/>
+        <source>Daemon connection details</source>
+        <translation>Daemon bağlantı ayrıntıları</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <location line="+17"/>
+        <source>Daemon: %1</source>
+        <translation>Daemon: %1</translation>
+    </message>
+    <message>
+        <location line="-17"/>
+        <location line="+17"/>
+        <source>Unknown</source>
+        <translation>Bilinmiyor</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Provider / model: %1</source>
+        <translation>Sağlayıcı / model: %1</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Not verified</source>
+        <translation>Doğrulanmadı</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A connected daemon does not mean a model is ready for inference.</source>
+        <translation>Bağlı bir daemon, modelin çıkarıma hazır olduğu anlamına gelmez.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Close</source>
+        <translation>Kapat</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <location line="+3"/>
         <source>Settings</source>
-        <translation type="unfinished">Ayarlar</translation>
+        <translation>Ayarlar</translation>
     </message>
 </context>
 <context>
     <name>NotificationCenterPanel</name>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="90"/>
-        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="96"/>
+        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="+112"/>
+        <source>Notification center</source>
+        <translation>Bildirim merkezi</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <location line="+6"/>
         <source>Notifications</source>
         <translation>Bildirimler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="102"/>
+        <location line="+6"/>
         <source>(%1 unread)</source>
         <translation>(%1 okunmamış)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="117"/>
+        <location line="+17"/>
         <source>Do Not Disturb is on</source>
         <translation>Rahatsız Etmeyin Açık</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="117"/>
+        <location line="+0"/>
         <source>Do Not Disturb is off</source>
         <translation>Rahatsız Etmeyin Kapalı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="118"/>
+        <location line="+1"/>
         <source>Disable do not disturb</source>
         <translation>Rahatsız Etmeyin modunu kapat</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="118"/>
+        <location line="+0"/>
         <source>Enable do not disturb</source>
         <translation>Rahatsız Etmeyin modunu aç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="126"/>
+        <location line="+9"/>
         <source>Mark all read</source>
         <translation>Tümünü okundu işaretle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="129"/>
+        <location line="+3"/>
         <source>Mark all notifications as read</source>
         <translation>Tüm bildirimleri okundu olarak işaretle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="136"/>
+        <location line="+8"/>
         <source>Clear archived</source>
         <translation>Arşivlenenleri temizle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="139"/>
+        <location line="+3"/>
         <source>Clear all archived notifications</source>
         <translation>Tüm arşivlenmiş bildirimleri temizle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="151"/>
+        <location line="+13"/>
         <source>Close notification center</source>
         <translation>Bildirim merkezini kapat</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="175"/>
+        <location line="+24"/>
         <source>Search notifications...</source>
         <translation>Bildirimlerde ara...</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="176"/>
+        <location line="+1"/>
         <source>Search notifications</source>
         <translation>Bildirimlerde ara</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="189"/>
+        <location line="+17"/>
         <source>All</source>
         <translation>Tümü</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="310"/>
+        <location line="+110"/>
+        <source>No matching notifications</source>
+        <translation>Eşleşen bildirim yok</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No notifications yet</source>
+        <translation>Henüz bildirim yok</translation>
+    </message>
+    <message>
+        <location line="+36"/>
         <source>Channels:</source>
         <translation>Kanallar:</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="314"/>
+        <location line="+4"/>
         <source>Notification channels</source>
         <translation>Bildirim kanalları</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="358"/>
+        <location line="+46"/>
         <source>Settings</source>
         <translation>Ayarlar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationCenterPanel.qml" line="361"/>
+        <location line="+3"/>
         <source>Open notification settings</source>
         <translation>Bildirim ayarlarını aç</translation>
     </message>
@@ -3836,97 +4380,87 @@ Detay: </translation>
 <context>
     <name>NotificationItemDelegate</name>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="220"/>
+        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="+221"/>
         <source>Unpin</source>
-        <translation type="unfinished">Sabitlemeyi Kaldır</translation>
+        <translation>Sabitlemeyi kaldır</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="220"/>
+        <location line="+0"/>
         <source>Pin</source>
-        <translation type="unfinished">Sabitle</translation>
+        <translation>Sabitle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="221"/>
+        <location line="+1"/>
         <source>Unpin notification</source>
-        <translation type="unfinished"></translation>
+        <translation>Bildirimin sabitlemesini kaldır</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="221"/>
+        <location line="+0"/>
         <source>Pin notification</source>
-        <translation type="unfinished"></translation>
+        <translation>Bildirimi sabitle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="234"/>
+        <location line="+14"/>
         <source>Mark read</source>
         <translation>Okundu olarak işaretle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="236"/>
+        <location line="+2"/>
         <source>Mark notification as read</source>
         <translation>Bildirimi okundu olarak işaretle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="250"/>
+        <location line="+14"/>
         <source>Snooze</source>
         <translation>Ertele</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="251"/>
+        <location line="+1"/>
         <source>Snooze notification</source>
         <translation>Bildirimi ertele</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="260"/>
+        <location line="+9"/>
         <source>5 minutes</source>
         <translation>5 dakika</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="266"/>
+        <location line="+6"/>
         <source>15 minutes</source>
         <translation>15 dakika</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="272"/>
+        <location line="+6"/>
         <source>1 hour</source>
         <translation>1 saat</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="278"/>
+        <location line="+6"/>
         <source>4 hours</source>
         <translation>4 saat</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="284"/>
+        <location line="+6"/>
         <source>Until tomorrow</source>
         <translation>Yarına kadar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="297"/>
-        <source>Unarchive</source>
-        <translation>Arşivden Çıkar</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="297"/>
+        <location line="+15"/>
         <source>Archive</source>
         <translation>Arşivle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="298"/>
-        <source>Unarchive notification</source>
-        <translation>Bildirimi arşivden çıkar</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="298"/>
+        <location line="+1"/>
         <source>Archive notification</source>
         <translation>Bildirimi arşivle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="315"/>
+        <location line="+12"/>
         <source>Remove</source>
         <translation>Kaldır</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/notifications/NotificationItemDelegate.qml" line="316"/>
+        <location line="+1"/>
         <source>Remove notification</source>
         <translation>Bildirimi kaldır</translation>
     </message>
@@ -3934,138 +4468,98 @@ Detay: </translation>
 <context>
     <name>OnboardingScreen</name>
     <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="64"/>
+        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="+65"/>
         <source>Processing</source>
         <translation>İşleme</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="64"/>
+        <location line="+0"/>
         <source>Choose local, cloud, or hybrid use.</source>
         <translation>Yerel, bulut veya karma kullanımı seçin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="68"/>
+        <location line="+4"/>
         <source>Review processing and permissions.</source>
         <translation>İşleme ve izinleri gözden geçirin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="69"/>
-        <source>Ready</source>
-        <translation>Hazır</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="69"/>
-        <source>You can begin without optional integrations.</source>
-        <translation>İsteğe bağlı entegrasyonlar olmadan başlayabilirsiniz.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="63"/>
+        <location line="-5"/>
         <source>Welcome</source>
         <translation>Hoş geldin</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="63"/>
+        <location line="+0"/>
         <source>A calm assistant built around you.</source>
         <translation>Etrafınızda inşa edilmiş sakin bir asistan.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="68"/>
+        <location line="+5"/>
         <source>Privacy</source>
         <translation>Mahremiyet</translation>
     </message>
     <message>
-        <source>Your data stays on your device.</source>
-        <translation type="vanished">Verileriniz cihazınızda kalır.</translation>
-    </message>
-    <message>
-        <source>Appearance</source>
-        <translation type="vanished">Dış görünüş</translation>
-    </message>
-    <message>
-        <source>Make Sentinel feel like home.</source>
-        <translation type="vanished">Sentinel&apos;i evinizde gibi hissettirin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="65"/>
+        <location line="-3"/>
         <source>Connect to models, your way.</source>
         <translation>Modellere istediğiniz şekilde bağlanın.</translation>
     </message>
     <message>
-        <source>Capabilities</source>
-        <translation type="vanished">Yetenekler</translation>
-    </message>
-    <message>
-        <source>Everything Sentinel can do.</source>
-        <translation type="vanished">Sentinel&apos;in yapabileceği her şey.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="310"/>
+        <location line="+4"/>
+        <location line="+254"/>
         <source>Finish</source>
         <translation>Sona ermek</translation>
     </message>
     <message>
-        <source>You&apos;re ready to begin.</source>
-        <translation type="vanished">Başlamaya hazırsınız.</translation>
-    </message>
-    <message>
-        <source>S</source>
-        <translation type="vanished">S</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="169"/>
+        <location line="-151"/>
         <source>Sentinel</source>
         <translation>Sentinel</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="175"/>
+        <location line="+6"/>
         <source>Welcome &amp; Setup</source>
         <translation>Hoş Geldiniz ve Kurulum</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="184"/>
+        <location line="+11"/>
         <source>Step %1 of %2</source>
         <translation>Adım %1 / %2</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="310"/>
+        <location line="+134"/>
         <source>Next</source>
         <translation>İleri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="65"/>
+        <location line="-258"/>
         <source>AI Provider</source>
         <translation>Yapay Zekâ Sağlayıcısı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="66"/>
+        <location line="+1"/>
         <source>AI Model</source>
         <translation>Yapay Zekâ Modeli</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="66"/>
+        <location line="+0"/>
         <source>Choose and download a model.</source>
         <translation>Bir model seçin ve indirin.</translation>
     </message>
     <message>
-        <source>Preferences</source>
-        <translation type="vanished">Tercihler</translation>
-    </message>
-    <message>
-        <source>Fine-tune your local assistant.</source>
-        <translation type="vanished">Yerel asistanınızı özelleştirin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="67"/>
+        <location line="+1"/>
         <source>Voice Setup</source>
         <translation>Ses Ayarları</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="67"/>
+        <location line="+0"/>
         <source>Configure voice engines and models.</source>
         <translation>Ses motorlarını ve modellerini yapılandırın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/OnboardingScreen.qml" line="300"/>
+        <location line="+2"/>
+        <source>Save preferences; inference availability is checked separately.</source>
+        <translation>Tercihleri kaydedin; çıkarım kullanılabilirliği ayrıca denetlenir.</translation>
+    </message>
+    <message>
+        <location line="+244"/>
         <source>Back</source>
         <translation>Geri</translation>
     </message>
@@ -4073,112 +4567,93 @@ Detay: </translation>
 <context>
     <name>OnlineRegistryTab</name>
     <message>
-        <location filename="../ui/qml/pages/models/OnlineRegistryTab.qml" line="34"/>
+        <location filename="../ui/qml/pages/models/OnlineRegistryTab.qml" line="+34"/>
         <source>Online Model Library &amp; Registry</source>
         <translation>Çevrimiçi Model Kütüphanesi ve Kayıt Defteri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/OnlineRegistryTab.qml" line="102"/>
+        <location line="+68"/>
         <source>Details</source>
         <translation>Detaylar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/models/OnlineRegistryTab.qml" line="107"/>
+        <location line="+5"/>
         <source>Pull Model</source>
         <translation>Model İndir (Pull)</translation>
     </message>
 </context>
 <context>
-    <name>PreferencesStep</name>
-    <message>
-        <source>Preferences</source>
-        <translation type="vanished">Tercihler</translation>
-    </message>
-    <message>
-        <source>Fine-tune your local assistant settings and workspace preferences.</source>
-        <translation type="vanished">Yerel asistan ayarlarınızı ve çalışma alanı tercihlerinizi özelleştirin.</translation>
-    </message>
-</context>
-<context>
     <name>PrivacyConsentStep</name>
     <message>
-        <location filename="../ui/qml/onboarding/PrivacyConsentStep.qml" line="30"/>
+        <location filename="../ui/qml/onboarding/PrivacyConsentStep.qml" line="+30"/>
         <source>Privacy summary</source>
         <translation>Gizlilik özeti</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/PrivacyConsentStep.qml" line="31"/>
+        <location line="+1"/>
         <source>Processing and network use depend on the providers and features you enable.</source>
         <translation>İşleme ve ağ kullanımı, etkinleştirdiğiniz sağlayıcılara ve özelliklere bağlıdır.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/PrivacyConsentStep.qml" line="18"/>
+        <location line="-13"/>
         <source>Memory, chat history, and local retrieval data use local storage.</source>
         <translation>Bellek, sohbet geçmişi ve yerel erişim verileri yerel depolamayı kullanır.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/PrivacyConsentStep.qml" line="19"/>
+        <location line="+1"/>
         <source>Cloud model requests send prompt context to the selected provider when cloud use is configured.</source>
         <translation>Bulut kullanımı yapılandırıldığında model istekleri istem bağlamını seçilen sağlayıcıya gönderir.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/PrivacyConsentStep.qml" line="20"/>
+        <location line="+1"/>
         <source>Tool execution remains subject to authorization and sandbox policy.</source>
         <translation>Araç çalıştırma, yetkilendirme ve yalıtım politikalarına bağlıdır.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/PrivacyConsentStep.qml" line="21"/>
+        <location line="+1"/>
         <source>Raw microphone recordings are not retained by default.</source>
         <translation>Ham mikrofon kayıtları varsayılan olarak saklanmaz.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/PrivacyConsentStep.qml" line="22"/>
+        <location line="+1"/>
         <source>A workspace root gives context; it does not grant file or process access.</source>
         <translation>Çalışma alanı kökü bağlam sağlar; dosya veya işlem erişimi vermez.</translation>
-    </message>
-    <message>
-        <source>Private by design</source>
-        <translation type="vanished">Tasarım gereği özel</translation>
-    </message>
-    <message>
-        <source>Sentinel is built so your information stays entirely on your local machine.</source>
-        <translation type="vanished">Sentinel, bilgileriniz tamamen yerel makinenizde kalacak şekilde tasarlanmıştır.</translation>
     </message>
 </context>
 <context>
     <name>ProcessingModeStep</name>
     <message>
-        <location filename="../ui/qml/onboarding/ProcessingModeStep.qml" line="18"/>
+        <location filename="../ui/qml/onboarding/ProcessingModeStep.qml" line="+18"/>
         <source>Processing preference</source>
         <translation>İşleme tercihi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ProcessingModeStep.qml" line="19"/>
+        <location line="+1"/>
         <source>Start locally or configure a cloud provider later. No account or API key is required to continue.</source>
         <translation>Yerel olarak başlayın veya daha sonra bulut sağlayıcısı yapılandırın. Devam etmek için hesap ya da API anahtarı gerekmez.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ProcessingModeStep.qml" line="25"/>
+        <location line="+6"/>
         <source>Local</source>
         <translation>Yerel</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ProcessingModeStep.qml" line="25"/>
+        <location line="+0"/>
         <source>Cloud</source>
         <translation>Bulut</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ProcessingModeStep.qml" line="25"/>
+        <location line="+0"/>
         <source>Hybrid</source>
         <translation>Karma</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ProcessingModeStep.qml" line="34"/>
+        <location line="+9"/>
         <source>Local mode uses configured local runtimes. If none is ready, you can finish setup and configure one later.</source>
         <translation>Yerel mod, yapılandırılmış yerel çalışma ortamlarını kullanır. Hiçbiri hazır değilse kurulumu bitirip daha sonra yapılandırabilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ProcessingModeStep.qml" line="35"/>
+        <location line="+1"/>
         <source>Cloud requests use the provider you choose and require its credentials. Permissions still apply to tools and files.</source>
         <translation>Bulut istekleri seçtiğiniz sağlayıcıyı kullanır ve kimlik bilgisi gerektirir. Araçlar ve dosyalar için izinler geçerliliğini korur.</translation>
     </message>
@@ -4186,72 +4661,72 @@ Detay: </translation>
 <context>
     <name>ProductMessages</name>
     <message>
-        <location filename="../core/src/app/ProductMessages.cpp" line="21"/>
+        <location filename="../core/src/app/ProductMessages.cpp" line="+21"/>
         <source>Enter a value within the supported range.</source>
         <translation>Desteklenen aralıkta bir değer girin.</translation>
     </message>
     <message>
-        <location filename="../core/src/app/ProductMessages.cpp" line="23"/>
+        <location line="+2"/>
         <source>This audio device is unavailable.</source>
         <translation>Bu ses aygıtı kullanılamıyor.</translation>
     </message>
     <message>
-        <location filename="../core/src/app/ProductMessages.cpp" line="10"/>
+        <location line="-13"/>
         <source>%1 is unavailable.</source>
         <translation>%1 kullanılamıyor.</translation>
     </message>
     <message>
-        <location filename="../core/src/app/ProductMessages.cpp" line="13"/>
+        <location line="+3"/>
         <source>This setting has the wrong value type.</source>
         <translation>Bu ayarın değer türü yanlış.</translation>
     </message>
     <message>
-        <location filename="../core/src/app/ProductMessages.cpp" line="15"/>
+        <location line="+2"/>
         <source>Choose a supported value.</source>
         <translation>Desteklenen bir değer seçin.</translation>
     </message>
     <message>
-        <location filename="../core/src/app/ProductMessages.cpp" line="17"/>
+        <location line="+2"/>
         <source>A value is required.</source>
         <translation>Bir değer gerekli.</translation>
     </message>
     <message>
-        <location filename="../core/src/app/ProductMessages.cpp" line="19"/>
+        <location line="+2"/>
         <source>Enter an HTTP or HTTPS endpoint without credentials in the URL.</source>
         <translation>URL içinde kimlik bilgisi olmadan bir HTTP veya HTTPS uç noktası girin.</translation>
     </message>
     <message>
-        <location filename="../core/src/app/ProductMessages.cpp" line="25"/>
+        <location line="+6"/>
         <source>This workspace is unavailable.</source>
         <translation>Bu çalışma alanı kullanılamıyor.</translation>
     </message>
     <message>
-        <location filename="../core/src/app/ProductMessages.cpp" line="27"/>
+        <location line="+2"/>
         <source>This provider is unavailable.</source>
         <translation>Bu sağlayıcı kullanılamıyor.</translation>
     </message>
     <message>
-        <location filename="../core/src/app/ProductMessages.cpp" line="30"/>
+        <location line="+3"/>
         <source>Choose an available model or continue without one.</source>
         <translation>Kullanılabilir bir model seçin veya modelsiz devam edin.</translation>
     </message>
     <message>
-        <location filename="../core/src/app/ProductMessages.cpp" line="32"/>
+        <location line="+2"/>
         <source>This workspace already inherits the setting.</source>
         <translation>Bu çalışma alanı ayarı zaten üst düzeyden devralıyor.</translation>
     </message>
     <message>
-        <location filename="../core/src/app/ProductMessages.cpp" line="34"/>
+        <location line="+2"/>
         <source>Local mode cannot select a cloud provider.</source>
         <translation>Yerel modda bulut sağlayıcısı seçilemez.</translation>
     </message>
     <message>
-        <location filename="../core/src/app/ProductMessages.cpp" line="36"/>
+        <location line="+2"/>
         <source>Choose local, cloud, or hybrid processing.</source>
         <translation>Yerel, bulut veya karma işlemeyi seçin.</translation>
     </message>
     <message>
-        <location filename="../core/src/app/ProductMessages.cpp" line="37"/>
+        <location line="+1"/>
         <source>The requested change is unavailable.</source>
         <translation>İstenen değişiklik kullanılamıyor.</translation>
     </message>
@@ -4259,304 +4734,296 @@ Detay: </translation>
 <context>
     <name>ProviderSetupStep</name>
     <message>
-        <source>Select AI Provider</source>
-        <translation type="vanished">Yapay Zeka Sağlayıcısını Seçin</translation>
-    </message>
-    <message>
-        <source>Connect to local runtimes like Ollama or LM Studio, or cloud provider APIs.</source>
-        <translation type="vanished">Ollama veya LM Studio gibi yerel çalışma zamanlarına ya da bulut sağlayıcı API&apos;lerine bağlanın.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/onboarding/ProviderSetupStep.qml" line="45"/>
+        <location filename="../ui/qml/onboarding/ProviderSetupStep.qml" line="+51"/>
         <source>AI Provider</source>
-        <translation type="unfinished">Yapay Zekâ Sağlayıcısı</translation>
+        <translation>Yapay zekâ sağlayıcısı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ProviderSetupStep.qml" line="46"/>
+        <location line="+1"/>
         <source>Connect to local runtimes like Ollama or LM Studio, or a cloud provider API.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ollama veya LM Studio gibi yerel çalışma zamanlarına ya da bir bulut sağlayıcısı API&apos;sine bağlanın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ProviderSetupStep.qml" line="53"/>
+        <location line="+7"/>
         <source>llama.cpp is the default local engine. If it is missing, Sentinel can install it with Homebrew or build the official sources with Git, CMake and a C++ compiler.</source>
-        <translation type="unfinished"></translation>
+        <translation>llama.cpp varsayılan yerel motordur. Eksikse Sentinel onu Homebrew ile kurabilir veya resmî kaynakları Git, CMake ve bir C++ derleyicisiyle derleyebilir.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ProviderSetupStep.qml" line="54"/>
+        <location line="+1"/>
         <source>Set up llama.cpp</source>
-        <translation type="unfinished"></translation>
+        <translation>llama.cpp&apos;yi kur</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ProviderSetupStep.qml" line="65"/>
+        <location line="+11"/>
         <source>Provider</source>
-        <translation type="unfinished">Sağlayıcı</translation>
+        <translation>Sağlayıcı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ProviderSetupStep.qml" line="96"/>
+        <location line="+31"/>
         <source>Endpoint</source>
-        <translation type="unfinished"></translation>
+        <translation>Uç nokta</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ProviderSetupStep.qml" line="114"/>
+        <location line="+18"/>
         <source>Runtime Status</source>
-        <translation type="unfinished">Çalışma Zamanı Durumu</translation>
+        <translation>Çalışma zamanı durumu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ProviderSetupStep.qml" line="121"/>
+        <location line="+7"/>
         <source>Active Provider</source>
-        <translation type="unfinished"></translation>
+        <translation>Etkin sağlayıcı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ProviderSetupStep.qml" line="122"/>
+        <location line="+1"/>
         <source>Not configured</source>
-        <translation type="unfinished"></translation>
+        <translation>Yapılandırılmadı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ProviderSetupStep.qml" line="128"/>
+        <location line="+6"/>
         <source>Readiness</source>
-        <translation type="unfinished"></translation>
+        <translation>Hazır olma durumu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ProviderSetupStep.qml" line="129"/>
+        <location line="+1"/>
         <source>Checking runtime availability…</source>
-        <translation type="unfinished"></translation>
+        <translation>Çalışma zamanı kullanılabilirliği denetleniyor…</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/ProviderSetupStep.qml" line="136"/>
+        <location line="+7"/>
         <source>You can change the provider or endpoints later in Settings &gt; Model Settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sağlayıcıyı veya uç noktaları daha sonra Ayarlar &gt; Model Ayarları bölümünden değiştirebilirsiniz.</translation>
     </message>
 </context>
 <context>
     <name>RuntimeDetailPopup</name>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="35"/>
+        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="+35"/>
         <source>Run local AI models through a lightweight background runtime with an OpenAI-compatible API.</source>
         <translation>Yerel yapay zeka modellerini, OpenAI uyumlu bir API ile çalışan hafif bir arka plan çalışma zamanı aracılığıyla çalıştırın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="36"/>
+        <location line="+1"/>
         <source>Desktop app for local inference. GUI model browser, playground, and OpenAI-compatible local server.</source>
         <translation>Yerel çıkarım için masaüstü uygulaması. Grafik arayüzlü model tarayıcısı, oyun alanı ve OpenAI uyumlu yerel sunucu.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="38"/>
+        <location line="+2"/>
         <source>Background Service (Daemon)</source>
         <translation>Arka Plan Servisi (Daemon)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="38"/>
+        <location line="+0"/>
         <source>Desktop Application</source>
         <translation>Masaüstü Uygulaması</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="40"/>
+        <location line="+2"/>
         <source>Yes</source>
         <translation>Evet</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="40"/>
+        <location line="+0"/>
         <source>No</source>
         <translation>Hayır</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="46"/>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="55"/>
+        <location line="+6"/>
+        <location line="+9"/>
         <source>Run Local Models</source>
         <translation>Yerel Modelleri Çalıştır</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="47"/>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="56"/>
+        <location line="-8"/>
+        <location line="+9"/>
         <source>OpenAI API</source>
         <translation>OpenAI API</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="48"/>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="57"/>
+        <location line="-8"/>
+        <location line="+9"/>
         <source>Streaming</source>
         <translation>Akış (Streaming)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="49"/>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="58"/>
+        <location line="-8"/>
+        <location line="+9"/>
         <source>Embeddings</source>
         <translation>Gömme (Embeddings)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="50"/>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="59"/>
+        <location line="-8"/>
+        <location line="+9"/>
         <source>Tool Calling</source>
         <translation>Araç Çağırma</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="51"/>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="60"/>
+        <location line="-8"/>
+        <location line="+9"/>
         <source>GPU Acceleration</source>
         <translation>GPU Hızlandırma</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="52"/>
+        <location line="-8"/>
         <source>Background Service</source>
         <translation>Arka Plan Servisi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="53"/>
+        <location line="+1"/>
         <source>CLI</source>
         <translation>CLI</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="61"/>
+        <location line="+8"/>
         <source>GUI Model Browser</source>
         <translation>Grafik Arayüzlü Model Tarayıcısı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="62"/>
+        <location line="+1"/>
         <source>Local Playground</source>
         <translation>Yerel Oyun Alanı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="63"/>
+        <location line="+1"/>
         <source>Multi-Model Server</source>
         <translation>Çoklu Model Sunucusu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="64"/>
+        <location line="+1"/>
         <source>Server Logs</source>
         <translation>Sunucu Günlükleri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="78"/>
+        <location line="+14"/>
         <source>Running local models for coding assistants, AI agents, automation workflows, backend services and developer tools.</source>
         <translation>Kodlama asistanları, yapay zeka ajanları, otomasyon iş akışları, arka plan servisleri ve geliştirici araçları için yerel modelleri çalıştırma.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="79"/>
+        <location line="+1"/>
         <source>Visual model exploration, testing different quantization levels in a GUI playground, and zero-config local server setup.</source>
         <translation>Görsel model keşfi, grafik arayüzlü oyun alanında farklı nicelendirme (quantization) seviyelerini test etme ve sıfır yapılandırmalı yerel sunucu kurulumu.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="188"/>
+        <location line="+109"/>
         <source>Verified Runtime</source>
         <translation>Doğrulanmış Çalışma Zamanı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="209"/>
+        <location line="+21"/>
         <source>by %1</source>
         <translation>%1 tarafından</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="241"/>
+        <location line="+32"/>
         <source>OVERVIEW</source>
         <translation>GENEL BAKIŞ</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="255"/>
+        <location line="+14"/>
         <source>Category</source>
         <translation>Kategori</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="256"/>
+        <location line="+1"/>
         <source>Runtime</source>
         <translation>Çalışma Zamanı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="258"/>
+        <location line="+2"/>
         <source>Type</source>
         <translation>Tür</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="261"/>
+        <location line="+3"/>
         <source>License</source>
         <translation>Lisans</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="264"/>
+        <location line="+3"/>
         <source>Open Source</source>
         <translation>Açık Kaynak</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="267"/>
+        <location line="+3"/>
         <source>Platforms</source>
         <translation>Platformlar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="270"/>
+        <location line="+3"/>
         <source>API</source>
         <translation>API</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="273"/>
+        <location line="+3"/>
         <source>Default Port</source>
         <translation>Varsayılan Bağlantı Noktası</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="291"/>
+        <location line="+18"/>
         <source>WHAT CAN IT DO?</source>
         <translation>NELER YAPABİLİR?</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="341"/>
+        <location line="+50"/>
         <source>WORKS WITH</source>
         <translation>ŞUNLARLA ÇALIŞIR</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="378"/>
+        <location line="+37"/>
         <source>Supports most GGUF-based language models.</source>
         <translation>GGUF tabanlı dil modellerinin çoğunu destekler.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="401"/>
+        <location line="+23"/>
         <source>INSTALLATION</source>
         <translation>KURULUM</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="434"/>
+        <location line="+33"/>
         <source>Status</source>
         <translation>Durum</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="446"/>
+        <location line="+12"/>
         <source>Running</source>
         <translation>Çalışıyor</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="447"/>
+        <location line="+1"/>
         <source>Installed (Stopped)</source>
         <translation>Kuruldu (Durduruldu)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="447"/>
+        <location line="+0"/>
         <source>Not Installed</source>
         <translation>Kurulmadı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="456"/>
+        <location line="+9"/>
         <source>Version</source>
         <translation>Sürüm</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="459"/>
+        <location line="+3"/>
         <source>Auto Update</source>
         <translation>Otomatik Güncelleme</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="460"/>
+        <location line="+1"/>
         <source>Supported</source>
         <translation>Destekleniyor</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="505"/>
+        <location line="+45"/>
         <source>Close</source>
         <translation>Kapat</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="557"/>
+        <location line="+52"/>
         <source>Documentation</source>
         <translation>Belgelendirme</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/RuntimeDetailPopup.qml" line="608"/>
+        <location line="+51"/>
         <source>Website</source>
         <translation>Web Sitesi</translation>
     </message>
@@ -4564,562 +5031,527 @@ Detay: </translation>
 <context>
     <name>RuntimeStateStrip</name>
     <message>
-        <location filename="../ui/qml/components/chat/RuntimeStateStrip.qml" line="27"/>
+        <location filename="../ui/qml/components/chat/RuntimeStateStrip.qml" line="+27"/>
         <source>Provider</source>
-        <translation type="unfinished">Sağlayıcı</translation>
+        <translation>Sağlayıcı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/RuntimeStateStrip.qml" line="35"/>
+        <location line="+8"/>
         <source>Readiness</source>
-        <translation type="unfinished"></translation>
+        <translation>Hazır olma durumu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/RuntimeStateStrip.qml" line="43"/>
+        <location line="+8"/>
         <source>Health</source>
-        <translation type="unfinished"></translation>
+        <translation>Sağlık</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/RuntimeStateStrip.qml" line="51"/>
+        <location line="+8"/>
         <source>Stream</source>
-        <translation type="unfinished"></translation>
+        <translation>Akış</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/RuntimeStateStrip.qml" line="52"/>
+        <location line="+1"/>
         <source>Streaming</source>
-        <translation type="unfinished">Akış (Streaming)</translation>
+        <translation>Akış</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/chat/RuntimeStateStrip.qml" line="60"/>
+        <location line="+8"/>
         <source>Tools</source>
-        <translation type="unfinished"></translation>
+        <translation>Araçlar</translation>
     </message>
 </context>
 <context>
     <name>SecuritySettingsTab</name>
     <message>
-        <source>Security &amp; Agent Boundaries</source>
-        <translation type="vanished">Güvenlik ve Temsilci Sınırları</translation>
-    </message>
-    <message>
-        <source>Configure system-level permission policies, proxy settings, and sandbox boundaries.</source>
-        <translation type="vanished">Sistem düzeyinde izin politikalarını, vekil sunucu ayarlarını ve korumalı alan sınırlarını yapılandırın.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="136"/>
+        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="+136"/>
         <source>Default Policy</source>
         <translation>Varsayılan Politika</translation>
     </message>
     <message>
-        <source>Tool Execution Gateway</source>
-        <translation type="vanished">Araç Çalıştırma Ağ Geçidi</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="166"/>
+        <location line="+30"/>
         <source>Inactive</source>
         <translation>Etkin Değil</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="178"/>
+        <location line="+12"/>
         <source>Agent Autonomous Mode</source>
-        <translation>Temsilci Otonom Modu</translation>
+        <translation>Agent Otonom Modu</translation>
     </message>
     <message>
-        <source>Network &amp; Proxy Settings</source>
-        <translation type="vanished">Ağ ve Vekil Sunucu Ayarları</translation>
-    </message>
-    <message>
-        <source>Configure HTTP/SOCKS proxy for remote endpoints and model APIs.</source>
-        <translation type="vanished">Uzak uç noktalar ve model API&apos;leri için HTTP/SOCKS vekil sunucusunu yapılandırın.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="37"/>
+        <location line="-141"/>
         <source>Preference saved.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tercih kaydedildi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="37"/>
+        <location line="+0"/>
         <source>The change was not confirmed. The currently stored value is shown; check the connection and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Değişiklik onaylanmadı. Şu anda kayıtlı değer gösteriliyor; bağlantıyı denetleyip yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="43"/>
+        <location line="+6"/>
         <source>Chat history</source>
-        <translation type="unfinished"></translation>
+        <translation>Sohbet geçmişi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="43"/>
+        <location line="+0"/>
         <source>Agent runs</source>
-        <translation type="unfinished"></translation>
+        <translation>Agent çalıştırmaları</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="43"/>
+        <location line="+0"/>
         <source>Diagnostics</source>
-        <translation type="unfinished"></translation>
+        <translation>Tanılama</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="43"/>
+        <location line="+0"/>
         <source>Model catalog cache</source>
-        <translation type="unfinished"></translation>
+        <translation>Model katalog önbelleği</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="43"/>
+        <location line="+0"/>
         <source>Model operation history</source>
-        <translation type="unfinished"></translation>
+        <translation>Model işlem geçmişi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="47"/>
+        <location line="+4"/>
         <source>Keep until deleted</source>
-        <translation type="unfinished"></translation>
+        <translation>Silinene kadar sakla</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="47"/>
+        <location line="+0"/>
         <source>%1 days</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 gün</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="70"/>
+        <location line="+23"/>
         <source>Data retention</source>
-        <translation type="unfinished"></translation>
+        <translation>Veri saklama</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="71"/>
+        <location line="+1"/>
         <source>Choose how long local records are kept. Expired records may be permanently removed during maintenance; model weight files are not deleted by these policies.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yerel kayıtların ne kadar süre saklanacağını seçin. Süresi dolan kayıtlar bakım sırasında kalıcı olarak silinebilir; model ağırlık dosyaları bu ilkelerle silinmez.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="79"/>
+        <location line="+8"/>
         <source>Loading retention policies…</source>
-        <translation type="unfinished"></translation>
+        <translation>Saklama ilkeleri yükleniyor…</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="79"/>
+        <location line="+0"/>
         <source>Connect to the daemon to load retention policies.</source>
-        <translation type="unfinished"></translation>
+        <translation>Saklama ilkelerini yüklemek için daemon&apos;a bağlanın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="90"/>
+        <location line="+11"/>
         <source>This policy is unavailable in the current storage configuration.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu ilke mevcut depolama yapılandırmasında kullanılamıyor.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="105"/>
+        <location line="+15"/>
         <source>Retention policy saved.</source>
-        <translation type="unfinished"></translation>
+        <translation>Saklama ilkesi kaydedildi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="105"/>
+        <location line="+0"/>
         <source>Waiting for the daemon to confirm the change…</source>
-        <translation type="unfinished"></translation>
+        <translation>Daemon&apos;ın değişikliği onaylaması bekleniyor…</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="105"/>
+        <location line="+0"/>
         <source>Could not save the retention policy. Check the daemon connection and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Saklama ilkesi kaydedilemedi. Daemon bağlantısını denetleyip yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="126"/>
+        <location line="+21"/>
         <source>Permissions &amp; Safety</source>
-        <translation type="unfinished"></translation>
+        <translation>İzinler ve güvenlik</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="127"/>
+        <location line="+1"/>
         <source>Set the safety rules that govern every tool and agent action.</source>
-        <translation type="unfinished"></translation>
+        <translation>Her araç ve agent eylemini yöneten güvenlik kurallarını belirleyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="132"/>
+        <location line="+5"/>
         <source>Execution Safety</source>
-        <translation type="unfinished"></translation>
+        <translation>Yürütme güvenliği</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="133"/>
+        <location line="+1"/>
         <source>Start with the default policy, then decide how much freedom approved agents get.</source>
-        <translation type="unfinished"></translation>
+        <translation>Varsayılan ilkeyle başlayın, ardından onaylı agent&apos;lara ne kadar serbestlik tanıyacağınıza karar verin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="137"/>
+        <location line="+4"/>
         <source>How much permission tools and agents are granted by default.</source>
-        <translation type="unfinished"></translation>
+        <translation>Araçlara ve agent&apos;lara varsayılan olarak verilen izin düzeyi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="165"/>
+        <location line="+28"/>
         <source>Tool Gateway</source>
-        <translation type="unfinished"></translation>
+        <translation>Araç ağ geçidi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="179"/>
+        <location line="+14"/>
         <source>Let approved plans continue without asking at every step.</source>
-        <translation type="unfinished"></translation>
+        <translation>Onaylı planların her adımda sormadan devam etmesine izin verin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="188"/>
+        <location line="+9"/>
         <source>Persistent Permissions</source>
-        <translation type="unfinished"></translation>
+        <translation>Kalıcı izinler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="189"/>
+        <location line="+1"/>
         <source>Approvals that remain after restarting Sentinel.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sentinel yeniden başlatıldıktan sonra da geçerli kalan onaylar.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="199"/>
+        <location line="+10"/>
         <source>No persistent permissions</source>
-        <translation type="unfinished"></translation>
+        <translation>Kalıcı izin yok</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="211"/>
+        <location line="+12"/>
         <source>General access</source>
-        <translation type="unfinished"></translation>
+        <translation>Genel erişim</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="220"/>
+        <location line="+5"/>
+        <source>Until %1</source>
+        <translation>%1 tarihine kadar</translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>Revoke</source>
-        <translation type="unfinished"></translation>
+        <translation>İptal et</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="234"/>
+        <location line="+14"/>
         <source>Confirm Clear</source>
-        <translation type="unfinished"></translation>
+        <translation>Temizlemeyi onayla</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="234"/>
+        <location line="+0"/>
         <source>Clear All</source>
-        <translation type="unfinished"></translation>
+        <translation>Tümünü temizle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="248"/>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="425"/>
+        <location line="+14"/>
+        <location line="+177"/>
         <source>Cancel</source>
-        <translation type="unfinished">İptal</translation>
+        <translation>İptal</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="261"/>
+        <location line="-164"/>
         <source>Controlled Agent Tasks</source>
-        <translation type="unfinished"></translation>
+        <translation>Denetimli Agent görevleri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="262"/>
+        <location line="+1"/>
         <source>Three steps: describe the task, review its plan, then approve and run it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Üç adım: görevi tanımlayın, planını gözden geçirin, ardından onaylayıp çalıştırın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="268"/>
+        <location line="+6"/>
         <source>1. Describe the Task</source>
-        <translation type="unfinished"></translation>
+        <translation>1. Görevi tanımlayın</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="269"/>
+        <location line="+1"/>
         <source>The plan is generated from your description.</source>
-        <translation type="unfinished"></translation>
+        <translation>Plan, açıklamanızdan oluşturulur.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="286"/>
+        <location line="+17"/>
         <source>Example: summarize the selected workspace files</source>
-        <translation type="unfinished"></translation>
+        <translation>Örnek: seçili çalışma alanı dosyalarını özetle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="291"/>
+        <location line="+5"/>
         <source>Create Plan</source>
-        <translation type="unfinished"></translation>
+        <translation>Plan oluştur</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="301"/>
+        <location line="+10"/>
         <source>The generated plan appears in the next two steps once created.</source>
-        <translation type="unfinished"></translation>
+        <translation>Oluşturulan plan, oluşturulduktan sonra sonraki iki adımda görünür.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="311"/>
+        <location line="+10"/>
         <source>2. Review the Plan</source>
-        <translation type="unfinished"></translation>
+        <translation>2. Planı gözden geçirin</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="312"/>
+        <location line="+1"/>
         <source>Check what the agent will do before approving it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Onaylamadan önce agent&apos;ın ne yapacağını denetleyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="324"/>
+        <location line="+12"/>
         <source>Status</source>
-        <translation type="unfinished">Durum</translation>
+        <translation>Durum</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="331"/>
+        <location line="+7"/>
         <source>Current Step</source>
-        <translation type="unfinished"></translation>
+        <translation>Geçerli adım</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="339"/>
+        <location line="+8"/>
         <source>Progress</source>
-        <translation type="unfinished"></translation>
+        <translation>İlerleme</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="354"/>
+        <location line="+15"/>
         <source>Plan Steps</source>
-        <translation type="unfinished"></translation>
+        <translation>Plan adımları</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="377"/>
+        <location line="+23"/>
         <source>3. Approve &amp; Run</source>
-        <translation type="unfinished"></translation>
+        <translation>3. Onaylayın ve çalıştırın</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="378"/>
+        <location line="+1"/>
         <source>Approve the task, start its agent session, then review any tool approval requests.</source>
-        <translation type="unfinished"></translation>
+        <translation>Görevi onaylayın, agent oturumunu başlatın, ardından araç onay isteklerini gözden geçirin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="394"/>
+        <location line="+16"/>
         <source>Approve</source>
-        <translation type="unfinished"></translation>
+        <translation>Onayla</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="401"/>
+        <location line="+7"/>
         <source>Deny</source>
-        <translation type="unfinished"></translation>
+        <translation>Reddet</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="408"/>
+        <location line="+7"/>
         <source>Start</source>
-        <translation type="unfinished"></translation>
+        <translation>Başlat</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="416"/>
+        <location line="+8"/>
         <source>Approve Tool &amp; Continue</source>
-        <translation type="unfinished"></translation>
+        <translation>Aracı onayla ve devam et</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="417"/>
+        <location line="+1"/>
         <source>Agent Running</source>
-        <translation type="unfinished"></translation>
+        <translation>Agent çalışıyor</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="417"/>
+        <location line="+0"/>
         <source>Run Agent Task</source>
-        <translation type="unfinished"></translation>
+        <translation>Agent görevini çalıştır</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="439"/>
+        <location line="+22"/>
         <source>Network &amp; Proxy</source>
-        <translation type="unfinished"></translation>
+        <translation>Ağ ve proxy</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="440"/>
+        <location line="+1"/>
         <source>Route remote endpoints and model APIs through an HTTP/SOCKS proxy.</source>
-        <translation type="unfinished"></translation>
+        <translation>Uzak uç noktaları ve model API&apos;lerini bir HTTP/SOCKS proxy üzerinden yönlendirin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="447"/>
+        <location line="+7"/>
         <source>Use Network Proxy</source>
         <translation>Ağ Vekil Sunucusu Kullan</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="448"/>
+        <location line="+1"/>
         <source>Route cloud model API and remote web requests through a proxy server.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bulut model API&apos;si ve uzak web isteklerini bir proxy sunucusu üzerinden yönlendirin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="458"/>
+        <location line="+10"/>
         <source>Proxy Type</source>
         <translation>Vekil Sunucu Tipi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="459"/>
+        <location line="+1"/>
         <source>Protocol used by the proxy gateway.</source>
-        <translation type="unfinished"></translation>
+        <translation>Proxy ağ geçidinin kullandığı protokol.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="475"/>
+        <location line="+16"/>
         <source>Host &amp; Port</source>
         <translation>Sunucu ve Bağlantı Noktası</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="476"/>
+        <location line="+1"/>
         <source>Hostname/IP address and port number.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ana makine adı/IP adresi ve bağlantı noktası numarası.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="503"/>
+        <location line="+27"/>
         <source>Proxy Username</source>
-        <translation type="unfinished"></translation>
+        <translation>Proxy kullanıcı adı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="504"/>
+        <location line="+1"/>
         <source>Optional proxy authentication username.</source>
-        <translation type="unfinished"></translation>
+        <translation>İsteğe bağlı proxy kimlik doğrulama kullanıcı adı.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="519"/>
+        <location line="+15"/>
         <source>Proxy Password</source>
-        <translation type="unfinished"></translation>
+        <translation>Proxy parolası</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="520"/>
+        <location line="+1"/>
         <source>Optional proxy authentication password.</source>
-        <translation type="unfinished"></translation>
+        <translation>İsteğe bağlı proxy kimlik doğrulama parolası.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="527"/>
+        <location line="+7"/>
         <source>Configured</source>
-        <translation type="unfinished"></translation>
+        <translation>Yapılandırıldı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="527"/>
+        <location line="+0"/>
         <source>Not configured</source>
-        <translation type="unfinished"></translation>
+        <translation>Yapılandırılmadı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="539"/>
+        <location line="+12"/>
         <source>Web Search</source>
-        <translation type="unfinished"></translation>
+        <translation>Web araması</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="540"/>
+        <location line="+1"/>
         <source>Configure the provider used by the approved web-search tool.</source>
-        <translation type="unfinished"></translation>
+        <translation>Onaylı web arama aracının kullandığı sağlayıcıyı yapılandırın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="547"/>
+        <location line="+7"/>
         <source>Search Provider</source>
-        <translation type="unfinished"></translation>
+        <translation>Arama sağlayıcısı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="548"/>
+        <location line="+1"/>
         <source>Search provider for agent web searches. DuckDuckGo needs no API key; Exa and Parallel require one.</source>
-        <translation type="unfinished"></translation>
+        <translation>Agent web aramaları için arama sağlayıcısı. DuckDuckGo API anahtarı gerektirmez; Exa ve Parallel gerektirir.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="556"/>
+        <location line="+8"/>
         <source>DuckDuckGo (no API key)</source>
-        <translation type="unfinished"></translation>
+        <translation>DuckDuckGo (API anahtarı yok)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="567"/>
+        <location line="+11"/>
         <source>Search API Key</source>
-        <translation type="unfinished"></translation>
+        <translation>Arama API anahtarı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="568"/>
+        <location line="+1"/>
         <source>Credential sent only to the selected search provider. Leave empty to use the keyless DuckDuckGo fallback.</source>
-        <translation type="unfinished"></translation>
+        <translation>Kimlik bilgisi yalnızca seçili arama sağlayıcısına gönderilir. Anahtarsız DuckDuckGo yedeğini kullanmak için boş bırakın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="582"/>
+        <location line="+14"/>
         <source>Maximum Results</source>
-        <translation type="unfinished"></translation>
+        <translation>En fazla sonuç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SecuritySettingsTab.qml" line="583"/>
+        <location line="+1"/>
         <source>Limit the number of search results supplied to an approved request.</source>
-        <translation type="unfinished"></translation>
+        <translation>Onaylı bir isteğe verilen arama sonucu sayısını sınırlayın.</translation>
     </message>
 </context>
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../ui/qml/pages/settings/SettingsPage.qml" line="92"/>
+        <location filename="../ui/qml/pages/settings/SettingsPage.qml" line="+93"/>
         <source>Settings</source>
         <translation>Ayarlar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SettingsPage.qml" line="41"/>
+        <location line="-52"/>
         <source>System</source>
         <translation>Sistem</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SettingsPage.qml" line="25"/>
+        <location line="-16"/>
         <source>Settings Page</source>
         <translation>Ayarlar Sayfası</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SettingsPage.qml" line="27"/>
+        <location line="+2"/>
         <source>Sentinel application preferences and settings interface</source>
         <translation>Sentinel uygulama tercihleri ve ayarlar arayüzü</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SettingsPage.qml" line="34"/>
+        <location line="+7"/>
         <source>General</source>
-        <translation type="unfinished">Genel</translation>
+        <translation>Genel</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SettingsPage.qml" line="35"/>
+        <location line="+1"/>
         <source>Appearance</source>
-        <translation type="unfinished"></translation>
+        <translation>Görünüm</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SettingsPage.qml" line="36"/>
+        <location line="+1"/>
         <source>Models &amp; Providers</source>
-        <translation type="unfinished"></translation>
+        <translation>Modeller ve sağlayıcılar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SettingsPage.qml" line="37"/>
+        <location line="+1"/>
         <source>Voice &amp; Audio</source>
-        <translation type="unfinished"></translation>
+        <translation>Ses</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SettingsPage.qml" line="38"/>
+        <location line="+1"/>
         <source>Workspace &amp; Memory</source>
-        <translation type="unfinished"></translation>
+        <translation>Çalışma alanı ve bellek</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SettingsPage.qml" line="39"/>
+        <location line="+1"/>
         <source>Privacy &amp; Permissions</source>
-        <translation type="unfinished"></translation>
+        <translation>Gizlilik ve izinler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SettingsPage.qml" line="40"/>
+        <location line="+1"/>
         <source>Notifications</source>
-        <translation type="unfinished">Bildirimler</translation>
+        <translation>Bildirimler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SettingsPage.qml" line="100"/>
+        <location line="+68"/>
         <source>Search settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Ayarlarda ara</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SettingsPage.qml" line="106"/>
+        <location line="+6"/>
         <source>No matching settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Eşleşen ayar yok</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SettingsPage.qml" line="162"/>
+        <location line="+58"/>
         <source>Settings category</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Interface</source>
-        <translation type="vanished">Arayüz</translation>
-    </message>
-    <message>
-        <source>AI Settings</source>
-        <translation type="vanished">Yapay Zeka Ayarları</translation>
-    </message>
-    <message>
-        <source>Memory &amp; Knowledge</source>
-        <translation type="vanished">Bellek ve Bilgi</translation>
-    </message>
-    <message>
-        <source>Security &amp; Agents</source>
-        <translation type="vanished">Güvenlik ve Temsilciler</translation>
-    </message>
-    <message>
-        <source>Preferences &amp; system options</source>
-        <translation type="vanished">Tercihler ve sistem seçenekleri</translation>
+        <translation>Ayar kategorisi</translation>
     </message>
 </context>
 <context>
     <name>SplashScreen</name>
     <message>
-        <location filename="../ui/qml/components/dialogs/SplashScreen.qml" line="15"/>
+        <location filename="../ui/qml/components/dialogs/SplashScreen.qml" line="+15"/>
         <source>Initializing...</source>
         <translation>Başlatılıyor...</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/SplashScreen.qml" line="62"/>
+        <location line="+47"/>
         <source>Sentinel</source>
         <translation>Sentinel</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/SplashScreen.qml" line="70"/>
+        <location line="+8"/>
         <source>Personal AI Assistant</source>
         <translation>Kişisel Yapay Zeka Asistanı</translation>
     </message>
@@ -5127,27 +5559,27 @@ Detay: </translation>
 <context>
     <name>StatusBar</name>
     <message>
-        <location filename="../ui/qml/components/navigation/StatusBar.qml" line="50"/>
+        <location filename="../ui/qml/components/navigation/StatusBar.qml" line="+50"/>
         <source>Offline</source>
         <translation>Çevrimdışı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/StatusBar.qml" line="60"/>
+        <location line="+10"/>
         <source>Model: %1</source>
         <translation>Model: %1</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/StatusBar.qml" line="68"/>
+        <location line="+8"/>
         <source>Chat: %1</source>
         <translation>Sohbet: %1</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/StatusBar.qml" line="77"/>
+        <location line="+9"/>
         <source>Stream: %1</source>
         <translation>Akış: %1</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/StatusBar.qml" line="86"/>
+        <location line="+9"/>
         <source>Voice: %1</source>
         <translation>Ses: %1</translation>
     </message>
@@ -5155,469 +5587,484 @@ Detay: </translation>
 <context>
     <name>SystemSettingsTab</name>
     <message>
-        <source>System &amp; Diagnostic Tools</source>
-        <translation type="vanished">Sistem ve Teşhis Araçları</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="173"/>
+        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="+219"/>
         <source>System integration, notifications, updates, and audio feedback.</source>
         <translation>Sistem entegrasyonu, bildirimler, güncellemeler ve sesli geri bildirim.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="210"/>
+        <location line="+37"/>
         <source>Version</source>
         <translation>Sürüm</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="217"/>
+        <location line="+7"/>
         <source>Platform</source>
         <translation>Platform</translation>
     </message>
     <message>
-        <source>Audio System</source>
-        <translation type="vanished">Ses Sistemi</translation>
-    </message>
-    <message>
-        <source>Sound effects active</source>
-        <translation type="vanished">Ses efektleri etkin</translation>
-    </message>
-    <message>
-        <source>Muted or system audio disabled</source>
-        <translation type="vanished">Sessiz veya sistem sesi devre dışı</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="31"/>
+        <location line="-231"/>
         <source>Basic settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Temel ayarlar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="32"/>
+        <location line="+1"/>
         <source>Workspace profiles</source>
-        <translation type="unfinished"></translation>
+        <translation>Çalışma alanı profilleri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="33"/>
+        <location line="+1"/>
         <source>Extension configuration</source>
-        <translation type="unfinished"></translation>
+        <translation>Eklenti yapılandırması</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="34"/>
+        <location line="+1"/>
         <source>Conversations</source>
-        <translation type="unfinished">Sohbetler</translation>
+        <translation>Konuşmalar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="35"/>
+        <location line="+1"/>
         <source>Memory</source>
-        <translation type="unfinished">Bellek</translation>
+        <translation>Bellek</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="60"/>
+        <location line="+17"/>
+        <source>Confirm selected domain restore</source>
+        <translation>Seçili alanın geri yüklenmesini onayla</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Restore %1 only. This portable import has no application-wide crash recovery guarantee. Review the selected domain and mode before continuing.</source>
+        <translation>Yalnızca %1 geri yüklenecek. Bu taşınabilir içe aktarma, uygulama genelinde kilitlenme kurtarma garantisi vermez. Devam etmeden önce seçili alanı ve kipi gözden geçirin.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Restore selected domain</source>
+        <translation>Seçili alanı geri yükle</translation>
+    </message>
+    <message>
+        <location line="+27"/>
         <source>Backup &amp; Recovery</source>
         <translation>Yedekleme ve kurtarma</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="61"/>
-        <source>Save selected local data or restore a reviewed backup. Credentials, model files and temporary recordings are excluded.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="66"/>
+        <location line="+6"/>
         <source>Backup data</source>
-        <translation type="unfinished"></translation>
+        <translation>Verileri yedekle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="67"/>
-        <source>Basic settings include theme, language and network mode from the runtime. Desktop-only presentation preferences are not included in this format.</source>
-        <translation type="unfinished"></translation>
+        <location line="-5"/>
+        <source>Export one portable data domain at a time. Coordinated application backup and recovery are unavailable. Credentials, permission grants and agent runs are excluded.</source>
+        <translation>Taşınabilir veri alanlarını tek tek dışa aktarın. Eşgüdümlü uygulama yedeği ve kurtarma kullanılamıyor. Kimlik bilgileri, izin onayları ve agent çalıştırmaları hariç tutulur.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="87"/>
-        <source>Export backup</source>
-        <translation type="unfinished"></translation>
+        <location line="+6"/>
+        <source>Basic settings include runtime theme, language and network mode. Workspace profiles can contain sensitive instructions and paths; select them only for an explicit export. Managed memory uses authorized scope archives on the Memory page.</source>
+        <translation>Temel ayarlar çalışma zamanı temasını, dili ve ağ kipini içerir. Çalışma alanı profilleri hassas yönergeler ve yollar içerebilir; bunları yalnızca açık bir dışa aktarma için seçin. Yönetilen bellek, Bellek sayfasındaki yetkili kapsam arşivlerini kullanır.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="88"/>
+        <location line="+5"/>
+        <source>Connect to the daemon to inspect backup availability.</source>
+        <translation>Yedek kullanılabilirliğini denetlemek için daemon&apos;a bağlanın.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Loading backup availability…</source>
+        <translation>Yedek kullanılabilirliği yükleniyor…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Coordinated backup: %1. Consistent recovery across application data stores is not yet available. Use a single domain export or an authorized memory archive.</source>
+        <translation>Eşgüdümlü yedek: %1. Uygulama veri depoları arasında tutarlı kurtarma henüz kullanılamıyor. Tek alanlı bir dışa aktarma veya yetkili bir bellek arşivi kullanın.</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Export selected domain</source>
+        <translation>Seçili alanı dışa aktar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Choose backup to restore</source>
-        <translation type="unfinished"></translation>
+        <translation>Geri yüklenecek yedeği seçin</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="89"/>
+        <location line="+1"/>
         <source>Cancel transfer</source>
-        <translation type="unfinished"></translation>
+        <translation>Aktarımı iptal et</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="102"/>
+        <location line="+13"/>
         <source>Restore mode</source>
-        <translation type="unfinished"></translation>
+        <translation>Geri yükleme kipi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="103"/>
+        <location line="+1"/>
         <source>Merge reports conflicts. Replace overwrites only the selected data domains.</source>
-        <translation type="unfinished"></translation>
+        <translation>Birleştirme çakışmaları bildirir. Değiştirme yalnızca seçili veri alanlarının üzerine yazar.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="107"/>
+        <location line="+4"/>
         <source>Merge</source>
         <translation>Birleştir</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="107"/>
+        <location line="+0"/>
         <source>Replace selected data</source>
-        <translation type="unfinished"></translation>
+        <translation>Seçili verileri değiştir</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="117"/>
+        <location line="+11"/>
         <source>I reviewed this backup and allow replacement of the selected data.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu yedeği gözden geçirdim ve seçili verilerin değiştirilmesine izin veriyorum.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="117"/>
+        <location line="+0"/>
         <source>I reviewed this backup and want to merge the selected data.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu yedeği gözden geçirdim ve seçili verileri birleştirmek istiyorum.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="123"/>
+        <location line="+8"/>
         <source>Restore selected data</source>
-        <translation type="unfinished"></translation>
+        <translation>Seçili verileri geri yükle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="136"/>
+        <location line="+9"/>
         <source>Recovery status</source>
-        <translation type="unfinished"></translation>
+        <translation>Kurtarma durumu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="137"/>
+        <location line="+1"/>
         <source>Inspect interrupted work. Recovery never automatically restarts a model, tool or agent.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yarıda kalan işleri inceleyin. Kurtarma hiçbir modeli, aracı veya agent&apos;ı otomatik olarak yeniden başlatmaz.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="141"/>
+        <location line="+4"/>
         <source>%1 · interrupted chat messages: %2 · agent runs: %3</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 · yarıda kalan sohbet iletileri: %2 · agent çalıştırmaları: %3</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="141"/>
+        <location line="+0"/>
         <source>Waiting for recovery information from the daemon…</source>
-        <translation type="unfinished"></translation>
+        <translation>Daemon&apos;dan kurtarma bilgisi bekleniyor…</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="158"/>
+        <location line="+17"/>
         <source>Discard interrupted download</source>
-        <translation type="unfinished"></translation>
+        <translation>Yarıda kalan indirmeyi at</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="161"/>
+        <location line="+3"/>
         <source>Interrupted download discarded.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yarıda kalan indirme atıldı.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="161"/>
+        <location line="+0"/>
         <source>Discard requested. Recovery status will update after confirmation.</source>
-        <translation type="unfinished"></translation>
+        <translation>Atma isteği gönderildi. Kurtarma durumu onaydan sonra güncellenecek.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="161"/>
+        <location line="+0"/>
         <source>Could not discard the interrupted download.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yarıda kalan indirme atılamadı.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="172"/>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="179"/>
+        <location line="+11"/>
+        <location line="+7"/>
         <source>Desktop</source>
-        <translation type="unfinished"></translation>
+        <translation>Masaüstü</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="172"/>
+        <location line="-7"/>
         <source>Updates &amp; Diagnostics</source>
-        <translation type="unfinished"></translation>
+        <translation>Güncellemeler ve tanılama</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="179"/>
+        <location line="+7"/>
         <source>Updates</source>
-        <translation type="unfinished">Güncellemeler</translation>
+        <translation>Güncellemeler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="180"/>
+        <location line="+1"/>
         <source>Check for application updates, release notes, and system runtime status.</source>
-        <translation type="unfinished"></translation>
+        <translation>Uygulama güncellemelerini, sürüm notlarını ve sistem çalışma zamanı durumunu denetleyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="184"/>
+        <location line="+4"/>
         <source>Check for Updates</source>
-        <translation type="unfinished"></translation>
+        <translation>Güncellemeleri denetle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="185"/>
+        <location line="+1"/>
         <source>Current version: v%1 (%2)</source>
-        <translation type="unfinished"></translation>
+        <translation>Geçerli sürüm: v%1 (%2)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="194"/>
+        <location line="+9"/>
         <source>Check Updates</source>
-        <translation type="unfinished">Güncellemeleri Kontrol Et</translation>
+        <translation>Güncellemeleri denetle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="232"/>
+        <location line="+38"/>
         <source>Enable Sound Effects</source>
         <translation>Ses Efektlerini Etkinleştir</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="233"/>
+        <location line="+1"/>
         <source>Play subtle audio cues for completions, notifications, and key interactions.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tamamlanma, bildirim ve önemli etkileşimlerde ince ses ipuçları çalın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="243"/>
+        <location line="+10"/>
         <source>Enable Companion Service</source>
         <translation>Yardımcı Servisi Etkinleştir</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="244"/>
+        <location line="+1"/>
         <source>Run background tray companion for system-wide shortcuts and quick assistant access.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sistem genelinde kısayollar ve hızlı asistan erişimi için arka plandaki tepsi yardımcısını çalıştırın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="254"/>
+        <location line="+10"/>
         <source>Start Sentinel at login</source>
-        <translation type="unfinished"></translation>
+        <translation>Oturum açılınca Sentinel&apos;i başlat</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="264"/>
+        <location line="+10"/>
         <source>Quick Panel shortcut: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Hızlı Panel kısayolu: %1</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="271"/>
+        <location line="+7"/>
         <source>System notifications: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Sistem bildirimleri: %1</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="279"/>
+        <location line="+8"/>
         <source>Global Quick Panel shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>Genel Hızlı Panel kısayolu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="285"/>
+        <location line="+6"/>
         <source>Developer Diagnostics Mode</source>
         <translation>Geliştirici Teşhis Modu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="286"/>
+        <location line="+1"/>
         <source>Show read-only permission, tool, agent, notification, and task diagnostics. This does not change execution permissions.</source>
-        <translation type="unfinished"></translation>
+        <translation>Salt okunur izin, araç, agent, bildirim ve görev tanılamalarını gösterin. Bu, yürütme izinlerini değiştirmez.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="296"/>
+        <location line="+10"/>
         <source>Developer Diagnostics</source>
-        <translation type="unfinished"></translation>
+        <translation>Geliştirici tanılaması</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="297"/>
+        <location line="+1"/>
         <source>Read-only runtime details for troubleshooting.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sorun giderme için salt okunur çalışma zamanı ayrıntıları.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="313"/>
+        <location line="+16"/>
         <source>Update Policy</source>
         <translation>Güncelleme Politikası</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="314"/>
+        <location line="+1"/>
         <source>Frequency for checking software updates and security releases.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yazılım güncellemeleri ve güvenlik sürümlerinin denetlenme sıklığı.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="322"/>
+        <location line="+8"/>
         <source>Ask Before Checking</source>
         <translation>Denetlemeden Önce Sor</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="322"/>
+        <location line="+0"/>
         <source>Weekly</source>
-        <translation type="unfinished"></translation>
+        <translation>Haftalık</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="322"/>
+        <location line="+0"/>
         <source>On Startup</source>
-        <translation type="unfinished"></translation>
+        <translation>Açılışta</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="322"/>
+        <location line="+0"/>
         <source>Never</source>
-        <translation type="unfinished"></translation>
+        <translation>Hiçbir zaman</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="342"/>
+        <location line="+20"/>
         <source>Delivery</source>
-        <translation type="unfinished"></translation>
+        <translation>Teslimat</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="343"/>
+        <location line="+1"/>
         <source>Turn each notification type on or off. Your notification history stays available when alerts are paused.</source>
-        <translation type="unfinished"></translation>
+        <translation>Her bildirim türünü açın veya kapatın. Uyarılar duraklatıldığında bildirim geçmişiniz erişilebilir kalır.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="352"/>
+        <location line="+9"/>
         <source>Do Not Disturb</source>
-        <translation type="unfinished"></translation>
+        <translation>Rahatsız etmeyin</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="353"/>
+        <location line="+1"/>
         <source>Pause banners and system alerts. Notifications remain in your history.</source>
-        <translation type="unfinished"></translation>
+        <translation>Afişleri ve sistem uyarılarını duraklatın. Bildirimler geçmişinizde kalır.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="359"/>
+        <location line="+6"/>
         <source>Notification history</source>
-        <translation type="unfinished"></translation>
+        <translation>Bildirim geçmişi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="360"/>
+        <location line="+1"/>
         <source>Review alerts, mark them read, or clear archived items.</source>
-        <translation type="unfinished"></translation>
+        <translation>Uyarıları gözden geçirin, okundu olarak işaretleyin veya arşivlenenleri temizleyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="362"/>
+        <location line="+2"/>
         <source>Open history</source>
-        <translation type="unfinished"></translation>
+        <translation>Geçmişi aç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="368"/>
+        <location line="+6"/>
         <source>Mark all read</source>
-        <translation type="unfinished">Tümünü okundu işaretle</translation>
+        <translation>Tümünü okundu işaretle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="369"/>
+        <location line="+1"/>
         <source>Clear archived</source>
-        <translation type="unfinished">Arşivlenenleri temizle</translation>
+        <translation>Arşivlenenleri temizle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="374"/>
+        <location line="+5"/>
         <source>Channels</source>
-        <translation type="unfinished"></translation>
+        <translation>Kanallar</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="375"/>
+        <location line="+1"/>
         <source>Channel switches apply to banners and system alerts, alongside the delivery policy.</source>
-        <translation type="unfinished"></translation>
+        <translation>Kanal anahtarları, teslimat ilkesiyle birlikte afişlere ve sistem uyarılarına uygulanır.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="377"/>
+        <location line="+2"/>
         <source>Tasks</source>
-        <translation type="unfinished">Görevler</translation>
+        <translation>Görevler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="377"/>
+        <location line="+0"/>
         <source>Permissions &amp; security</source>
-        <translation type="unfinished"></translation>
+        <translation>İzinler ve güvenlik</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="377"/>
+        <location line="+0"/>
         <source>Workspace</source>
-        <translation type="unfinished">Çalışma Alanı</translation>
+        <translation>Çalışma alanı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="377"/>
+        <location line="+0"/>
         <source>Memory &amp; knowledge</source>
-        <translation type="unfinished"></translation>
+        <translation>Bellek ve bilgi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="389"/>
+        <location line="+12"/>
         <source>Notification Types</source>
-        <translation type="unfinished"></translation>
+        <translation>Bildirim türleri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="390"/>
+        <location line="+1"/>
         <source>Only the events you enable will notify you.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yalnızca etkinleştirdiğiniz olaylar sizi bilgilendirir.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="393"/>
+        <location line="+3"/>
         <source>Notification Policy</source>
-        <translation type="unfinished"></translation>
+        <translation>Bildirim ilkesi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="394"/>
+        <location line="+1"/>
         <source>Filter level for system popups and banner alerts.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sistem açılır pencereleri ve afiş uyarıları için filtre düzeyi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="401"/>
+        <location line="+7"/>
         <source>Important Only</source>
-        <translation type="unfinished"></translation>
+        <translation>Yalnızca önemliler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="401"/>
+        <location line="+0"/>
         <source>All</source>
-        <translation type="unfinished">Tümü</translation>
+        <translation>Tümü</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="401"/>
+        <location line="+0"/>
         <source>Custom</source>
-        <translation type="unfinished"></translation>
+        <translation>Özel</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="416"/>
+        <location line="+15"/>
         <source>Model Downloads</source>
-        <translation type="unfinished"></translation>
+        <translation>Model indirmeleri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="417"/>
+        <location line="+1"/>
         <source>Notify when local LLM downloads or weight verifications complete.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yerel LLM indirmeleri veya ağırlık doğrulamaları tamamlandığında bildirin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="426"/>
+        <location line="+9"/>
         <source>Model Removals</source>
-        <translation type="unfinished"></translation>
+        <translation>Model kaldırmaları</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="427"/>
+        <location line="+1"/>
         <source>Alert when model files or cached weights are purged.</source>
-        <translation type="unfinished"></translation>
+        <translation>Model dosyaları veya önbellekteki ağırlıklar temizlendiğinde uyarın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="436"/>
+        <location line="+9"/>
         <source>Agent Responses</source>
-        <translation type="unfinished"></translation>
+        <translation>Agent yanıtları</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="437"/>
+        <location line="+1"/>
         <source>Notify when autonomous agent tasks finish background execution.</source>
-        <translation type="unfinished"></translation>
+        <translation>Otonom agent görevleri arka plan yürütmesini bitirdiğinde bildirin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="446"/>
+        <location line="+9"/>
         <source>System Updates</source>
-        <translation type="unfinished"></translation>
+        <translation>Sistem güncellemeleri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="447"/>
+        <location line="+1"/>
         <source>Alert when new Sentinel system versions or security updates are ready.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yeni Sentinel sistem sürümleri veya güvenlik güncellemeleri hazır olduğunda uyarın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="458"/>
+        <location line="+11"/>
         <source>Save Sentinel backup</source>
-        <translation type="unfinished"></translation>
+        <translation>Sentinel yedeğini kaydet</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="461"/>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="468"/>
+        <location line="+3"/>
+        <location line="+7"/>
         <source>Sentinel backup (*.json)</source>
-        <translation type="unfinished"></translation>
+        <translation>Sentinel yedeği (*.json)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="466"/>
+        <location line="-2"/>
         <source>Inspect Sentinel backup</source>
-        <translation type="unfinished"></translation>
+        <translation>Sentinel yedeğini incele</translation>
     </message>
     <message>
-        <source>Automatic Background Checks</source>
-        <translation type="vanished">Otomatik Arka Plan Denetimleri</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/settings/SystemSettingsTab.qml" line="401"/>
+        <location line="-65"/>
         <source>Disabled</source>
         <translation>Devre Dışı</translation>
     </message>
@@ -5625,27 +6072,27 @@ Detay: </translation>
 <context>
     <name>TitleBar</name>
     <message>
-        <location filename="../ui/qml/components/navigation/TitleBar.qml" line="15"/>
+        <location filename="../ui/qml/components/navigation/TitleBar.qml" line="+15"/>
         <source>Sentinel</source>
         <translation>Sentinel</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/TitleBar.qml" line="59"/>
+        <location line="+44"/>
         <source>Minimize</source>
         <translation>Küçült</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/TitleBar.qml" line="65"/>
+        <location line="+6"/>
         <source>Restore</source>
         <translation>Geri Yükle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/TitleBar.qml" line="65"/>
+        <location line="+0"/>
         <source>Maximize</source>
         <translation>Ekranı Kapla</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/navigation/TitleBar.qml" line="71"/>
+        <location line="+6"/>
         <source>Close</source>
         <translation>Kapat</translation>
     </message>
@@ -5653,427 +6100,326 @@ Detay: </translation>
 <context>
     <name>TrayCompanionWindow</name>
     <message>
-        <source>Sentinel Companion</source>
-        <translation type="vanished">Sentinel Yardımcısı</translation>
-    </message>
-    <message>
-        <source>Copied!</source>
-        <translation type="vanished">Kopyalandı!</translation>
-    </message>
-    <message>
-        <source>COMPANION</source>
-        <translation type="vanished">YARDIMCI</translation>
-    </message>
-    <message>
-        <source>Open full app</source>
-        <translation type="vanished">Tam uygulamayı aç</translation>
-    </message>
-    <message>
-        <source>Open full Sentinel application</source>
-        <translation type="vanished">Tam Sentinel uygulamasını aç</translation>
-    </message>
-    <message>
+        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="+71"/>
         <source>Close</source>
-        <translation type="vanished">Kapat</translation>
+        <translation>Kapat</translation>
     </message>
     <message>
-        <source>Close companion window</source>
-        <translation type="vanished">Yarıdaş penceresini kapat</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation type="vanished">Kopyala</translation>
-    </message>
-    <message>
-        <source>Copy message</source>
-        <translation type="vanished">Mesajı kopyala</translation>
-    </message>
-    <message>
-        <source>Retry</source>
-        <translation type="vanished">Yeniden Dene</translation>
-    </message>
-    <message>
-        <source>Retry message</source>
-        <translation type="vanished">Mesajı yeniden dene</translation>
-    </message>
-    <message>
-        <source>Sentinel Quick Companion</source>
-        <translation type="vanished">Sentinel Hızlı Yardımcı</translation>
-    </message>
-    <message>
-        <source>Ask anything or pick a quick action below.</source>
-        <translation type="vanished">Aşağıdan herhangi bir şey sorun veya hızlı bir eylem seçin.</translation>
-    </message>
-    <message>
-        <source>Summarize</source>
-        <translation type="vanished">Özetle</translation>
-    </message>
-    <message>
-        <source>Explain</source>
-        <translation type="vanished">Açıkla</translation>
-    </message>
-    <message>
-        <source>Fix Code</source>
-        <translation type="vanished">Kodu Düzelt</translation>
-    </message>
-    <message>
-        <source>Note</source>
-        <translation type="vanished">Not Et</translation>
-    </message>
-    <message>
-        <source>Search</source>
-        <translation type="vanished">Ara</translation>
-    </message>
-    <message>
-        <source>Sentinel Companion AI</source>
-        <translation type="vanished">Sentinel Yardımcı Yapay Zekâ</translation>
-    </message>
-    <message>
-        <source>● Companion Paused</source>
-        <translation type="vanished">● Yardımcı Duraklatıldı</translation>
-    </message>
-    <message>
-        <source>● Active • Local Execution</source>
-        <translation type="vanished">● Aktif • Yerel Yürütme</translation>
-    </message>
-    <message>
-        <source>Assistant &amp; Chat</source>
-        <translation type="vanished">Asistan ve Sohbet</translation>
-    </message>
-    <message>
-        <source>Quick Prompt</source>
-        <translation type="vanished">Hızlı İstem</translation>
-    </message>
-    <message>
-        <source>New Conversation</source>
-        <translation type="vanished">Yeni Sohbet</translation>
-    </message>
-    <message>
-        <source>Clear Current Chat</source>
-        <translation type="vanished">Mevcut Sohbeti Temizle</translation>
-    </message>
-    <message>
-        <source>Window &amp; Behavior</source>
-        <translation type="vanished">Pencere ve Davranış</translation>
-    </message>
-    <message>
-        <source>Always On Top</source>
-        <translation type="vanished">Her Zaman Üstte</translation>
-    </message>
-    <message>
-        <source>Resume Companion</source>
-        <translation type="vanished">Yardımcıyı Devam Ettir</translation>
-    </message>
-    <message>
-        <source>Pause Companion</source>
-        <translation type="vanished">Yardımcıyı Duraklat</translation>
-    </message>
-    <message>
-        <source>Application &amp; System</source>
-        <translation type="vanished">Uygulama ve Sistem</translation>
-    </message>
-    <message>
-        <source>Open Full App</source>
-        <translation type="vanished">Tam Uygulamayı Aç</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="76"/>
+        <location line="+50"/>
         <source>Ask Sentinel…</source>
         <translation>Sentinel’e sor…</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="81"/>
+        <location line="+5"/>
         <source>Quick prompt</source>
         <translation>Hızlı istek</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="94"/>
+        <location line="+13"/>
         <source>Cancel voice</source>
         <translation>Sesli girişi iptal et</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="134"/>
+        <location line="+40"/>
         <source>Microphone input level</source>
         <translation>Mikrofon giriş seviyesi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="138"/>
+        <location line="+4"/>
         <source>Use transcript</source>
         <translation>Metni kullan</translation>
     </message>
     <message>
-        <source>Model: %1</source>
-        <translation type="obsolete">Model: %1</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="17"/>
+        <location line="-166"/>
         <source>Sentinel</source>
         <translation>Sentinel</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="67"/>
+        <location line="+14"/>
+        <source>The daemon did not reply in time. Check connection details before retrying.</source>
+        <translation>Daemon zamanında yanıt vermedi. Yeniden denemeden önce bağlantı ayrıntılarını denetleyin.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The selected provider is unavailable. Review Models &amp; Providers.</source>
+        <translation>Seçili sağlayıcı kullanılamıyor. Modeller ve Sağlayıcılar bölümünü gözden geçirin.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The selected model is unavailable. Choose an available model.</source>
+        <translation>Seçili model kullanılamıyor. Kullanılabilir bir model seçin.</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>Connection</source>
+        <translation>Bağlantı</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Runtime</source>
+        <translation>Çalışma zamanı</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Unknown</source>
+        <translation>Bilinmiyor</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No model confirmed</source>
+        <translation>Doğrulanmış model yok</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Technical error details</source>
+        <translation>Teknik hata ayrıntıları</translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>Connection details</source>
+        <translation>Bağlantı ayrıntıları</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Disconnected</source>
+        <translation>Bağlı değil</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Continue in Sentinel</source>
         <translation>Sentinel’de devam et</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="69"/>
+        <location line="+2"/>
         <source>Close panel</source>
         <translation>Paneli kapat</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="91"/>
+        <location line="+22"/>
         <source>Chat</source>
         <translation>Sohbet</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="92"/>
+        <location line="+1"/>
         <source>Agent</source>
         <translation>Ajan</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="93"/>
+        <location line="+1"/>
         <source>Voice input</source>
         <translation>Sesli giriş</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="96"/>
+        <location line="+3"/>
         <source>Stop</source>
         <translation>Durdur</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="96"/>
+        <location line="+0"/>
         <source>Send</source>
         <translation>Gönder</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="105"/>
+        <location line="+9"/>
         <source>Workspace</source>
         <translation>Çalışma alanı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="115"/>
+        <location line="+10"/>
         <source>Provider</source>
         <translation>Sağlayıcı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="126"/>
+        <location line="+11"/>
         <source>Model</source>
         <translation>Model</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="130"/>
+        <location line="+4"/>
         <source>Choose model</source>
         <translation>Model seçin</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="144"/>
+        <location line="+14"/>
         <source>Requested action</source>
         <translation>İstenen işlem</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="144"/>
+        <location line="+0"/>
         <source>Low risk</source>
         <translation>Düşük risk</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="144"/>
+        <location line="+0"/>
         <source>Medium risk</source>
         <translation>Orta risk</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="144"/>
+        <location line="+0"/>
         <source>High risk</source>
         <translation>Yüksek risk</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="144"/>
+        <location line="+0"/>
         <source>Unknown risk</source>
         <translation>Bilinmeyen risk</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="144"/>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="148"/>
+        <location line="+0"/>
+        <location line="+4"/>
         <source>Review in Sentinel</source>
         <translation>Sentinel’de incele</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="146"/>
+        <location line="-2"/>
         <source>Allow Once</source>
         <translation>Bir kez izin ver</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="147"/>
+        <location line="+1"/>
         <source>Deny</source>
         <translation>Reddet</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="161"/>
+        <location line="+15"/>
         <source>Latest response preview</source>
         <translation>Son yanıt önizlemesi</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation type="obsolete">İptal</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/dialogs/TrayCompanionWindow.qml" line="68"/>
+        <location line="-94"/>
         <source>Settings</source>
         <translation>Ayarlar</translation>
-    </message>
-    <message>
-        <source>Check Updates</source>
-        <translation type="vanished">Güncellemeleri Kontrol Et</translation>
-    </message>
-    <message>
-        <source>Quit Sentinel</source>
-        <translation type="vanished">Sentinel&apos;den Çık</translation>
-    </message>
-    <message>
-        <source>Ask Sentinel...</source>
-        <translation type="vanished">Sentinel&apos;e Sor...</translation>
-    </message>
-    <message>
-        <source>Tray Active</source>
-        <translation type="vanished">Sistem Tepsisi Aktif</translation>
-    </message>
-    <message>
-        <source>Enter to send</source>
-        <translation type="vanished">Göndermek için Enter</translation>
     </message>
 </context>
 <context>
     <name>UpdateProgressModal</name>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="629"/>
+        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="+631"/>
         <source>Update</source>
         <translation>Güncelle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="137"/>
+        <location line="-492"/>
         <source>Software Update</source>
         <translation>Yazılım Güncellemesi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="106"/>
+        <location line="-31"/>
         <source>Download failed. Please check your network connection and try again.</source>
-        <translation type="unfinished">İndirme başarısız oldu. Lütfen ağ bağlantınızı kontrol edip tekrar deneyin.</translation>
+        <translation>İndirme başarısız oldu. Lütfen ağ bağlantınızı denetleyip yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="185"/>
+        <location line="+79"/>
         <source>A new version is available for download.</source>
         <translation>İndirilebilir yeni bir sürüm mevcut.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="186"/>
+        <location line="+1"/>
         <source>Check for updates to see if a newer version is available.</source>
         <translation>Daha yeni bir sürümün olup olmadığını görmek için güncellemeleri denetleyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="211"/>
+        <location line="+25"/>
         <source>VERSION</source>
         <translation>SÜRÜM</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="236"/>
+        <location line="+25"/>
         <source>Current: v%1</source>
         <translation>Mevcut: v%1</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="245"/>
+        <location line="+9"/>
         <source>Download size: %1</source>
         <translation>İndirme boyutu: %1</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="246"/>
+        <location line="+1"/>
         <source>Download size unknown</source>
         <translation>İndirme boyutu bilinmiyor</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="267"/>
+        <location line="+21"/>
         <source>Release Notes</source>
         <translation>Sürüm Notları</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="295"/>
+        <location line="+28"/>
         <source>No release notes.</source>
         <translation>Sürüm notu yok.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="344"/>
+        <location line="+49"/>
         <source>Checking for updates…</source>
         <translation>Güncellemeler denetleniyor…</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="403"/>
+        <location line="+59"/>
         <source>Downloading update…</source>
         <translation>Güncelleme indiriliyor…</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="467"/>
+        <location line="+64"/>
         <source>You&apos;re up to date.</source>
         <translation>Güncel durumdasınız.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="477"/>
+        <location line="+10"/>
         <source>Sentinel v%1 is currently the latest version available.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sentinel v%1 şu anda mevcut en son sürümdür.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="478"/>
+        <location line="+1"/>
         <source>No new updates available.</source>
         <translation>Yeni güncelleme yok.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="516"/>
+        <location line="+38"/>
         <source>Download complete!</source>
         <translation>İndirme tamamlandı!</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="525"/>
+        <location line="+9"/>
         <source>The update package has been downloaded successfully.</source>
-        <translation type="unfinished"></translation>
+        <translation>Güncelleme paketi başarıyla indirildi.</translation>
     </message>
     <message>
-        <source>The update package has been downloaded.</source>
-        <translation type="vanished">Güncelleme paketi indirildi.</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="563"/>
+        <location line="+38"/>
         <source>Update check failed.</source>
         <translation>Güncelleme denetimi başarısız oldu.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="574"/>
+        <location line="+11"/>
         <source>Could not connect. Check your internet connection and try again.</source>
         <translation>Bağlantı kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="604"/>
+        <location line="+30"/>
         <source>Cancel</source>
         <translation>İptal</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="604"/>
+        <location line="+0"/>
         <source>Close</source>
         <translation>Kapat</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="626"/>
+        <location line="+22"/>
         <source>Open Downloads Folder</source>
         <translation>İndirilenler Klasörünü Aç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="627"/>
+        <location line="+1"/>
         <source>Check Again</source>
         <translation>Tekrar Kontrol Et</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="628"/>
+        <location line="+1"/>
         <source>Try Again</source>
         <translation>Tekrar Deneyin</translation>
     </message>
     <message>
-        <location filename="../ui/qml/components/dialogs/UpdateProgressModal.qml" line="630"/>
+        <location line="+2"/>
         <source>Please wait…</source>
         <translation>Lütfen bekleyin…</translation>
     </message>
@@ -6081,366 +6427,371 @@ Detay: </translation>
 <context>
     <name>VoiceSettingsTab</name>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="115"/>
+        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="+115"/>
         <source>Voice &amp; Audio Settings</source>
         <translation>Ses ve Ses Ayarları</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="116"/>
+        <location line="+1"/>
         <source>Configure local speech-to-text (Whisper) and text-to-speech (Piper, Kokoro) runtimes and paths.</source>
         <translation>Yerel konuşmadan metne (Whisper) ve metinden konuşmaya (Piper, Kokoro) çalışma ortamlarını ve yollarını yapılandırın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="202"/>
+        <location line="+95"/>
         <source>Auto Detection</source>
         <translation>Otomatik Tespit</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="205"/>
+        <location line="+3"/>
         <source>Auto-Detect Voice Engines</source>
         <translation>Ses Motorlarını Otomatik Tespit Et</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="206"/>
+        <location line="+1"/>
         <source>Automatically scan system PATH and model directories for Piper, Whisper, and Kokoro.</source>
         <translation>Piper, Whisper ve Kokoro için sistem PATH değerini ve model dizinlerini otomatik tara.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="214"/>
+        <location line="+8"/>
         <source>Auto Detect</source>
         <translation>Otomatik Tespit Et</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="68"/>
+        <location line="-155"/>
         <source>No local Piper, Whisper, or Kokoro binaries or model files were detected automatically.</source>
         <translation>Yerel Piper, Whisper veya Kokoro ikili dosyası ya da model dosyası otomatik olarak tespit edilmedi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="71"/>
+        <location line="+3"/>
         <source>Auto-detected voice paths:</source>
         <translation>Otomatik tespit edilen ses yolları:</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="73"/>
+        <location line="+2"/>
         <source>Piper binary: %1</source>
         <translation>Piper ikili dosyası: %1</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="75"/>
+        <location line="+2"/>
         <source>Piper model: %1</source>
         <translation>Piper modeli: %1</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="77"/>
+        <location line="+2"/>
         <source>Kokoro model: %1</source>
         <translation>Kokoro modeli: %1</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="79"/>
+        <location line="+2"/>
         <source>Whisper binary: %1</source>
         <translation>Whisper ikili dosyası: %1</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="81"/>
+        <location line="+2"/>
         <source>Whisper model: %1</source>
         <translation>Whisper modeli: %1</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="96"/>
+        <location line="+15"/>
         <source>Preference saved.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tercih kaydedildi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="96"/>
+        <location line="+0"/>
         <source>The change was not confirmed. The currently stored value is shown; check the connection and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Değişiklik doğrulanmadı. Şu anda saklanan değer gösteriliyor; bağlantıyı denetleyip yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="121"/>
+        <location line="+25"/>
         <source>Microphone test</source>
         <translation>Mikrofon denemesi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="122"/>
+        <location line="+1"/>
         <source>Choose local Whisper or operating-system dictation below, detect existing files, then test your microphone. The transcript stays here and is not sent to a model.</source>
-        <translation type="unfinished"></translation>
+        <translation>Aşağıdan yerel Whisper&apos;ı veya işletim sistemi dikte özelliğini seçin, mevcut dosyaları algılayın, ardından mikrofonunuzu sınayın. Transkript burada kalır ve bir modele gönderilmez.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="127"/>
+        <location line="+6"/>
         <source>Stop and transcribe</source>
         <translation>Durdur ve metne dönüştür</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="127"/>
+        <location line="+0"/>
         <source>Test microphone</source>
         <translation>Mikrofonu dene</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="139"/>
+        <location line="+12"/>
         <source>Detect installed voice files</source>
         <translation>Kurulu ses dosyalarını bul</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="154"/>
+        <location line="+18"/>
+        <source>Voice diagnostics: %1</source>
+        <translation>Ses tanılaması: %1</translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>Audio devices</source>
-        <translation type="unfinished"></translation>
+        <translation>Ses aygıtları</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="155"/>
+        <location line="+1"/>
         <source>Choose the microphone and output device exposed by the audio runtime.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ses çalışma zamanının sunduğu mikrofonu ve çıkış aygıtını seçin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="160"/>
+        <location line="+5"/>
         <source>Loading audio devices…</source>
-        <translation type="unfinished"></translation>
+        <translation>Ses aygıtları yükleniyor…</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="160"/>
+        <location line="+0"/>
         <source>Connect to the daemon to configure audio devices.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ses aygıtlarını yapılandırmak için daemon&apos;a bağlanın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="169"/>
+        <location line="+9"/>
         <source>Microphone</source>
-        <translation type="unfinished">Mikrofon</translation>
+        <translation>Mikrofon</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="169"/>
+        <location line="+0"/>
         <source>Audio output</source>
-        <translation type="unfinished"></translation>
+        <translation>Ses çıkışı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="169"/>
+        <location line="+0"/>
         <source>Voice activity detection</source>
-        <translation type="unfinished"></translation>
+        <translation>Ses etkinliği algılama</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="176"/>
+        <location line="+7"/>
         <source>Enabled</source>
-        <translation type="unfinished"></translation>
+        <translation>Etkin</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="176"/>
+        <location line="+0"/>
         <source>Disabled</source>
-        <translation type="unfinished">Devre Dışı</translation>
+        <translation>Devre dışı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="177"/>
+        <location line="+1"/>
         <source>No device selected</source>
-        <translation type="unfinished"></translation>
+        <translation>Aygıt seçilmedi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="185"/>
+        <location line="+8"/>
         <source>Audio preference saved.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ses tercihi kaydedildi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="185"/>
+        <location line="+0"/>
         <source>Waiting for the daemon to confirm the change…</source>
-        <translation type="unfinished"></translation>
+        <translation>Daemon&apos;ın değişikliği onaylaması bekleniyor…</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="185"/>
+        <location line="+0"/>
         <source>Could not change the audio preference. Check device availability and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ses tercihi değiştirilemedi. Aygıtın kullanılabilirliğini denetleyip yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="223"/>
+        <location line="+38"/>
         <source>Text-to-Speech Engine</source>
         <translation>Metinden Konuşmaya Motoru</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="226"/>
+        <location line="+3"/>
         <source>TTS Engine</source>
         <translation>TTS Motoru</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="227"/>
+        <location line="+1"/>
         <source>Primary local text-to-speech synthesis backend.</source>
         <translation>Birincil yerel metinden konuşmaya sentez arka ucu.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="243"/>
+        <location line="+16"/>
         <source>Kokoro Model Path</source>
         <translation>Kokoro Model Yolu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="244"/>
+        <location line="+1"/>
         <source>Path to Kokoro ONNX model file.</source>
         <translation>Kokoro ONNX model dosyasının yolu.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="273"/>
+        <location line="+29"/>
         <source>Kokoro Voice</source>
         <translation>Kokoro Sesi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="274"/>
+        <location line="+1"/>
         <source>Voice ID preset for Kokoro TTS.</source>
         <translation>Kokoro TTS için ses kimliği ön ayarı.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="289"/>
+        <location line="+15"/>
         <source>Piper Binary Path</source>
         <translation>Piper İkili Dosya Yolu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="290"/>
+        <location line="+1"/>
         <source>Path to local Piper executable.</source>
         <translation>Yerel Piper çalıştırılabilir dosyasının yolu.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="319"/>
+        <location line="+29"/>
         <source>Piper Model Path</source>
         <translation>Piper Model Yolu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="320"/>
+        <location line="+1"/>
         <source>Path to Piper voice ONNX model file.</source>
         <translation>Piper ses ONNX model dosyasının yolu.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="264"/>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="310"/>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="340"/>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="402"/>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="430"/>
+        <location line="-56"/>
+        <location line="+46"/>
+        <location line="+30"/>
+        <location line="+62"/>
+        <location line="+28"/>
         <source>Browse</source>
         <translation>Gözat</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="265"/>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="266"/>
+        <location line="-165"/>
+        <location line="+1"/>
         <source>Select Kokoro model file</source>
         <translation>Kokoro model dosyası seç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="266"/>
+        <location line="+0"/>
         <source>Model files (*.onnx *.pt *.pth *.bin *.safetensors)</source>
         <translation>Model dosyaları (*.onnx *.pt *.pth *.bin *.safetensors)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="266"/>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="312"/>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="342"/>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="404"/>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="432"/>
+        <location line="+0"/>
+        <location line="+46"/>
+        <location line="+30"/>
+        <location line="+62"/>
+        <location line="+28"/>
         <source>All files (*)</source>
         <translation>Tüm dosyalar (*)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="311"/>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="312"/>
+        <location line="-121"/>
+        <location line="+1"/>
         <source>Select Piper executable</source>
         <translation>Piper çalıştırılabilir dosyasını seç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="312"/>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="404"/>
+        <location line="+0"/>
+        <location line="+92"/>
         <source>Executables (*)</source>
         <translation>Çalıştırılabilir dosyalar (*)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="341"/>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="342"/>
+        <location line="-63"/>
+        <location line="+1"/>
         <source>Select Piper model file</source>
         <translation>Piper model dosyası seç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="342"/>
+        <location line="+0"/>
         <source>ONNX model files (*.onnx)</source>
         <translation>ONNX model dosyaları (*.onnx)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="348"/>
+        <location line="+6"/>
         <source>Enable Piper File Output</source>
         <translation>Piper Dosya Çıktısını Etkinleştir</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="349"/>
+        <location line="+1"/>
         <source>Save synthesized audio responses to local WAV output files for review.</source>
         <translation>Sentezlenen ses yanıtlarını inceleme için yerel WAV çıktı dosyalarına kaydet.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="358"/>
+        <location line="+9"/>
         <source>Speech-to-Text</source>
         <translation>Konuşmadan Metne</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="359"/>
+        <location line="+1"/>
         <source>Local speech recognition settings (Whisper).</source>
         <translation>Yerel konuşma tanıma ayarları (Whisper).</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="365"/>
+        <location line="+6"/>
         <source>Voice input</source>
-        <translation type="unfinished"></translation>
+        <translation>Sesli giriş</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="367"/>
+        <location line="+2"/>
         <source>Recognition source</source>
-        <translation type="unfinished"></translation>
+        <translation>Tanıma kaynağı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="368"/>
+        <location line="+1"/>
         <source>Local Whisper uses your configured model. System dictation uses the operating system; on macOS, on-device speech recognition is required.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yerel Whisper, yapılandırdığınız modeli kullanır. Sistem dikte özelliği işletim sistemini kullanır; macOS&apos;ta cihaz üzerinde konuşma tanıma gereklidir.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="372"/>
+        <location line="+4"/>
         <source>Local Whisper</source>
-        <translation type="unfinished"></translation>
+        <translation>Yerel Whisper</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="372"/>
+        <location line="+0"/>
         <source>System dictation</source>
-        <translation type="unfinished"></translation>
+        <translation>Sistem dikte özelliği</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="381"/>
+        <location line="+9"/>
         <source>Whisper Binary Path</source>
         <translation>Whisper İkili Dosya Yolu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="382"/>
+        <location line="+1"/>
         <source>Path to local whisper.cpp executable.</source>
         <translation>Yerel whisper.cpp çalıştırılabilir dosyasının yolu.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="410"/>
+        <location line="+28"/>
         <source>Whisper Model Path</source>
         <translation>Whisper Model Yolu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="411"/>
+        <location line="+1"/>
         <source>Path to whisper model binary file (e.g. ggml-base.en.bin).</source>
         <translation>Whisper model ikili dosyasının yolu (örn. ggml-base.en.bin).</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="403"/>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="404"/>
+        <location line="-8"/>
+        <location line="+1"/>
         <source>Select Whisper executable</source>
         <translation>Whisper çalıştırılabilir dosyasını seç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="431"/>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="432"/>
+        <location line="+27"/>
+        <location line="+1"/>
         <source>Select Whisper model file</source>
         <translation>Whisper model dosyası seç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="432"/>
+        <location line="+0"/>
         <source>Whisper model files (*.bin *.gguf)</source>
         <translation>Whisper model dosyaları (*.bin *.gguf)</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="438"/>
+        <location line="+6"/>
         <source>Enable Whisper Transcription</source>
         <translation>Whisper Transkripsiyonunu Etkinleştir</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/VoiceSettingsTab.qml" line="439"/>
+        <location line="+1"/>
         <source>Allow the configured local Whisper process to transcribe selected audio files.</source>
         <translation>Yapılandırılan yerel Whisper sürecinin seçili ses dosyalarını yazıya dökmesine izin ver.</translation>
     </message>
@@ -6448,519 +6799,440 @@ Detay: </translation>
 <context>
     <name>VoiceSetupStep</name>
     <message>
-        <location filename="../ui/qml/onboarding/VoiceSetupStep.qml" line="23"/>
+        <location filename="../ui/qml/onboarding/VoiceSetupStep.qml" line="+23"/>
         <source>Optional speech setup</source>
         <translation>İsteğe bağlı konuşma kurulumu</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/VoiceSetupStep.qml" line="24"/>
+        <location line="+1"/>
         <source>Speech is optional. Only configured runtime and device information appears here.</source>
         <translation>Konuşma özelliği isteğe bağlıdır. Burada yalnızca yapılandırılmış çalışma ortamı ve aygıt bilgileri gösterilir.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/VoiceSetupStep.qml" line="30"/>
+        <location line="+6"/>
         <source>Speech recognition</source>
         <translation>Konuşma tanıma</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/VoiceSetupStep.qml" line="33"/>
+        <location line="+3"/>
         <source>No ready STT runtime</source>
         <translation>Hazır STT çalışma ortamı yok</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/VoiceSetupStep.qml" line="38"/>
+        <location line="+5"/>
         <source>Speech synthesis</source>
         <translation>Konuşma sentezi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/VoiceSetupStep.qml" line="41"/>
+        <location line="+3"/>
         <source>No ready TTS runtime</source>
         <translation>Hazır TTS çalışma ortamı yok</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/VoiceSetupStep.qml" line="48"/>
+        <location line="+7"/>
         <source>Microphone</source>
         <translation>Mikrofon</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/VoiceSetupStep.qml" line="64"/>
+        <location line="+16"/>
         <source>You can finish setup now and configure speech later in Settings.</source>
         <translation>Kurulumu şimdi bitirip konuşma özelliğini daha sonra Ayarlar&apos;da yapılandırabilirsiniz.</translation>
-    </message>
-    <message>
-        <source>Voice Setup</source>
-        <translation type="vanished">Ses Ayarları</translation>
-    </message>
-    <message>
-        <source>Configure voice engines (STT/TTS) for speech interaction.</source>
-        <translation type="vanished">Konuşma etkileşimi için ses motorlarını (STT/TTS) yapılandırın.</translation>
     </message>
 </context>
 <context>
     <name>WelcomeStep</name>
     <message>
-        <location filename="../ui/qml/onboarding/WelcomeStep.qml" line="19"/>
+        <location filename="../ui/qml/onboarding/WelcomeStep.qml" line="+19"/>
         <source>Local-first</source>
         <translation>Önce yerel</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/WelcomeStep.qml" line="19"/>
+        <location line="+0"/>
         <source>Inference runs on your machine with Ollama, LM Studio, or llama.cpp.</source>
         <translation>Çıkarım, Ollama, LM Studio veya llama.cpp ile makinenizde çalışır.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/WelcomeStep.qml" line="20"/>
+        <location line="+1"/>
         <source>Private by design</source>
         <translation>Tasarım gereği özel</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/WelcomeStep.qml" line="20"/>
+        <location line="+0"/>
         <source>Memory, chat history, and knowledge stay on your device.</source>
         <translation>Bellek, sohbet geçmişi ve bilgi cihazınızda kalır.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/WelcomeStep.qml" line="21"/>
+        <location line="+1"/>
         <source>No telemetry</source>
         <translation>Telemetri yok</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/WelcomeStep.qml" line="21"/>
+        <location line="+0"/>
         <source>No hidden uploads, silent updates, or cloud activation.</source>
         <translation>Gizli yükleme, sessiz güncelleme veya bulut etkinleştirmesi yoktur.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/WelcomeStep.qml" line="22"/>
+        <location line="+1"/>
         <source>Cross-platform</source>
         <translation>Platformlar arası</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/WelcomeStep.qml" line="22"/>
+        <location line="+0"/>
         <source>A portable Qt experience across Linux, Windows, and macOS.</source>
         <translation>Linux, Windows ve macOS üzerinde taşınabilir bir Qt deneyimi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/WelcomeStep.qml" line="129"/>
+        <location line="+113"/>
         <source>A few quick steps will tailor Sentinel to how you work.</source>
         <translation>Birkaç kısa adım Sentinel&apos;i çalışma biçiminize göre ayarlayacak.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/WelcomeStep.qml" line="50"/>
+        <location line="-79"/>
         <source>Welcome to Sentinel</source>
         <translation>Sentinel&apos;e hoş geldiniz</translation>
     </message>
     <message>
-        <location filename="../ui/qml/onboarding/WelcomeStep.qml" line="61"/>
+        <location line="+11"/>
         <source>A calm, private AI assistant built directly into your desktop environment.</source>
         <translation>Masaüstü ortamınıza doğrudan entegre edilmiş, sakin ve özel bir yapay zeka asistanı.</translation>
     </message>
 </context>
 <context>
-    <name>WorkspacePresence</name>
-    <message>
-        <source>RETRIEVAL</source>
-        <translation type="vanished">ERİŞİM</translation>
-    </message>
-    <message>
-        <source>deterministic authority</source>
-        <translation type="vanished">belirleyici yetki</translation>
-    </message>
-    <message>
-        <source>standing by</source>
-        <translation type="vanished">beklemede</translation>
-    </message>
-    <message>
-        <source>CONTEXT</source>
-        <translation type="vanished">BAĞLAM</translation>
-    </message>
-    <message>
-        <source>%1 sources</source>
-        <translation type="vanished">%1 kaynak</translation>
-    </message>
-    <message>
-        <source>not assembled</source>
-        <translation type="vanished">derlenmedi</translation>
-    </message>
-    <message>
-        <source>SEMANTIC</source>
-        <translation type="vanished">ANLAMSAL</translation>
-    </message>
-    <message>
-        <source>disabled by policy</source>
-        <translation type="vanished">politika gereği devre dışı</translation>
-    </message>
-    <message>
-        <source>RUNTIME</source>
-        <translation type="vanished">ÇALIŞMA ZAMANI</translation>
-    </message>
-    <message>
-        <source>local ready</source>
-        <translation type="vanished">yerel hazır</translation>
-    </message>
-    <message>
-        <source>local unavailable</source>
-        <translation type="vanished">yerel kullanılabilir değil</translation>
-    </message>
-    <message>
-        <source>STREAM</source>
-        <translation type="vanished">AKIS</translation>
-    </message>
-    <message>
-        <source>active</source>
-        <translation type="vanished">aktif</translation>
-    </message>
-    <message>
-        <source>inactive</source>
-        <translation type="vanished">pasif</translation>
-    </message>
-</context>
-<context>
     <name>WorkspaceSettingsTab</name>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="30"/>
+        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="+30"/>
         <source>Response profile saved. It applies to new interactive Chat and Agent requests.</source>
         <translation>Yanıt profili kaydedildi. Yeni etkileşimli Chat ve Agent isteklerinde uygulanır.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="33"/>
+        <location line="+3"/>
         <source>The change was not confirmed. Check the daemon connection and retry.</source>
-        <translation type="unfinished"></translation>
+        <translation>Değişiklik doğrulanmadı. Daemon bağlantısını denetleyip yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="52"/>
+        <location line="+19"/>
         <source>Response profile</source>
         <translation>Yanıt profili</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="53"/>
+        <location line="+1"/>
         <source>Visible instructions for answer style and working approach. Model selection and permissions remain separate. Empty instructions disable this profile. Scheduled tasks do not inherit it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yanıt biçimi ve çalışma yaklaşımı için görünür yönergeler. Model seçimi ve izinler ayrı kalır. Boş yönergeler bu profili devre dışı bırakır. Zamanlanmış görevler bunu devralmaz.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="59"/>
+        <location line="+6"/>
         <source>Start from a template…</source>
         <translation>Bir şablondan başlayın…</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="59"/>
+        <location line="+0"/>
         <source>Developer</source>
         <translation>Geliştirici</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="59"/>
+        <location line="+0"/>
         <source>Learning</source>
         <translation>Öğrenme</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="59"/>
+        <location line="+0"/>
         <source>Research</source>
         <translation>Araştırma</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="59"/>
+        <location line="+0"/>
         <source>Planning</source>
         <translation>Planlama</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="61"/>
+        <location line="+2"/>
         <source>Explain implementation choices clearly. Prefer small, maintainable changes and describe relevant verification.</source>
         <translation>Uygulama tercihlerini açıkça anlat. Küçük, bakımı kolay değişiklikleri tercih et ve ilgili doğrulamaları belirt.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="61"/>
+        <location line="+0"/>
         <source>Explain concepts step by step with concrete examples. Adapt depth to my questions and make assumptions explicit.</source>
         <translation>Kavramları somut örneklerle adım adım açıkla. Ayrıntı düzeyini sorularıma göre ayarla ve varsayımlarını belirt.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="61"/>
+        <location line="+0"/>
         <source>Separate verified facts from inference. Compare evidence and identify uncertainty. Never invent sources.</source>
         <translation>Doğrulanmış bilgileri çıkarımlardan ayır. Kanıtları karşılaştır ve belirsizlikleri belirt. Kaynak uydurma.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="61"/>
+        <location line="+0"/>
         <source>Turn goals into practical steps. State dependencies and tradeoffs clearly. Ask before committing to external actions.</source>
         <translation>Hedefleri uygulanabilir adımlara dönüştür. Bağımlılıkları ve seçeneklerin getirilerini açıkla. Dış dünyada bir işlem gerçekleştirmeden önce sor.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="74"/>
+        <location line="+13"/>
         <source>Describe how you want Sentinel to respond…</source>
         <translation>Sentinel’in nasıl yanıt vermesini istediğinizi açıklayın…</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="75"/>
+        <location line="+1"/>
         <source>Response profile instructions</source>
         <translation>Yanıt profili talimatları</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="78"/>
+        <location line="+3"/>
         <source>%1 / 2000 characters</source>
         <translation>%1 / 2000 karakter</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="80"/>
+        <location line="+2"/>
         <source>Saving…</source>
         <translation>Kaydediliyor…</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="80"/>
+        <location line="+0"/>
         <source>Save response profile</source>
         <translation>Yanıt profilini kaydet</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="86"/>
+        <location line="+6"/>
         <source>Waiting for the daemon to confirm…</source>
         <translation>Arka plan servisinin onayı bekleniyor…</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="95"/>
+        <location line="+9"/>
         <source>Brain &amp; Memory</source>
         <translation>Beyin ve Hafıza</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="96"/>
+        <location line="+1"/>
         <source>Memory, recall, context, summaries, and continuity remain local and explicit.</source>
         <translation>Bellek, hatırlama, bağlam, özetler ve süreklilik yerel ve açık kalır.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="111"/>
+        <location line="+15"/>
         <source>Memory</source>
         <translation>Bellek</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="118"/>
+        <location line="+7"/>
         <source>Continuity</source>
         <translation>Süreklilik</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="126"/>
+        <location line="+8"/>
         <source>Chat History</source>
         <translation>Sohbet Geçmişi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="134"/>
+        <location line="+8"/>
         <source>Workspace &amp; Knowledge</source>
         <translation>Çalışma Alanı ve Bilgi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="135"/>
+        <location line="+1"/>
         <source>Workspace scope for chat context, Brain summaries, attachments, and optional local knowledge.</source>
         <translation>Sohbet bağlamı, Beyin özetleri, ekler ve isteğe bağlı yerel bilgi için çalışma alanı kapsamı.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="150"/>
+        <location line="+15"/>
         <source>Workspace</source>
-        <translation type="unfinished">Çalışma Alanı</translation>
+        <translation>Çalışma alanı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="151"/>
+        <location line="+1"/>
         <source>Agent context and tool authorization are scoped to the active workspace.</source>
-        <translation type="unfinished"></translation>
+        <translation>Agent bağlamı ve araç yetkilendirmesi etkin çalışma alanıyla sınırlıdır.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="169"/>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="175"/>
+        <location line="+18"/>
+        <location line="+6"/>
         <source>Workspace name</source>
-        <translation type="unfinished"></translation>
+        <translation>Çalışma alanı adı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="170"/>
+        <location line="-5"/>
         <source>Rename the selected workspace without changing its folder or permissions.</source>
-        <translation type="unfinished"></translation>
+        <translation>Seçili çalışma alanını klasörünü veya izinlerini değiştirmeden yeniden adlandırın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="185"/>
+        <location line="+15"/>
         <source>New workspace name</source>
-        <translation type="unfinished"></translation>
+        <translation>Yeni çalışma alanı adı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="187"/>
+        <location line="+2"/>
         <source>Create</source>
-        <translation type="unfinished"></translation>
+        <translation>Oluştur</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="196"/>
+        <location line="+9"/>
         <source>Duplicate workspace</source>
-        <translation type="unfinished"></translation>
+        <translation>Çalışma alanını çoğalt</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="204"/>
+        <location line="+8"/>
         <source>Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Klasör</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="215"/>
+        <location line="+11"/>
         <source>Choose Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Klasör seç</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="220"/>
+        <location line="+5"/>
         <source>Clear Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Klasörü temizle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="229"/>
+        <location line="+9"/>
         <source>Last Workspace Action</source>
-        <translation type="unfinished"></translation>
+        <translation>Son çalışma alanı eylemi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="239"/>
+        <location line="+10"/>
         <source>Local Knowledge Base</source>
         <translation>Yerel Bilgi Tabanı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="240"/>
+        <location line="+1"/>
         <source>Enable local RAG vector indexing and semantic retrieval for workspace documents.</source>
-        <translation type="unfinished"></translation>
+        <translation>Çalışma alanı belgeleri için yerel RAG vektör dizinlemesini ve anlamsal almayı etkinleştirin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="255"/>
+        <location line="+15"/>
         <source>Add Document</source>
-        <translation type="unfinished"></translation>
+        <translation>Belge ekle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="261"/>
+        <location line="+6"/>
         <source>Reindex</source>
-        <translation type="unfinished"></translation>
+        <translation>Yeniden dizinle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="267"/>
+        <location line="+6"/>
         <source>Clear Index</source>
-        <translation type="unfinished"></translation>
+        <translation>Dizini temizle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="282"/>
+        <location line="+15"/>
         <source>Index</source>
-        <translation type="unfinished"></translation>
+        <translation>Dizin</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="287"/>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="313"/>
+        <location line="+5"/>
+        <location line="+26"/>
         <source>Semantic Provider</source>
-        <translation type="unfinished"></translation>
+        <translation>Anlamsal sağlayıcı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="288"/>
+        <location line="-25"/>
         <source>Use the selected local Ollama embedding model for semantic indexing.</source>
-        <translation type="unfinished"></translation>
+        <translation>Anlamsal dizinleme için seçili yerel Ollama gömme modelini kullanın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="301"/>
+        <location line="+13"/>
         <source>Embedding Model</source>
-        <translation type="unfinished"></translation>
+        <translation>Gömme modeli</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="302"/>
+        <location line="+1"/>
         <source>Model name installed in the local Ollama runtime.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yerel Ollama çalışma zamanında kurulu model adı.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="319"/>
+        <location line="+17"/>
         <source>Retrieval</source>
-        <translation type="unfinished"></translation>
+        <translation>Getirme</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="334"/>
+        <location line="+15"/>
         <source>Export Format</source>
         <translation>Dışa Aktarma Biçimi</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="335"/>
+        <location line="+1"/>
         <source>Default file format when saving conversation transcripts.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sohbet transkriptleri kaydedilirken varsayılan dosya biçimi.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="355"/>
+        <location line="+20"/>
         <source>Attachment Behavior</source>
-        <translation type="unfinished"></translation>
+        <translation>Ek davranışı</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="356"/>
+        <location line="+1"/>
         <source>Handling rule when dragging or pasting new attachments into chat.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sohbete yeni ekler sürüklenip yapıştırıldığında uygulanan kural.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="364"/>
+        <location line="+8"/>
         <source>Manual Attachments Only</source>
-        <translation type="unfinished"></translation>
+        <translation>Yalnızca elle eklenenler</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="364"/>
+        <location line="+0"/>
         <source>Replace Existing Attachment</source>
-        <translation type="unfinished"></translation>
+        <translation>Mevcut eki değiştir</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="364"/>
+        <location line="+0"/>
         <source>Paste Attachment Enabled</source>
-        <translation type="unfinished"></translation>
+        <translation>Ek yapıştırma etkin</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="380"/>
+        <location line="+16"/>
         <source>Export Preferences</source>
-        <translation type="unfinished"></translation>
+        <translation>Dışa aktarma tercihleri</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="381"/>
+        <location line="+1"/>
         <source>Detailed options for generated transcript files.</source>
-        <translation type="unfinished"></translation>
+        <translation>Oluşturulan transkript dosyaları için ayrıntılı seçenekler.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="399"/>
+        <location line="+18"/>
         <source>Append source document citations and RAG references to exports.</source>
-        <translation type="unfinished"></translation>
+        <translation>Kaynak belge atıflarını ve RAG referanslarını dışa aktarımlara ekleyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="408"/>
+        <location line="+9"/>
         <source>Anonymize Names in Export</source>
-        <translation type="unfinished"></translation>
+        <translation>Dışa aktarımda adları anonimleştir</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="409"/>
+        <location line="+1"/>
         <source>Strip sensitive user names and identity tags from transcript exports.</source>
-        <translation type="unfinished"></translation>
+        <translation>Hassas kullanıcı adlarını ve kimlik etiketlerini transkript dışa aktarımlarından çıkarın.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="418"/>
+        <location line="+9"/>
         <source>Include Model Metadata in Export</source>
-        <translation type="unfinished"></translation>
+        <translation>Dışa aktarıma model üst verisini ekle</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="419"/>
+        <location line="+1"/>
         <source>Attach provider name, model version, and token usage to export headers.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sağlayıcı adını, model sürümünü ve token kullanımını dışa aktarım başlıklarına ekleyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="432"/>
+        <location line="+13"/>
         <source>Choose Workspace Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Çalışma alanı klasörünü seçin</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="441"/>
+        <location line="+9"/>
         <source>Select a knowledge-base document</source>
-        <translation type="unfinished"></translation>
+        <translation>Bir bilgi tabanı belgesi seçin</translation>
     </message>
     <message>
-        <source>Markdown</source>
-        <translation type="vanished">Markdown</translation>
-    </message>
-    <message>
-        <source>JSON</source>
-        <translation type="vanished">JSON</translation>
-    </message>
-    <message>
-        <source>Plain Text</source>
-        <translation type="vanished">Düz Metin</translation>
-    </message>
-    <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="388"/>
+        <location line="-53"/>
         <source>Include Timestamps in Export</source>
         <translation>Dışa Aktarmaya Zaman Damgalarını Dahil Et</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="389"/>
+        <location line="+1"/>
         <source>Include UTC message timestamps in exported Markdown/JSON transcripts.</source>
-        <translation type="unfinished"></translation>
+        <translation>Dışa aktarılan Markdown/JSON transkriptlerine UTC ileti zaman damgalarını ekleyin.</translation>
     </message>
     <message>
-        <location filename="../ui/qml/pages/settings/WorkspaceSettingsTab.qml" line="398"/>
+        <location line="+9"/>
         <source>Include Citations in Export</source>
         <translation>Dışa Aktarmaya Atıfları Dahil Et</translation>
     </message>
@@ -6968,468 +7240,618 @@ Detay: </translation>
 <context>
     <name>main</name>
     <message>
-        <location filename="../apps/sentinel-desktop/bootstrap/ApplicationBootstrapper.cpp" line="123"/>
+        <location filename="../apps/sentinel-desktop/bootstrap/ApplicationBootstrapper.cpp" line="+162"/>
         <source>Enable verbose diagnostic logging in terminal.</source>
         <translation>Terminalde ayrıntılı teşhis günlüğünü etkinleştir.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/bootstrap/ApplicationBootstrapper.cpp" line="128"/>
+        <location line="+5"/>
         <source>Suppress diagnostic terminal output.</source>
         <translation>Teşhis terminal çıktısını gizle.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/bootstrap/ApplicationBootstrapper.cpp" line="133"/>
-        <source>Start with all extensions disabled and factory defaults.</source>
-        <translation>Tüm uzantılar devre dışı bırakılmış olarak fabrika varsayılanlarıyla başlat.</translation>
-    </message>
-</context>
-<context>
-    <name>sentinel::core::AppSettings</name>
-    <message>
-        <source>Türkçe</source>
-        <translation type="obsolete">Türkçe</translation>
-    </message>
-    <message>
-        <source>Deutsch</source>
-        <translation type="obsolete">Almanca</translation>
-    </message>
-    <message>
-        <source>Español</source>
-        <translation type="obsolete">İspanyolca</translation>
-    </message>
-    <message>
-        <source>Français</source>
-        <translation type="obsolete">Fransızca</translation>
-    </message>
-    <message>
-        <source>中文</source>
-        <translation type="obsolete">Çince</translation>
-    </message>
-    <message>
-        <source>日本語</source>
-        <translation type="obsolete">Japonca</translation>
-    </message>
-    <message>
-        <source>العربية</source>
-        <translation type="obsolete">Arapça</translation>
-    </message>
-    <message>
-        <source>English</source>
-        <translation type="obsolete">English</translation>
-    </message>
-</context>
-<context>
-    <name>sentinel::desktop::ApplicationBootstrapper</name>
-    <message>
-        <source>Models</source>
-        <translation type="vanished">Modeller</translation>
-    </message>
-    <message>
-        <source>Downloading Model</source>
-        <translation type="vanished">Model İndiriliyor</translation>
-    </message>
-    <message>
-        <source>Retrieving &apos;%1&apos; from registry. You can monitor progress in the modelfiles panel.</source>
-        <translation type="vanished">&apos;%1&apos; kayıt defterinden alınıyor. İlerlemeyi model dosyaları panelinden takip edebilirsiniz.</translation>
-    </message>
-    <message>
-        <source>Model Installed</source>
-        <translation type="vanished">Model Yüklendi</translation>
-    </message>
-    <message>
-        <source>&apos;%1&apos; has been successfully downloaded and is ready for local inference.</source>
-        <translation type="vanished">&apos;%1&apos; başarıyla indirildi ve yerel çıkarım için hazır.</translation>
-    </message>
-    <message>
-        <source>Installation Failed</source>
-        <translation type="vanished">Yükleme Başarısız Oldu</translation>
-    </message>
-    <message>
-        <source>Could not retrieve &apos;%1&apos;. Please ensure your server is active and try again.</source>
-        <translation type="vanished">&apos;%1&apos; alınamadı. Lütfen sunucunuzun etkin olduğundan emin olup tekrar deneyin.</translation>
-    </message>
-    <message>
-        <source>Model Removed</source>
-        <translation type="vanished">Model Kaldırıldı</translation>
-    </message>
-    <message>
-        <source>&apos;%1&apos; has been deleted. Disk space has been reclaimed.</source>
-        <translation type="vanished">&apos;%1&apos; silindi. Disk alanı geri kazanıldı.</translation>
+        <location line="+5"/>
+        <source>Start a separate recovery session: factory defaults in a temporary profile, no plugins, MCP servers or skills, and read-only agent tools. Your normal profile is not changed.</source>
+        <translation>Ayrı bir kurtarma oturumu başlatın: geçici bir profilde fabrika varsayılanları, eklenti, MCP sunucusu veya beceri yok, agent araçları salt okunur. Normal profiliniz değiştirilmez.</translation>
     </message>
 </context>
 <context>
     <name>sentinel::desktop::ChatMessageListModel</name>
     <message>
-        <location filename="../apps/sentinel-desktop/src/ChatMessageListModel.cpp" line="44"/>
+        <location filename="../apps/sentinel-desktop/src/ChatMessageListModel.cpp" line="+44"/>
         <source>Response interrupted.</source>
-        <translation type="unfinished">Yanıt kesintiye uğradı.</translation>
+        <translation>Yanıt kesildi.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/ChatMessageListModel.cpp" line="46"/>
+        <location line="+2"/>
         <source>Response cancelled.</source>
-        <translation type="unfinished">Yanıt iptal edildi.</translation>
+        <translation>Yanıt iptal edildi.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/ChatMessageListModel.cpp" line="49"/>
+        <location line="+3"/>
         <source>Response failed.</source>
-        <translation type="unfinished">Yanıt başarısız oldu.</translation>
+        <translation>Yanıt başarısız oldu.</translation>
+    </message>
+</context>
+<context>
+    <name>sentinel::desktop::CoreWardenItem</name>
+    <message>
+        <location filename="../apps/sentinel-desktop/src/CoreWardenItem.cpp" line="+151"/>
+        <source>Starting Sentinel&apos;s background service…</source>
+        <translation>Sentinel&apos;in arka plan hizmeti başlatılıyor…</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Sentinel is working on a request.</source>
+        <translation>Sentinel bir istek üzerinde çalışıyor.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Ask anything. Switch to Agent to work with files in your workspace.</source>
+        <translation>İstediğinizi sorun. Çalışma alanınızdaki dosyalarla çalışmak için Agent&apos;a geçin.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Choose a model in Models to start chatting.</source>
+        <translation>Sohbete başlamak için Modeller bölümünden bir model seçin.</translation>
     </message>
 </context>
 <context>
     <name>sentinel::desktop::DaemonClient</name>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DaemonClient.cpp" line="108"/>
+        <location filename="../apps/sentinel-desktop/src/DaemonClient.cpp" line="+119"/>
         <source>Reconnecting to daemon…</source>
-        <translation type="unfinished"></translation>
+        <translation>Daemon&apos;a yeniden bağlanılıyor…</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DaemonClient.cpp" line="108"/>
+        <location line="+0"/>
         <source>Connecting to daemon…</source>
-        <translation type="unfinished"></translation>
+        <translation>Daemon&apos;a bağlanılıyor…</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DaemonClient.cpp" line="116"/>
+        <location line="+8"/>
         <source>Disconnecting from daemon…</source>
-        <translation type="unfinished"></translation>
+        <translation>Daemon bağlantısı kesiliyor…</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DaemonClient.cpp" line="121"/>
+        <location line="+5"/>
         <source>Daemon disconnected.</source>
-        <translation type="unfinished"></translation>
+        <translation>Daemon bağlantısı kesildi.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DaemonClient.cpp" line="140"/>
+        <location line="+22"/>
+        <source>Sentinel daemon is serving its maximum number of clients; retrying.</source>
+        <translation>Sentinel daemon en fazla istemci sayısına hizmet veriyor; yeniden deneniyor.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Daemon disconnected; reconnecting…</source>
-        <translation type="unfinished"></translation>
+        <translation>Daemon bağlantısı kesildi; yeniden bağlanılıyor…</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DaemonClient.cpp" line="141"/>
+        <location line="+1"/>
         <source>Daemon unavailable.</source>
-        <translation type="unfinished"></translation>
+        <translation>Daemon kullanılamıyor.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DaemonClient.cpp" line="245"/>
-        <location filename="../apps/sentinel-desktop/src/DaemonClient.cpp" line="296"/>
-        <location filename="../apps/sentinel-desktop/src/DaemonClient.cpp" line="322"/>
+        <location line="+108"/>
+        <location line="+66"/>
+        <location line="+26"/>
         <source>Daemon protocol is incompatible.</source>
-        <translation type="unfinished"></translation>
+        <translation>Daemon protokolü uyumsuz.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DaemonClient.cpp" line="332"/>
-        <location filename="../apps/sentinel-desktop/src/DaemonClient.cpp" line="336"/>
+        <location line="-43"/>
+        <source>Sentinel daemon is serving its maximum number of clients.</source>
+        <translation>Sentinel daemon en fazla istemci sayısına hizmet veriyor.</translation>
+    </message>
+    <message>
+        <location line="+53"/>
+        <location line="+4"/>
         <source>Daemon connected.</source>
-        <translation type="unfinished"></translation>
+        <translation>Daemon bağlandı.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DaemonClient.cpp" line="337"/>
+        <location line="+1"/>
         <source>Daemon is shutting down.</source>
-        <translation type="unfinished"></translation>
+        <translation>Daemon kapanıyor.</translation>
     </message>
 </context>
 <context>
     <name>sentinel::desktop::DesktopBackupHelper</name>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="25"/>
+        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="+33"/>
         <source>Backup transfer failed. Check the daemon connection and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yedek aktarımı başarısız oldu. Daemon bağlantısını denetleyip yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="33"/>
+        <location line="+8"/>
         <source>The daemon is unavailable.</source>
-        <translation type="unfinished"></translation>
+        <translation>Daemon kullanılamıyor.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="43"/>
+        <location line="+43"/>
         <source>Choose a destination and connect to the daemon.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bir hedef seçin ve daemon&apos;a bağlanın.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="45"/>
+        <location line="+2"/>
         <source>Preparing backup…</source>
         <translation>Yedek hazırlanıyor…</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="52"/>
+        <location line="+9"/>
         <source>Choose a readable Sentinel JSON backup no larger than 16 MB.</source>
-        <translation type="unfinished"></translation>
+        <translation>16 MB&apos;tan büyük olmayan, okunabilir bir Sentinel JSON yedeği seçin.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="57"/>
+        <location line="+5"/>
         <source>This file is not a supported Sentinel backup.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu dosya desteklenen bir Sentinel yedeği değil.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="60"/>
+        <location line="+3"/>
         <source>The backup manifest is invalid.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yedek bildirimi geçersiz.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="63"/>
+        <location line="+3"/>
         <source>The backup contains no supported data.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yedek, desteklenen veri içermiyor.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="65"/>
+        <location line="+2"/>
         <source>%1 · %2 bytes · created %3
 Contains: %4
 Credentials and model binaries are excluded. The daemon validates the complete file before applying it.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 · %2 bayt · oluşturulma: %3
+İçerik: %4
+Kimlik bilgileri ve model ikili dosyaları hariç tutulur. Daemon, uygulamadan önce dosyanın tamamını doğrular.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="67"/>
+        <location line="+2"/>
         <source>Backup inspected. Select the data to restore and confirm the import.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yedek incelendi. Geri yüklenecek verileri seçin ve içe aktarmayı onaylayın.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="71"/>
+        <location line="+6"/>
         <source>Inspect a backup and connect to the daemon first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Önce bir yedeği inceleyin ve daemon&apos;a bağlanın.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="72"/>
+        <location line="+1"/>
         <source>Select only data present in this backup.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yalnızca bu yedekte bulunan verileri seçin.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="75"/>
+        <location line="+3"/>
         <source>Uploading and validating backup…</source>
-        <translation type="unfinished"></translation>
+        <translation>Yedek yükleniyor ve doğrulanıyor…</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="78"/>
+        <location line="+10"/>
+        <source>Archive cancellation requested; waiting for the job identity.</source>
+        <translation>Arşiv iptali istendi; iş kimliği bekleniyor.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>Backup transfer cancelled.</source>
         <translation>Yedek aktarımı iptal edildi.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="80"/>
+        <location line="+4"/>
         <source>The backup operation was rejected (%1). Existing data has not been reported as successfully changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yedek işlemi reddedildi (%1). Mevcut verilerin başarıyla değiştiği bildirilmedi.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="84"/>
+        <location line="+4"/>
         <source>Invalid backup transfer response.</source>
-        <translation type="unfinished"></translation>
+        <translation>Geçersiz yedek aktarım yanıtı.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="89"/>
+        <location line="+5"/>
         <source>Invalid backup chunk.</source>
-        <translation type="unfinished"></translation>
+        <translation>Geçersiz yedek parçası.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="93"/>
+        <location line="+4"/>
         <source>Invalid backup acknowledgement.</source>
-        <translation type="unfinished"></translation>
+        <translation>Geçersiz yedek onayı.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="95"/>
+        <location line="+2"/>
         <source>Backup restored successfully.</source>
         <translation>Yedek geri yüklendi.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="102"/>
+        <location line="+7"/>
         <source>Backup integrity verification failed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yedek bütünlük doğrulaması başarısız oldu.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="104"/>
+        <location line="+2"/>
         <source>Could not save the backup. Check the destination and free space.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yedek kaydedilemedi. Hedefi ve boş alanı denetleyin.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopBackupHelper.cpp" line="105"/>
+        <location line="+1"/>
         <source>Backup saved successfully.</source>
         <translation>Yedek kaydedildi.</translation>
+    </message>
+    <message>
+        <location filename="../apps/sentinel-desktop/src/DesktopMemoryArchive.cpp" line="+61"/>
+        <source>Choose a new archive filename; existing files are never overwritten.</source>
+        <translation>Yeni bir arşiv dosya adı seçin; mevcut dosyaların üzerine hiçbir zaman yazılmaz.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Cannot create a private archive staging file.</source>
+        <translation>Özel arşiv hazırlama dosyası oluşturulamıyor.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Creating a consistent memory snapshot…</source>
+        <translation>Tutarlı bir bellek anlık görüntüsü oluşturuluyor…</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Choose a regular archive within the configured byte limit.</source>
+        <translation>Yapılandırılmış bayt sınırı içinde normal bir arşiv seçin.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>The archive cannot be read.</source>
+        <translation>Arşiv okunamıyor.</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Uploading archive for authorized preflight…</source>
+        <translation>Yetkili ön denetim için arşiv yükleniyor…</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Restoring atomically; cancellation is available until commit starts…</source>
+        <translation>Atomik olarak geri yükleniyor; işleme başlayana kadar iptal edilebilir…</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Archive operation failed (%1). Restore outcome after transport loss may be unknown; inspect the scope before retrying.</source>
+        <translation>Arşiv işlemi başarısız oldu (%1). Aktarım kaybından sonra geri yükleme sonucu bilinmiyor olabilir; yeniden denemeden önce kapsamı inceleyin.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Invalid archive job identity.</source>
+        <translation>Geçersiz arşiv iş kimliği.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Archive failed: %1. No incomplete restore is reported as successful.</source>
+        <translation>Arşiv başarısız oldu: %1. Tamamlanmamış hiçbir geri yükleme başarılı olarak bildirilmez.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Archive cancelled. Uncommitted restore changes were rolled back.</source>
+        <translation>Arşiv iptal edildi. İşlenmemiş geri yükleme değişiklikleri geri alındı.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Memory archive restored successfully.</source>
+        <translation>Bellek arşivi başarıyla geri yüklendi.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Archive v%1 · %2 records · %3 chunks · %4 bytes. Scope/owners and integrity validated. Hashes provide integrity, not authenticity or encryption. Conflicts are never overwritten.</source>
+        <translation>Arşiv v%1 · %2 kayıt · %3 parça · %4 bayt. Kapsam/sahipler ve bütünlük doğrulandı. Özetler bütünlük sağlar; özgünlük veya şifreleme sağlamaz. Çakışmaların üzerine hiçbir zaman yazılmaz.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Preflight complete. Confirm the import or cancel.</source>
+        <translation>Ön denetim tamamlandı. İçe aktarmayı onaylayın veya iptal edin.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Invalid archive upload offset.</source>
+        <translation>Geçersiz arşiv yükleme konumu.</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Invalid archive size.</source>
+        <translation>Geçersiz arşiv boyutu.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Archive chunk or disk write failed; no completed file was published.</source>
+        <translation>Arşiv parçası veya disk yazma işlemi başarısız oldu; tamamlanmış hiçbir dosya yayımlanmadı.</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Archive integrity or disk flush failed.</source>
+        <translation>Arşiv bütünlüğü veya disk boşaltma işlemi başarısız oldu.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Destination exists or atomic publication failed; no unrelated file was overwritten.</source>
+        <translation>Hedef zaten var veya atomik yayımlama başarısız oldu; ilgisiz hiçbir dosyanın üzerine yazılmadı.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Memory scope archive saved successfully.</source>
+        <translation>Bellek kapsamı arşivi başarıyla kaydedildi.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>%1 · %2 records processed. Transfer %3/%4 bytes; cancellation remains explicit.</source>
+        <translation>%1 · %2 kayıt işlendi. Aktarım %3/%4 bayt; iptal açıkça yapılmaya devam eder.</translation>
     </message>
 </context>
 <context>
     <name>sentinel::desktop::DesktopRuntimeClient</name>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopRuntimeClient.cpp" line="84"/>
-        <location filename="../apps/sentinel-desktop/src/DesktopRuntimeClient.cpp" line="822"/>
+        <location filename="../apps/sentinel-desktop/src/DesktopRuntimeClient.cpp" line="+100"/>
+        <source>Deletion could not be confirmed. Refresh the conversation list before retrying.</source>
+        <translation>Silme doğrulanamadı. Yeniden denemeden önce sohbet listesini yenileyin.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Stop the active response before deleting this conversation.</source>
+        <translation>Bu sohbeti silmeden önce etkin yanıtı durdurun.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The conversation could not be deleted: %1</source>
+        <translation>Sohbet silinemedi: %1</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <location line="+891"/>
         <source>The selected provider is unavailable. Check that its server is running and its endpoint is correct in Settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>Seçili sağlayıcı kullanılamıyor. Sunucusunun çalıştığını ve uç noktasının Ayarlar&apos;da doğru olduğunu denetleyin.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopRuntimeClient.cpp" line="87"/>
+        <location line="-888"/>
         <source>The selected model is unavailable. Load the model in its server and select an available model.</source>
-        <translation type="unfinished"></translation>
+        <translation>Seçili model kullanılamıyor. Modeli sunucusunda yükleyin ve kullanılabilir bir model seçin.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopRuntimeClient.cpp" line="90"/>
+        <location line="+3"/>
         <source>Another request is still running. Wait for it or stop it before retrying.</source>
-        <translation type="unfinished"></translation>
+        <translation>Başka bir istek hâlâ çalışıyor. Yeniden denemeden önce bitmesini bekleyin veya durdurun.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopRuntimeClient.cpp" line="91"/>
+        <location line="+1"/>
         <source>The message could not be sent: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>İleti gönderilemedi: %1</translation>
+    </message>
+    <message>
+        <location line="+769"/>
+        <source>The conversation store rejected deletion.</source>
+        <translation>Sohbet deposu silme işlemini reddetti.</translation>
     </message>
 </context>
 <context>
     <name>sentinel::desktop::DesktopShellViewModel</name>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopShellViewModel.cpp" line="258"/>
+        <location filename="../apps/sentinel-desktop/src/DesktopShellViewModel.cpp" line="+276"/>
         <source>System</source>
-        <translation type="unfinished">Sistem</translation>
+        <translation>Sistem</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopShellViewModel.cpp" line="258"/>
+        <location line="+0"/>
         <source>Daemon request failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Daemon isteği başarısız oldu</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopShellViewModel.cpp" line="339"/>
+        <location line="+93"/>
         <source>Agent</source>
-        <translation>Temsilci</translation>
+        <translation>Agent</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopShellViewModel.cpp" line="339"/>
+        <location line="+0"/>
         <source>Sentinel Assistant</source>
         <translation>Sentinel Asistanı</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopShellViewModel.cpp" line="340"/>
+        <location line="+1"/>
         <source>New response received: &quot;%1&quot;</source>
         <translation>Yeni yanıt alındı: &quot;%1&quot;</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopShellViewModel.cpp" line="2277"/>
+        <location line="+1925"/>
+        <source>Voice input needs a speech engine and model. Configure Local Whisper or choose system dictation in Voice &amp; Audio.</source>
+        <translation>Sesli giriş için bir konuşma motoru ve modeli gerekir. Ses bölümünde yerel Whisper&apos;ı yapılandırın veya sistem dikte özelliğini seçin.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Microphone or speech recognition access was denied. Allow access in your system privacy settings and try again.</source>
+        <translation>Mikrofon veya konuşma tanıma erişimi reddedildi. Sistem gizlilik ayarlarınızdan erişime izin verip yeniden deneyin.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The microphone is unavailable. Check your input device in Voice &amp; Audio and try again.</source>
+        <translation>Mikrofon kullanılamıyor. Ses bölümünde giriş aygıtınızı denetleyip yeniden deneyin.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No speech was detected. Check your microphone and try again.</source>
+        <translation>Konuşma algılanmadı. Mikrofonunuzu denetleyip yeniden deneyin.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Speech recognition failed. Check your speech engine in Voice &amp; Audio and try again.</source>
+        <translation>Konuşma tanıma başarısız oldu. Ses bölümünde konuşma motorunuzu denetleyip yeniden deneyin.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Voice input cancelled.</source>
+        <translation>Sesli giriş iptal edildi.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This audio format is not supported by the selected speech engine.</source>
+        <translation>Bu ses biçimi seçili konuşma motoru tarafından desteklenmiyor.</translation>
+    </message>
+    <message>
+        <location line="+44"/>
+        <source>Local Whisper is not ready, so system dictation is being used instead.</source>
+        <translation>Yerel Whisper hazır değil, bu yüzden bunun yerine sistem dikte özelliği kullanılıyor.</translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>Local voice input is unavailable. Configure Whisper and enable transcription in Settings → Voice &amp; Audio, or choose system dictation.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yerel sesli giriş kullanılamıyor. Ayarlar → Ses bölümünde Whisper&apos;ı yapılandırıp yazıya dökmeyi etkinleştirin veya sistem dikte özelliğini seçin.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopShellViewModel.cpp" line="2281"/>
+        <location line="+4"/>
+        <location line="+2"/>
         <source>Local voice input is unavailable. Configure Whisper or choose system dictation.</source>
-        <translation type="unfinished"></translation>
+        <translation>Yerel sesli giriş kullanılamıyor. Whisper&apos;ı yapılandırın veya sistem dikte özelliğini seçin.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopShellViewModel.cpp" line="5440"/>
+        <location line="+3261"/>
         <source>Attach at most four files, each up to 4 MB.</source>
-        <translation type="unfinished"></translation>
+        <translation>En fazla dört dosya ekleyin, her biri en çok 4 MB olabilir.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopShellViewModel.cpp" line="6065"/>
+        <location line="+625"/>
         <source>Reattach this file before sending.</source>
-        <translation type="unfinished"></translation>
+        <translation>Göndermeden önce bu dosyayı yeniden ekleyin.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopShellViewModel.cpp" line="7149"/>
+        <location line="+560"/>
+        <source>Sentinel recovered from a local settings problem. Review your preferences if anything looks incorrect.</source>
+        <translation>Sentinel yerel bir ayar sorunundan kurtarıldı. Bir şey yanlış görünüyorsa tercihlerinizi gözden geçirin.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>The Sentinel daemon is unavailable. Some features stay disabled until it reconnects.</source>
+        <translation>Sentinel daemon kullanılamıyor. Bazı özellikler yeniden bağlanana kadar devre dışı kalır.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Retry</source>
+        <translation>Yeniden dene</translation>
+    </message>
+    <message>
+        <location line="+35"/>
+        <source>Lost connection to the Sentinel daemon. Reconnecting…</source>
+        <translation>Sentinel daemon ile bağlantı kesildi. Yeniden bağlanılıyor…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Reconnect</source>
+        <translation>Yeniden bağlan</translation>
+    </message>
+    <message>
+        <location line="+662"/>
         <source>Ready — daemon connected</source>
-        <translation type="unfinished"></translation>
+        <translation>Hazır — daemon bağlı</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/DesktopShellViewModel.cpp" line="7150"/>
+        <location line="+1"/>
         <source>Loading authoritative state…</source>
-        <translation type="unfinished"></translation>
+        <translation>Yetkili durum yükleniyor…</translation>
     </message>
 </context>
 <context>
     <name>sentinel::desktop::NativeCompanionAdapter</name>
     <message>
-        <location filename="../apps/sentinel-desktop/src/NativeCompanionAdapter.cpp" line="84"/>
+        <location filename="../apps/sentinel-desktop/src/NativeCompanionAdapter.cpp" line="+126"/>
         <source>Quick Panel</source>
-        <translation type="unfinished"></translation>
+        <translation>Hızlı Panel</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/NativeCompanionAdapter.cpp" line="86"/>
+        <location line="+2"/>
         <source>Open Sentinel</source>
-        <translation type="unfinished"></translation>
+        <translation>Sentinel&apos;i aç</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/NativeCompanionAdapter.cpp" line="88"/>
+        <location line="+2"/>
         <source>Settings</source>
-        <translation type="unfinished">Ayarlar</translation>
+        <translation>Ayarlar</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/NativeCompanionAdapter.cpp" line="91"/>
+        <location line="+3"/>
         <source>Quit Sentinel</source>
-        <translation type="unfinished">Sentinel&apos;den Çık</translation>
+        <translation>Sentinel&apos;den çık</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/NativeCompanionAdapter.cpp" line="165"/>
+        <location line="+77"/>
         <source>Open Sentinel to review this notification.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu bildirimi gözden geçirmek için Sentinel&apos;i açın.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/NativeCompanionAdapter.cpp" line="179"/>
+        <location line="+14"/>
         <source>Open Sentinel to review this run or approval.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bu çalıştırmayı veya onayı gözden geçirmek için Sentinel&apos;i açın.</translation>
+    </message>
+</context>
+<context>
+    <name>sentinel::desktop::PortalShortcutBackend</name>
+    <message>
+        <location filename="../apps/sentinel-desktop/src/PortalShortcutBackend.cpp" line="+185"/>
+        <source>Toggle Sentinel Quick Panel</source>
+        <translation>Sentinel Hızlı Panel&apos;i aç/kapat</translation>
     </message>
 </context>
 <context>
     <name>sentinel::desktop::QuickPanelController</name>
     <message>
-        <location filename="../apps/sentinel-desktop/src/QuickPanelController.cpp" line="49"/>
+        <location filename="../apps/sentinel-desktop/src/QuickPanelController.cpp" line="+49"/>
         <source>Loading voice state…</source>
-        <translation type="unfinished"></translation>
+        <translation>Ses durumu yükleniyor…</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/QuickPanelController.cpp" line="50"/>
+        <location line="+1"/>
         <source>Requesting microphone permission</source>
-        <translation type="unfinished"></translation>
+        <translation>Mikrofon izni isteniyor</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/QuickPanelController.cpp" line="51"/>
+        <location line="+1"/>
         <source>Preparing microphone…</source>
-        <translation type="unfinished"></translation>
+        <translation>Mikrofon hazırlanıyor…</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/QuickPanelController.cpp" line="52"/>
+        <location line="+1"/>
         <source>Processing speech…</source>
-        <translation type="unfinished"></translation>
+        <translation>Konuşma işleniyor…</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/QuickPanelController.cpp" line="54"/>
+        <location line="+2"/>
         <source>Voice error: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Ses hatası: %1</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/QuickPanelController.cpp" line="56"/>
+        <location line="+2"/>
         <source>Unavailable — STT runtime/model is not ready or voice is busy</source>
-        <translation type="unfinished"></translation>
+        <translation>Kullanılamıyor — STT çalışma zamanı/modeli hazır değil veya ses meşgul</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/QuickPanelController.cpp" line="107"/>
+        <location line="+91"/>
         <source>Approval needed</source>
-        <translation type="unfinished"></translation>
+        <translation>Onay gerekli</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/QuickPanelController.cpp" line="115"/>
+        <location line="-10"/>
         <source>Sentinel Agent: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Sentinel Agent: %1</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/QuickPanelController.cpp" line="116"/>
+        <location line="+0"/>
         <source>Open Sentinel to review this run.</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>sentinel::desktop::SingleInstanceGuard</name>
-    <message>
-        <source>System</source>
-        <translation type="vanished">Sistem</translation>
-    </message>
-    <message>
-        <source>Deep Link</source>
-        <translation type="vanished">Derin Bağlantı</translation>
-    </message>
-    <message>
-        <source>Received: %1</source>
-        <translation type="vanished">Alındı: %1</translation>
+        <translation>Bu çalıştırmayı gözden geçirmek için Sentinel&apos;i açın.</translation>
     </message>
 </context>
 <context>
     <name>sentinel::desktop::SystemDictationService</name>
     <message>
-        <location filename="../apps/sentinel-desktop/src/SystemDictationService.cpp" line="11"/>
+        <location filename="../apps/sentinel-desktop/src/SystemDictationService.cpp" line="+12"/>
         <source>Focus the message field and use Windows dictation (Win+H), or select Local Whisper.</source>
-        <translation type="unfinished"></translation>
+        <translation>İleti alanına odaklanıp Windows dikte özelliğini (Win+H) kullanın veya Yerel Whisper&apos;ı seçin.</translation>
     </message>
     <message>
-        <location filename="../apps/sentinel-desktop/src/SystemDictationService.cpp" line="13"/>
+        <location line="+2"/>
         <source>Use your desktop&apos;s dictation input method in the message field, or select Local Whisper.</source>
-        <translation type="unfinished"></translation>
+        <translation>İleti alanında masaüstünüzün dikte giriş yöntemini kullanın veya Yerel Whisper&apos;ı seçin.</translation>
     </message>
 </context>
 </TS>
