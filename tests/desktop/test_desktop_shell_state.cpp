@@ -80,6 +80,7 @@ private slots:
     void daemonStateMapsToBannerCategory();
 
     void daemonUnavailableBannerAppearsAndDismisses();
+    void samplingSettingsShowTheStoredValuesWithADaemon();
     void daemonUnavailableBannerWaitsForGracePeriod();
     void repeatedEquivalentErrorsAreDeduplicated();
 };
@@ -246,6 +247,34 @@ void DesktopShellStateTest::daemonStateMapsToBannerCategory() {
         !sentinel::desktop::desktopErrorCategoryForDaemonState(State::ShuttingDown).has_value());
     QVERIFY(
         !sentinel::desktop::desktopErrorCategoryForDaemonState(State::VersionMismatch).has_value());
+}
+
+void DesktopShellStateTest::samplingSettingsShowTheStoredValuesWithADaemon() {
+    // With a daemon the controller is a projection that carries no sampling fields; the
+    // Settings sliders must still show and follow the stored values, or moving a slider
+    // appears to do nothing.
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    sentinel::core::AppSettings appSettings(
+        std::make_unique<sentinel::core::InMemorySettingsStore>(),
+        sentinel::core::inMemoryTestCredentialStore());
+    appSettings.setLocalInferenceTemperature(0.35);
+    appSettings.setLocalInferenceTopP(0.6);
+    appSettings.setLocalInferenceMaxTokens(777);
+    sentinel::core::ModeManager modes;
+    sentinel::desktop::DaemonClient transport(directory.filePath(QStringLiteral("absent.sock")),
+                                              500, 1000);
+    sentinel::desktop::DesktopRuntimeClient runtime(transport);
+    DesktopShellViewModel shell(runtime, modes, appSettings);
+    QCOMPARE(shell.localInferenceTemperature(), 0.35);
+    QCOMPARE(shell.localInferenceTopP(), 0.6);
+    QCOMPARE(shell.localInferenceMaxTokens(), 777);
+
+    QSignalSpy changed(&shell, &DesktopShellViewModel::localInferenceChanged);
+    shell.setLocalInferenceTemperature(1.1);
+    QCOMPARE(shell.localInferenceTemperature(), 1.1);
+    QCOMPARE(appSettings.localInferenceTemperature(), 1.1);
+    QVERIFY(changed.size() >= 1);
 }
 
 void DesktopShellStateTest::daemonUnavailableBannerAppearsAndDismisses() {

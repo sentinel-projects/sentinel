@@ -556,14 +556,19 @@ DesktopShellViewModel::DesktopShellViewModel(DesktopControllerBridge::Source sou
     });
     connect(&settings_, &core::AppSettings::localInferenceTimeoutMsChanged, this, [this]() {
         controller_.setLocalInferenceTimeoutMs(settings_.localInferenceTimeoutMs());
+        emit localInferenceChanged();
     });
     connect(&settings_, &core::AppSettings::localInferenceTemperatureChanged, this, [this]() {
         controller_.setLocalInferenceTemperature(settings_.localInferenceTemperature());
+        emit localInferenceChanged();
     });
-    connect(&settings_, &core::AppSettings::localInferenceTopPChanged, this,
-            [this]() { controller_.setLocalInferenceTopP(settings_.localInferenceTopP()); });
+    connect(&settings_, &core::AppSettings::localInferenceTopPChanged, this, [this]() {
+        controller_.setLocalInferenceTopP(settings_.localInferenceTopP());
+        emit localInferenceChanged();
+    });
     connect(&settings_, &core::AppSettings::localInferenceMaxTokensChanged, this, [this]() {
         controller_.setLocalInferenceMaxTokens(settings_.localInferenceMaxTokens());
+        emit localInferenceChanged();
     });
     connect(&settings_, &core::AppSettings::promptContextInjectionEnabledChanged, this, [this]() {
         controller_.setPromptContextInjectionEnabled(settings_.promptContextInjectionEnabled());
@@ -3288,7 +3293,8 @@ void DesktopShellViewModel::setLocalInferenceStreamingEnabled(bool enabled) {
 }
 
 int DesktopShellViewModel::localInferenceTimeoutMs() const {
-    return controller_.localInferenceTimeoutMs();
+    // Settings are authoritative; a daemon projection of the controller has no such field.
+    return settings_.localInferenceTimeoutMs();
 }
 
 void DesktopShellViewModel::setLocalInferenceTimeoutMs(int timeoutMs) {
@@ -3299,7 +3305,8 @@ void DesktopShellViewModel::setLocalInferenceTimeoutMs(int timeoutMs) {
 }
 
 double DesktopShellViewModel::localInferenceTemperature() const {
-    return controller_.localInferenceTemperature();
+    // Settings are authoritative; a daemon projection of the controller has no such field.
+    return settings_.localInferenceTemperature();
 }
 
 void DesktopShellViewModel::setLocalInferenceTemperature(double temperature) {
@@ -3310,7 +3317,8 @@ void DesktopShellViewModel::setLocalInferenceTemperature(double temperature) {
 }
 
 double DesktopShellViewModel::localInferenceTopP() const {
-    return controller_.localInferenceTopP();
+    // Settings are authoritative; a daemon projection of the controller has no such field.
+    return settings_.localInferenceTopP();
 }
 
 void DesktopShellViewModel::setLocalInferenceTopP(double topP) {
@@ -3321,7 +3329,8 @@ void DesktopShellViewModel::setLocalInferenceTopP(double topP) {
 }
 
 int DesktopShellViewModel::localInferenceMaxTokens() const {
-    return controller_.localInferenceMaxTokens();
+    // Settings are authoritative; a daemon projection of the controller has no such field.
+    return settings_.localInferenceMaxTokens();
 }
 
 void DesktopShellViewModel::setLocalInferenceMaxTokens(int maxTokens) {
