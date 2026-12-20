@@ -147,6 +147,7 @@ void DaemonClient::onDisconnected() {
     if (m_manualDisconnect || m_state == ConnectionState::VersionMismatch) {
         return;
     }
+    const bool capacityRejected = m_capacityRejected;
     if (m_capacityRejected) {
         m_capacityRejected = false;
         setState(ConnectionState::Unavailable,
@@ -163,6 +164,9 @@ void DaemonClient::onDisconnected() {
     failPending(Error::DaemonUnavailable, QStringLiteral("daemon-unavailable"));
     if (!m_reconnectTimer.isActive()) {
         m_reconnectTimer.start();
+    }
+    if (!capacityRejected) {
+        emit connectionAttemptFailed();
     }
 }
 QString DaemonClient::request(Command command, const QJsonObject& payload) {

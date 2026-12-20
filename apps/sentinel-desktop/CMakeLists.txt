@@ -14,6 +14,7 @@ endif()
 
 add_library(sentinel_desktop_ipc STATIC
     include/sentinel/desktop/DaemonClient.h
+    include/sentinel/desktop/DaemonRelaunchPolicy.h
     src/DaemonClient.cpp
 )
 target_include_directories(sentinel_desktop_ipc PUBLIC

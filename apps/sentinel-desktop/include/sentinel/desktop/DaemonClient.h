@@ -87,6 +87,9 @@ public:
 signals:
     void daemonReachableChanged();
     void connectionStateChanged();
+    // Every failed or lost connection attempt, even while the state stays Reconnecting;
+    // not emitted for a manual disconnect, an incompatible daemon or a full daemon.
+    void connectionAttemptFailed();
     void statusChanged();
     void errorChanged();
     void statusReceived(const QJsonObject& status);

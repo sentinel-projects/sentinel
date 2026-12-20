@@ -21,6 +21,7 @@
 #include "sentinel/core/platform/StandardPathProvider.h"
 #include "sentinel/core/security/StaticSandboxPolicy.h"
 #include "sentinel/desktop/DaemonClient.h"
+#include "sentinel/desktop/DaemonRelaunchPolicy.h"
 #include "sentinel/desktop/DesktopBackupHelper.h"
 #include "sentinel/desktop/DesktopControllerBridge.h"
 #include "sentinel/desktop/DesktopModelHelper.h"
@@ -1164,6 +1165,35 @@ private slots:
         for (const auto& response : replies) {
             QVERIFY(response[0].toString() != second);
         }
+    }
+    void everyLostConnectionAttemptIsReportedForRelaunch() {
+        // Once connected, a vanished daemon keeps the client in Reconnecting; the
+        // desktop must still hear about each failed attempt to start the daemon again.
+        auto peer = std::make_unique<Peer>();
+        DaemonClient client(peer->path, 1000, 50);
+        QVERIFY(peer->connect(client));
+        QTRY_VERIFY(client.daemonReachable());
+        QSignalSpy failures(&client, &DaemonClient::connectionAttemptFailed);
+        peer.reset();
+        QTRY_COMPARE(client.connectionState(), DaemonClient::ConnectionState::Reconnecting);
+        QTRY_VERIFY(failures.size() >= 3);
+        client.disconnectFromDaemon();
+        const auto settled = failures.size();
+        QTest::qWait(200);
+        QCOMPARE(failures.size(), settled);
+    }
+    void relaunchPolicyBacksOffAndResetsAfterConnecting() {
+        sentinel::desktop::DaemonRelaunchPolicy policy;
+        QVERIFY(policy.shouldLaunch(0));
+        QVERIFY(!policy.shouldLaunch(1999));
+        QVERIFY(policy.shouldLaunch(2000));
+        QVERIFY(!policy.shouldLaunch(5999));
+        QVERIFY(policy.shouldLaunch(6000));
+        for (qint64 now = 6000; now < 600000; now += 1000)
+            policy.shouldLaunch(now);
+        QCOMPARE(policy.currentDelayMs(), sentinel::desktop::DaemonRelaunchPolicy::kMaximumDelayMs);
+        policy.connected();
+        QCOMPARE(policy.currentDelayMs(), sentinel::desktop::DaemonRelaunchPolicy::kInitialDelayMs);
     }
     void handshakeStatusAndDisconnect() {
         Peer peer;

@@ -10,6 +10,7 @@
 #include "sentinel/core/app/AgentInspectorService.h"
 #include "sentinel/core/app/AppSettings.h"
 #include "sentinel/core/platform/StandardPathProvider.h"
+#include "sentinel/desktop/DaemonRelaunchPolicy.h"
 #include "sentinel/desktop/DesktopRuntimeClient.h"
 #include "sentinel/desktop/DesktopShellViewModel.h"
 #include "sentinel/desktop/WindowStatePersistence.h"
@@ -17,6 +18,7 @@
 
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QElapsedTimer>
 #include <QQmlApplicationEngine>
 #include <QTemporaryDir>
 #include <QTranslator>
@@ -44,6 +46,10 @@ private:
     char** m_argv;
     QCommandLineParser m_parser;
     std::unique_ptr<QProcess> m_daemonProcess;
+    // The daemon may die after the desktop has connected (crash, OOM kill, update);
+    // the desktop starts it again with back-off instead of only once at startup.
+    DaemonRelaunchPolicy m_daemonRelaunch;
+    QElapsedTimer m_daemonRelaunchClock;
 
     bool m_verbose{false};
     bool m_quiet{false};

@@ -98,10 +98,10 @@ QString ApplicationBootstrapper::daemonEndpoint() const {
 }
 
 void ApplicationBootstrapper::ensureBackgroundDaemon() {
-    if (m_daemonProcess) {
-        qInfo().noquote() << "Background daemon launch already attempted or disabled.";
+    if (!m_daemonRelaunchClock.isValid())
+        m_daemonRelaunchClock.start();
+    if (!m_daemonRelaunch.shouldLaunch(m_daemonRelaunchClock.elapsed()))
         return;
-    }
 
     const QString daemonBinary = discoverDaemonBinary();
     if (daemonBinary.isEmpty()) {
@@ -109,6 +109,7 @@ void ApplicationBootstrapper::ensureBackgroundDaemon() {
         return;
     }
 
+    qInfo().noquote() << "Starting background daemon:" << daemonBinary;
     m_daemonProcess = std::make_unique<QProcess>(this);
     QStringList arguments;
     const auto endpoint = m_parser.value(QStringLiteral("daemon-socket"));
@@ -296,10 +297,14 @@ bool ApplicationBootstrapper::setupQmlEngine(QApplication& app) {
         new DesktopModelHelper(*m_daemonClient, QStringLiteral("lmStudioLibraryFetcher"), this);
 
     QObject::connect(m_daemonClient.get(), &DaemonClient::connectionStateChanged, this, [this] {
-        if (m_daemonClient->connectionState() == DaemonClient::ConnectionState::Unavailable &&
-            !m_parser.isSet(QStringLiteral("no-daemon-start"))) {
+        if (m_daemonClient->daemonReachable())
+            m_daemonRelaunch.connected();
+    });
+    // Each failed attempt counts, also while the client stays in Reconnecting after a
+    // daemon that was running has gone away.
+    QObject::connect(m_daemonClient.get(), &DaemonClient::connectionAttemptFailed, this, [this] {
+        if (!m_parser.isSet(QStringLiteral("no-daemon-start")))
             ensureBackgroundDaemon();
-        }
     });
     auto* daemonClient = m_daemonClient.get();
 
