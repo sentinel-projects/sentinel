@@ -1205,8 +1205,11 @@ void AgentRuntime::configureLoop(AgentLoop& loop, const QString& sessionId,
         memoryStore_, chatHistoryStore_,
         boundPlanner ? boundPlanner->modelBinding().capabilities.contextWindow.value_or(0) : 0,
         boundPlanner ? boundPlanner->modelBinding().capabilities.maxOutputTokens.value_or(0) : 0);
-    if (chatHistoryStore_ && chatHistoryStore_->isAvailable()) {
-        const auto messages = chatHistoryStore_->recentMessages(7);
+    // The intent classifier sees the same turns as the planner: this conversation's when the
+    // caller scoped the run to one, never another conversation's latest messages.
+    if (options.conversation || (chatHistoryStore_ && chatHistoryStore_->isAvailable())) {
+        const auto messages =
+            options.conversation ? *options.conversation : chatHistoryStore_->recentMessages(7);
         QStringList recent;
         for (int i = qMax(0, static_cast<int>(messages.size()) - 7); i < messages.size(); ++i) {
             const auto& message = messages.at(i);
