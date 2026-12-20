@@ -201,6 +201,7 @@ ApplicationWindow {
                     ModelsPage {
                         id: modelsPage
                         anchors.fill: parent
+                        onChatRequested: root.navigateToPage("Dashboard")
                         visible: opacity > 0
                         opacity: root.currentShellPage === "Models" ? 1.0 : 0.0
 

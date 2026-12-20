@@ -190,12 +190,16 @@ void DaemonModelHelpers::rebuildModelRows() {
                 {"size", entry.sizeBytes ? QLocale().formattedDataSize(*entry.sizeBytes, 2) + " (" +
                                                QString::number(*entry.sizeBytes) + " bytes)"
                                          : "—"},
-                {"description", repository.pipelineTask.isEmpty()
-                                    ? "Model repository; review the source for runtime and "
-                                      "installation requirements."
-                                    : QString("Source task: %1. Review the publisher's model card "
-                                              "for requirements and examples.")
-                                          .arg(repository.pipelineTask)},
+                {"description",
+                 !entry.localFile.isEmpty()
+                     // A file on this computer: say where it is instead of repository advice.
+                     ? QString("Model file on this computer: %1").arg(entry.localFile)
+                     : repository.pipelineTask.isEmpty()
+                           ? QString("Model repository; review the source for runtime and "
+                                     "installation requirements.")
+                           : QString("Source task: %1. Review the publisher's model card "
+                                     "for requirements and examples.")
+                                 .arg(repository.pipelineTask)},
                 {"runtimeNote",
                  repository.gated
                      ? "The publisher requires access approval on Hugging Face before downloading."

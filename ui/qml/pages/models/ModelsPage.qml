@@ -37,6 +37,9 @@ Item {
     readonly property var studioModels: lmStudioLibraryFetcher.modelsJson !== undefined
         ? JSON.parse(lmStudioLibraryFetcher.modelsJson) : JSON.parse(JSON.stringify(lmStudioLibraryFetcher.models || []))
 
+    // Asked when the user picks an installed model to chat with.
+    signal chatRequested()
+
     FileDialog {
         id: ggufImportDialog
         title: qsTr("Import a local GGUF model")
@@ -1167,7 +1170,10 @@ Item {
                                 spacing: 2
                                 Label {
                                     Layout.fillWidth: true
-                                    text: modelDelegate.modelData.familyName || modelDelegate.selectedModel.name
+                                    // One file: its full name, so sizes such as 1.7B and 4B stay visible.
+                                    text: modelDelegate.variants.length > 1 && modelDelegate.modelData.familyName
+                                          ? modelDelegate.modelData.familyName
+                                          : String(modelDelegate.selectedModel.name || "").replace(/\.gguf$/i, "").trim()
                                     font.pixelSize: SentinelTheme.fontControl
                                     font.weight: Font.Medium
                                     color: SentinelTheme.textPrimary
@@ -1305,6 +1311,21 @@ Item {
 
                                     Item { Layout.fillWidth: true }
 
+                                    // An installed GGUF can be used right away: select it and
+                                    // open the chat, where Sentinel starts llama.cpp for it.
+                                    SentinelButton {
+                                        objectName: "modelUseInChatButton"
+                                        visible: modelDelegate.selectedModel.gguf === true
+                                        text: qsTr("Use in chat")
+                                        Accessible.name: qsTr("Use %1 in chat").arg(modelDelegate.selectedModel.name)
+                                        accent: modelsPage.modeAccent
+                                        implicitHeight: 28
+                                        onClicked: {
+                                            ggufLibraryFetcher.select(modelDelegate.selectedModel.id)
+                                            modelsPage.chatRequested()
+                                        }
+                                    }
+
                                     Button {
                                         id: detailsBtnInstalled
                                         implicitHeight: 24
@@ -1358,47 +1379,47 @@ Item {
                     }
                 }
             }
-        }
-        Flow {
-            Layout.fillWidth: true
-            spacing: SentinelTheme.spaceSm
-            SentinelButton {
-                objectName: "modelsPreviousPage"
-                text: qsTr("Previous page")
-                enabled: modelsPage.currentPage > 0
-                onClicked: { modelsPage.currentPage--; modelGrid.positionViewAtBeginning() }
+            Flow {
+                Layout.fillWidth: true
+                spacing: SentinelTheme.spaceSm
+                SentinelButton {
+                    objectName: "modelsPreviousPage"
+                    text: qsTr("Previous page")
+                    enabled: modelsPage.currentPage > 0
+                    onClicked: { modelsPage.currentPage--; modelGrid.positionViewAtBeginning() }
+                }
+                Label {
+                    text: qsTr("Page %1 / %2 · %3 per page").arg(modelsPage.currentPage + 1).arg(modelsPage.pageCount).arg(modelsPage.modelsPerPage)
+                    color: SentinelTheme.textMuted
+                    padding: SentinelTheme.spaceSm
+                }
+                SentinelButton {
+                    objectName: "modelsNextPage"
+                    text: qsTr("Next page")
+                    enabled: modelsPage.currentPage + 1 < modelsPage.pageCount
+                    onClicked: { modelsPage.currentPage++; modelGrid.positionViewAtBeginning() }
+                }
             }
-            Label {
-                text: qsTr("Page %1 / %2 · %3 per page").arg(modelsPage.currentPage + 1).arg(modelsPage.pageCount).arg(modelsPage.modelsPerPage)
-                color: SentinelTheme.textMuted
-                padding: SentinelTheme.spaceSm
-            }
-            SentinelButton {
-                objectName: "modelsNextPage"
-                text: qsTr("Next page")
-                enabled: modelsPage.currentPage + 1 < modelsPage.pageCount
-                onClicked: { modelsPage.currentPage++; modelGrid.positionViewAtBeginning() }
-            }
-        }
-        Flow {
-            Layout.fillWidth: true
-            visible: modelsPage.activeCategory !== "Runtime" && ["all", "huggingface", "llamacpp"].indexOf(modelsPage.catalogSource) >= 0
-            spacing: SentinelTheme.spaceSm
-            SentinelButton {
-                text: qsTr("Previous catalog batch")
-                enabled: ggufLibraryFetcher.hasPrevious && !ggufLibraryFetcher.fetching
-                onClicked: { modelsPage.currentPage = 0; ggufLibraryFetcher.previousPage(); modelGrid.positionViewAtBeginning() }
-            }
-            Label {
-                text: qsTr("Hugging Face · Batch %1").arg((ggufLibraryFetcher.catalogPage || 0) + 1)
-                color: SentinelTheme.textMuted
-                padding: SentinelTheme.spaceSm
-            }
-            SentinelButton {
-                objectName: "modelsNextBatch"
-                text: qsTr("Next catalog batch")
-                enabled: ggufLibraryFetcher.hasMore && !ggufLibraryFetcher.fetching
-                onClicked: { modelsPage.currentPage = 0; ggufLibraryFetcher.nextPage(); modelGrid.positionViewAtBeginning() }
+            Flow {
+                Layout.fillWidth: true
+                visible: modelsPage.activeCategory !== "Runtime" && ["all", "huggingface", "llamacpp"].indexOf(modelsPage.catalogSource) >= 0
+                spacing: SentinelTheme.spaceSm
+                SentinelButton {
+                    text: qsTr("Previous catalog batch")
+                    enabled: ggufLibraryFetcher.hasPrevious && !ggufLibraryFetcher.fetching
+                    onClicked: { modelsPage.currentPage = 0; ggufLibraryFetcher.previousPage(); modelGrid.positionViewAtBeginning() }
+                }
+                Label {
+                    text: qsTr("Hugging Face · Batch %1").arg((ggufLibraryFetcher.catalogPage || 0) + 1)
+                    color: SentinelTheme.textMuted
+                    padding: SentinelTheme.spaceSm
+                }
+                SentinelButton {
+                    objectName: "modelsNextBatch"
+                    text: qsTr("Next catalog batch")
+                    enabled: ggufLibraryFetcher.hasMore && !ggufLibraryFetcher.fetching
+                    onClicked: { modelsPage.currentPage = 0; ggufLibraryFetcher.nextPage(); modelGrid.positionViewAtBeginning() }
+                }
             }
         }
     }
