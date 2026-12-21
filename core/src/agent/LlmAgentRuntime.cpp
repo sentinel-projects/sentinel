@@ -295,8 +295,9 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
     // them at the map and the code before they answer.
     if (!workspaceRoot_.isEmpty() && ProjectSpace::present(workspaceRoot_))
         request += QStringLiteral(
-            "\n(Project: before answering a question about this code, look it up: grep "
-            ".sentinel/harita.md for the class, function or file, then read the code. Never "
+            "\n(Project: before answering a question about this code, look it up. For a class "
+            "or file, grep .sentinel/harita.md; it lists classes, not functions. For a "
+            "function or any text, grep the project folder itself. Then read the code. Never "
             "name files or classes you have not seen in a tool result.)");
     if (turkish)
         request += QStringLiteral("\n\n(Yanıtını Türkçe yaz.)");
@@ -536,8 +537,8 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
                 unlookedAnswerAsked_ = true;
                 options.continuationNote = QStringLiteral(
                     "You named files without looking at this project. Look first: grep "
-                    ".sentinel/harita.md (or the code) for what the user asked, read what you "
-                    "find, then answer from what you saw.");
+                    ".sentinel/harita.md for a class or file, or the project folder for a "
+                    "function or text, read what you find, then answer from what you saw.");
                 continue;
             }
             recordProjectRun(goal, answer);
