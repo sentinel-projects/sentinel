@@ -1238,6 +1238,35 @@ private slots:
         QVERIFY(core::ProjectSpace(project.path()).read(QStringLiteral("gunluk.md")).contains(QStringLiteral("İstek: perform action")));
     }
 
+    // A spoken conversation keeps its own transcript ("Sesli konuşma"), reused across live
+    // sessions, and the written chat that was open comes back when it ends.
+    void voiceConversationIsSeparateAndReturnsToTheOpenChat() {
+#ifndef Q_OS_UNIX
+        QSKIP("Daemon IPC peer authentication requires SO_PEERCRED (Unix-only).");
+#endif
+        Harness h(test::DeterministicChatReply::Final, false);
+        const auto written = h.controller->createConversation(QStringLiteral("yazılı"));
+        QVERIFY(!written.isEmpty());
+        h.controller->enterVoiceConversation();
+        const auto voice = h.controller->activeConversationId();
+        QVERIFY(voice != written);
+        QString title;
+        for (const auto& record : h.controller->conversationStore()->listConversations())
+            if (record.id == voice)
+                title = record.title;
+        QCOMPARE(title, core::ApplicationController::voiceConversationTitle());
+        h.controller->leaveVoiceConversation();
+        QCOMPARE(h.controller->activeConversationId(), written);
+        // The next live session reuses the same spoken transcript.
+        h.controller->enterVoiceConversation();
+        QCOMPARE(h.controller->activeConversationId(), voice);
+        h.controller->leaveVoiceConversation();
+        QCOMPARE(h.controller->activeConversationId(), written);
+        // Leaving without entering changes nothing.
+        h.controller->leaveVoiceConversation();
+        QCOMPARE(h.controller->activeConversationId(), written);
+    }
+
     void cancelledProjectionCannotLeakIntoNewConversation() {
 #ifndef Q_OS_UNIX
         QSKIP("Daemon IPC peer authentication requires SO_PEERCRED (Unix-only); "
