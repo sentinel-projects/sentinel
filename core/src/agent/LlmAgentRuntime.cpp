@@ -231,6 +231,14 @@ std::optional<ChatProviderReply::ToolCall> textToolCall(const QString& message,
     static const QRegularExpression tag(QStringLiteral(R"(^<tool_call>\s*([\s\S]*?)\s*</tool_call>$)"));
     if (const auto match = tag.match(text); match.hasMatch())
         text = match.captured(1).trimmed();
+    // <function name="read-file" arguments='{"path": "..."}' />
+    static const QRegularExpression element(QStringLiteral(
+        R"re(^<function\s+name="([\w.-]+)"\s+arguments='([\s\S]*)'\s*/?>(?:\s*</function>)?$)re"));
+    if (const auto match = element.match(text); match.hasMatch())
+        text = QString::fromUtf8(QJsonDocument(QJsonObject{
+                                     {QStringLiteral("name"), match.captured(1)},
+                                     {QStringLiteral("arguments"), match.captured(2)}})
+                                     .toJson(QJsonDocument::Compact));
     if (!text.startsWith(QLatin1Char('{')) || !text.endsWith(QLatin1Char('}')) || text.size() > 20000)
         return std::nullopt;
     QJsonObject object;

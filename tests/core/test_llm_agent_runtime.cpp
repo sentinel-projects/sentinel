@@ -1613,6 +1613,10 @@ private slots:
             << QStringLiteral("<tool_call>\n{\"name\": \"read-file\", \"arguments\": {\"path\": \"/w/README.md\"}}\n</tool_call>") << true;
         QTest::newRow("string-arguments")
             << QStringLiteral("{\"name\": \"read-file\", \"arguments\": \"{\\\"path\\\": \\\"/w/README.md\\\"}\"}") << true;
+        QTest::newRow("function-element")
+            << QStringLiteral("<function name=\"read-file\" arguments='{\"path\": \"/w/README.md\"}' />") << true;
+        QTest::newRow("json-fence-multiline")
+            << QStringLiteral("```json\n{\n  \"name\": \"read-file\",\n  \"arguments\": {\n    \"path\": \"/w/README.md\"\n  }\n}\n```") << true;
         QTest::newRow("unknown-tool")
             << QStringLiteral("{\"name\": \"format-disk\", \"arguments\": {}}") << false;
         QTest::newRow("prose-around-json")
