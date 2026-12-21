@@ -91,13 +91,18 @@ QString symbolsLine(const QString& path, const QString& suffix) {
     if (file.size() > kMaxScannedSourceBytes || !file.open(QIODevice::ReadOnly))
         return {};
     const auto text = QString::fromUtf8(file.readAll());
-    QStringList names;
-    for (auto it = pattern->globalMatch(text); it.hasNext() && names.size() < kMaxSymbolsPerFile;) {
-        const auto name = it.next().captured(1);
-        if (!names.contains(name))
-            names << name;
+    // Classes first: in a C++ header the service class usually comes after many small
+    // structs, and the per-file limit must not cut it off.
+    QStringList classes;
+    QStringList others;
+    for (auto it = pattern->globalMatch(text); it.hasNext();) {
+        const auto match = it.next();
+        const auto name = match.captured(1);
+        auto& list = pattern == &cpp && match.captured(0).contains(QLatin1String("class ")) ? classes : others;
+        if (!classes.contains(name) && !others.contains(name))
+            list << name;
     }
-    return names.join(QStringLiteral(", "));
+    return (classes + others).mid(0, kMaxSymbolsPerFile).join(QStringLiteral(", "));
 }
 
 } // namespace
@@ -273,7 +278,8 @@ bool ProjectSpace::addDecision(const QString& decision, const QString& reason) c
 }
 
 bool ProjectSpace::recordRun(const QString& goal, const QStringList& changedFiles,
-                             const QList<ChecklistItem>& checklist, const QString& answer) const {
+                             const QList<ChecklistItem>& checklist, const QString& answer,
+                             bool verified) const {
     if (!present(root_) || !ensure())
         return false;
     bool ok = true;
@@ -293,10 +299,11 @@ bool ProjectSpace::recordRun(const QString& goal, const QStringList& changedFile
     for (const auto& file : changedFiles)
         files << QDir(root_).relativeFilePath(file);
     files.removeDuplicates();
-    const auto line = QStringLiteral("- %1 — İstek: %2 | Değişen: %3 | Sonuç: %4")
+    const auto line = QStringLiteral("- %1 — İstek: %2 | Değişen: %3 | %4: %5")
                           .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH:mm")),
                                oneLine(goal, 140),
                                files.isEmpty() ? QStringLiteral("yok") : files.mid(0, 8).join(QStringLiteral(", ")),
+                               verified ? QStringLiteral("Sonuç") : QStringLiteral("Cevap (araçla doğrulanmadı)"),
                                oneLine(answer, 200));
     auto entries = read(QLatin1String(kLog)).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
     if (entries.isEmpty() || !entries.first().startsWith(QLatin1String("# ")))
@@ -321,12 +328,14 @@ bool ProjectSpace::recordRun(const QString& goal, const QStringList& changedFile
         const auto text =
             QStringLiteral("# Proje özeti\n\n%1; sen ya da model daha iyisini yazınca kalkar.)\n\n"
                            "- Dil: %2\n- Derleme: %3\n- Test: %4\n- Açık işler: %5\n"
-                           "- Son iş (%6): %7 → %8\n")
+                           "- Son istek (%6): %7%8\n")
                 .arg(autoMarker, join(project.value("languages").toArray()),
                      join(project.value("build").toArray()), join(project.value("test").toArray()))
                 .arg(openTodos().size())
                 .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH:mm")),
-                     oneLine(goal, 140), oneLine(answer, 200));
+                     oneLine(goal, 140),
+                     files.isEmpty() ? QString{}
+                                     : QStringLiteral(" (değişen: %1)").arg(files.mid(0, 5).join(QStringLiteral(", "))));
         ok &= writeWithBackup(QLatin1String(kSummary), text.toUtf8());
     }
     return ok;

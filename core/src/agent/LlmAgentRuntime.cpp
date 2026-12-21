@@ -615,7 +615,10 @@ void LlmAgentRuntime::recordProjectRun(const QString& goal, const QString& answe
                 }
             }
         }
-    if (!ProjectSpace(workspaceRoot_).recordRun(goal, changed, checklist, answer))
+    const bool verified =
+        std::any_of(activeEvidence_.cbegin(), activeEvidence_.cend(),
+                    [](const auto& item) { return item.outcome == EvidenceOutcome::Verified; });
+    if (!ProjectSpace(workspaceRoot_).recordRun(goal, changed, checklist, answer, verified))
         qWarning().noquote() << "Could not record the run in" << workspaceRoot_ << "/.sentinel";
 }
 

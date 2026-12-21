@@ -1440,7 +1440,7 @@ private slots:
         QVERIFY(log.startsWith(QStringLiteral("# Oturum günlüğü")));
         QVERIFY(log.contains(QStringLiteral("İstek: calc.py'deki hatayı düzelt")));
         QVERIFY(log.contains(QStringLiteral("Değişen: calc.py")));
-        QVERIFY(log.contains(QStringLiteral("Sonuç: calc.py düzeltildi.")));
+        QVERIFY(log.contains(QStringLiteral("calc.py düzeltildi.")));
         // A written summary is kept as it is (no automatic summary over it).
         QCOMPARE(space.read(QStringLiteral("ozet.md")), QStringLiteral("Hesap makinesi projesi.\n"));
     }

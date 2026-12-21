@@ -62,8 +62,12 @@ public:
         QString content;
         QString status; // pending | in_progress | completed | cancelled
     };
+    // `verified`: the answer rests on a tool result of this run. Unverified answers are
+    // logged as such, and no answer ever enters ozet.md: the summary is fed back to the
+    // model every turn, and a made-up answer there came back as a "fact".
     bool recordRun(const QString& goal, const QStringList& changedFiles,
-                   const QList<ChecklistItem>& checklist, const QString& answer) const;
+                   const QList<ChecklistItem>& checklist, const QString& answer,
+                   bool verified = false) const;
     // Writes harita.md and proje.json from the folder tree; returns the map text.
     QString regenerateMap() const;
 

@@ -114,7 +114,7 @@ private slots:
         QTemporaryDir root;
         put(root.filePath("CMakeLists.txt"), "project(x)\n");
         put(root.filePath("src/main.cpp"), "int main() {}\n");
-        put(root.filePath("src/engine.h"), "namespace app {\nclass Engine final {\n};\nstruct Part {\n};\n}\n");
+        put(root.filePath("src/engine.h"), "namespace app {\nstruct Part {\n};\nclass Engine final {\n};\n}\n");
         put(root.filePath("tools/run.py"), "def go():\n    pass\nclass Runner:\n    pass\n");
         put(root.filePath("build/generated.cpp"), "class Skipped {};\n");
         put(root.filePath(".git/HEAD"), "ref\n");
@@ -146,12 +146,17 @@ private slots:
         QVERIFY(summary.contains("otomatik özeti"));
         QVERIFY(summary.contains("python3 test_calc.py"));
         QVERIFY(summary.contains("Açık işler: 1"));
-        QVERIFY(summary.contains("calc düzelt → Düzeltildi."));
+        QVERIFY(summary.contains("Son istek"));
+        QVERIFY(summary.contains("calc düzelt (değişen: calc.py)"));
+        // The answer never enters the summary the model reads back every turn.
+        QVERIFY(!summary.contains("Düzeltildi."));
+        QVERIFY(space.read("gunluk.md").contains("Cevap (araçla doğrulanmadı): Düzeltildi."));
         QCOMPARE(space.openTodos(), QStringList({"Belge"}));
         QVERIFY(!space.read("yapilacaklar.md").contains("Vazgeç"));
         QVERIFY(space.read("gunluk.md").contains("Değişen: calc.py"));
         QVERIFY(space.writeSummary("Gerçek özet."));
-        QVERIFY(space.recordRun("ikinci iş", {}, {}, "Tamam."));
+        QVERIFY(space.recordRun("ikinci iş", {}, {}, "Tamam.", true));
+        QVERIFY(space.read("gunluk.md").contains("Sonuç: Tamam."));
         QCOMPARE(space.read("ozet.md"), QStringLiteral("Gerçek özet.\n"));
         QCOMPARE(space.read("gunluk.md").count("\n- "), 2);
     }
