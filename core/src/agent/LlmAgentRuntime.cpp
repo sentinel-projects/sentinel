@@ -396,11 +396,28 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
              ProviderRequestRuntime::backoff(2000, streamCancellationToken_, operation);
              ++wait)
             reply = enforceProviderOperationStop(sendOnce(), streamCancellationToken_, operation);
-        if (!reply.success) {
+        // A reply cut at the output limit is almost always a model repeating itself. Ask once
+        // for a short reply instead; the raw provider error never reaches the user.
+        if (reply.completion == ResponseCompletion::Truncated && attempt == 0 &&
+            !stoppedProviderOperation(streamCancellationToken_, operation)) {
+            options.continuationNote = QStringLiteral(
+                "Your previous reply ran past the output limit and was cut off, most likely "
+                "because it repeated itself. Do not repeat text: call the next tool, or give a "
+                "short final answer of a few sentences.");
+            continue;
+        }
+        if (!reply.success || reply.completion == ResponseCompletion::Truncated) {
             AgentStepDecision failure;
             failure.kind = AgentStepDecision::Kind::GiveUp;
             failure.providerFailure = ProviderFailureMetadata{
                 reply.lifecycle, reply.category, reply.httpStatus, reply.attempts, reply.requestId};
+            if (reply.completion == ResponseCompletion::Truncated) {
+                failure.reason = QStringLiteral(
+                    "The model's reply kept running past its output limit (it was probably "
+                    "repeating itself) and was stopped. Try again with a shorter request, or "
+                    "pick a larger model.");
+                return failure;
+            }
             const bool contextExhausted =
                 reply.errorMessage.contains(QStringLiteral("context"), Qt::CaseInsensitive) &&
                 (reply.errorMessage.contains(QStringLiteral("exceed"), Qt::CaseInsensitive) ||

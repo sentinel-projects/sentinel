@@ -1568,6 +1568,39 @@ private slots:
         QCOMPARE(provider->requestOptions.size(), 3);
     }
 
+    // A reply cut at the output limit (a model repeating itself) gets one short retry; a
+    // second cut ends the run with a plain reason, never the raw provider error.
+    void modelLedTruncatedReplyGetsOneShortRetry() {
+        for (const bool recovers : {true, false}) {
+            auto provider = std::make_shared<FakeChatProvider>();
+            provider->structuredConversation = true;
+            ChatProviderReply cut;
+            cut.success = false;
+            cut.completion = ResponseCompletion::Truncated;
+            cut.category = ChatProviderErrorCategory::RequestRejected;
+            cut.errorMessage = QStringLiteral("finish_reason=length");
+            cut.message = QString(500, QLatin1Char('a'));
+            ChatProviderReply fine{true, QStringLiteral("Kısa cevap."), {}};
+            provider->scriptedRequests = {cut, recovers ? fine : cut};
+            LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+            ModelBinding binding;
+            binding.capabilities.contextWindow = 32768;
+            binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+            runtime.bindModel(binding, provider);
+            const auto step = runtime.nextStep(QStringLiteral("Bir şey anlat"), {});
+            QCOMPARE(provider->requestOptions.size(), 2);
+            QVERIFY(provider->requestOptions.at(1).continuationNote.contains(QStringLiteral("output limit")));
+            if (recovers) {
+                QCOMPARE(step.kind, AgentStepDecision::Kind::FinalAnswer);
+                QCOMPARE(step.answer, fine.message);
+            } else {
+                QCOMPARE(step.kind, AgentStepDecision::Kind::GiveUp);
+                QVERIFY(step.reason.contains(QStringLiteral("repeating itself")));
+                QVERIFY(!step.reason.contains(QStringLiteral("finish_reason")));
+            }
+        }
+    }
+
     void modelLedQuestionNeedsNoPlan() {
         auto provider = std::make_shared<FakeChatProvider>();
         provider->structuredConversation = true;
