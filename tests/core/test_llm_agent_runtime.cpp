@@ -1601,6 +1601,92 @@ private slots:
         }
     }
 
+    // Qwen2.5-Coder 7B under llama.cpp writes tool calls as text the server does not parse.
+    // A reply that is only such an object for an available tool becomes that call; any other
+    // text, JSON included, stays an answer.
+    void modelLedTextToolCallIsRecovered_data() {
+        QTest::addColumn<QString>("message");
+        QTest::addColumn<bool>("call");
+        QTest::newRow("fenced-double-braces")
+            << QStringLiteral("```xml\n{{\"name\": \"read-file\", \"arguments\": {\"path\": \"/w/README.md\"}}}\n```") << true;
+        QTest::newRow("tool-call-tag")
+            << QStringLiteral("<tool_call>\n{\"name\": \"read-file\", \"arguments\": {\"path\": \"/w/README.md\"}}\n</tool_call>") << true;
+        QTest::newRow("string-arguments")
+            << QStringLiteral("{\"name\": \"read-file\", \"arguments\": \"{\\\"path\\\": \\\"/w/README.md\\\"}\"}") << true;
+        QTest::newRow("unknown-tool")
+            << QStringLiteral("{\"name\": \"format-disk\", \"arguments\": {}}") << false;
+        QTest::newRow("prose-around-json")
+            << QStringLiteral("Şunu çağırırdım: {\"name\": \"read-file\", \"arguments\": {\"path\": \"x\"}}") << false;
+        QTest::newRow("other-json-answer")
+            << QStringLiteral("{\"sonuc\": 5}") << false;
+    }
+    void modelLedTextToolCallIsRecovered() {
+        QFETCH(QString, message);
+        QFETCH(bool, call);
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->structuredConversation = true;
+        provider->scriptedRequests = {ChatProviderReply{true, message, {}}};
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.capabilities.contextWindow = 32768;
+        binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+        runtime.bindModel(binding, provider);
+        const auto step = runtime.nextStep(QStringLiteral("README.md dosyasını oku"), {});
+        if (call) {
+            QCOMPARE(step.kind, AgentStepDecision::Kind::ToolCall);
+            QCOMPARE(step.toolId, QStringLiteral("read-file"));
+            QCOMPARE(step.arguments.first().value, QStringLiteral("/w/README.md"));
+        } else {
+            QCOMPARE(step.kind, AgentStepDecision::Kind::FinalAnswer);
+        }
+    }
+
+    // One-time holds have their own flags: two of them in one step (an unbacked claim, then
+    // a project-memory reminder) must not use up the invalid-reply repair and fail the run.
+    void modelLedHoldsDoNotStackIntoAFailure() {
+        QTemporaryDir root;
+        QVERIFY(ProjectSpace(root.path()).ensure());
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->structuredConversation = true;
+        ChatProviderReply plan;
+        plan.success = true;
+        plan.toolCalls = {{QStringLiteral("call-p"), QStringLiteral("todo-write"),
+                           QJsonObject{{QStringLiteral("todos"),
+                                        QJsonArray{QJsonObject{{QStringLiteral("content"), QStringLiteral("Yaz")},
+                                                               {QStringLiteral("status"), QStringLiteral("completed")}}}}},
+                           {}}};
+        ChatProviderReply write;
+        write.success = true;
+        write.toolCalls = {{QStringLiteral("call-w"), QStringLiteral("write-file"),
+                            QJsonObject{{QStringLiteral("path"), root.filePath(QStringLiteral("a.py"))},
+                                        {QStringLiteral("content"), QStringLiteral("x")}},
+                            {}}};
+        ChatProviderReply claim{true, QStringLiteral("a.py dosyasını yazdım ve test ettim."), {}};
+        ChatProviderReply plain{true, QStringLiteral("a.py yazıldı; test çalıştırılmadı."), {}};
+        provider->scriptedRequests = {plan, write, claim, plain, plain};
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.capabilities.contextWindow = 32768;
+        binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+        runtime.bindModel(binding, provider);
+        runtime.setModelLedContext({}, root.path(), {});
+        const QString goal = QStringLiteral("a.py yaz");
+        QCOMPARE(runtime.nextStep(goal, {}).toolId, QStringLiteral("todo-write"));
+        auto planned = sampleRecord();
+        planned.toolId = QStringLiteral("todo-write");
+        planned.succeeded = true;
+        QCOMPARE(runtime.nextStep(goal, {planned}).toolId, QStringLiteral("write-file"));
+        auto written = planned;
+        written.index = 2;
+        written.toolId = QStringLiteral("write-file");
+        // claim ("tested" without a command) is held, then plain is held once for the project
+        // memory, then plain is the answer.
+        const auto answer = runtime.nextStep(goal, {planned, written});
+        QCOMPARE(answer.kind, AgentStepDecision::Kind::FinalAnswer);
+        QCOMPARE(answer.answer, plain.message);
+        QCOMPARE(provider->requestOptions.size(), 5);
+    }
+
     void modelLedQuestionNeedsNoPlan() {
         auto provider = std::make_shared<FakeChatProvider>();
         provider->structuredConversation = true;

@@ -27,6 +27,7 @@
 #include <QSet>
 
 #include <algorithm>
+#include <optional>
 #include <utility>
 
 namespace sentinel::core {
@@ -216,6 +217,46 @@ const char* const kModelLedSystemPrompt =
     "- When the task is done, stop calling tools and reply to the user in plain text, in the "
     "user's language: what you did, where, and the result. Keep it short.";
 
+// Some local models (seen with Qwen2.5-Coder 7B under llama.cpp) write their tool call as
+// text, e.g. "```xml\n{{\"name\": \"read-file\", \"arguments\": {...}}}\n```", which the
+// server does not parse. A reply that is nothing but one such object naming an available tool
+// is taken as that call; any other text stays an answer.
+std::optional<ChatProviderReply::ToolCall> textToolCall(const QString& message,
+                                                       const QList<ToolDescriptor>& tools,
+                                                       int sequence) {
+    QString text = message.trimmed();
+    static const QRegularExpression fence(QStringLiteral(R"(^```[A-Za-z]*\s*([\s\S]*?)\s*```$)"));
+    if (const auto match = fence.match(text); match.hasMatch())
+        text = match.captured(1).trimmed();
+    static const QRegularExpression tag(QStringLiteral(R"(^<tool_call>\s*([\s\S]*?)\s*</tool_call>$)"));
+    if (const auto match = tag.match(text); match.hasMatch())
+        text = match.captured(1).trimmed();
+    if (!text.startsWith(QLatin1Char('{')) || !text.endsWith(QLatin1Char('}')) || text.size() > 20000)
+        return std::nullopt;
+    QJsonObject object;
+    for (int strip = 0; strip < 3; ++strip) {
+        QJsonParseError error;
+        const auto document = QJsonDocument::fromJson(text.toUtf8(), &error);
+        if (error.error == QJsonParseError::NoError && document.isObject()) {
+            object = document.object();
+            break;
+        }
+        // Doubled braces: drop one leading "{" and the matching trailing "}".
+        if (!text.startsWith(QStringLiteral("{{")))
+            return std::nullopt;
+        text = text.mid(1, text.size() - 2).trimmed();
+    }
+    const auto name = object.value(QStringLiteral("name")).toString();
+    auto arguments = object.value(QStringLiteral("arguments"));
+    if (arguments.isString())
+        arguments = QJsonDocument::fromJson(arguments.toString().toUtf8()).object();
+    if (name.isEmpty() || !arguments.isObject() || object.size() > 2 ||
+        std::none_of(tools.cbegin(), tools.cend(), [&](const auto& tool) { return tool.id == name; }))
+        return std::nullopt;
+    return ChatProviderReply::ToolCall{QStringLiteral("text-call-%1").arg(sequence), name,
+                                       arguments.toObject(), {}};
+}
+
 int estimatedTokens(qsizetype bytes) {
     return int((bytes + 2) / 3) + 64;
 }
@@ -388,7 +429,12 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
     };
 
     QString repairReason;
-    for (int attempt = 0; attempt < 2; ++attempt) {
+    // Invalid replies get one repair; each one-time hold below (plan, closing list, project
+    // memory, look first, unbacked claim, cut reply) has its own flag, so they never use up
+    // the repair and cannot stack into a failure.
+    int invalidReplies = 0;
+    bool truncatedRetried = false;
+    for (int attempt = 0; attempt < 9; ++attempt) {
         auto reply = enforceProviderOperationStop(sendOnce(), streamCancellationToken_, operation);
         // A local server answers 503 while it is still loading the model; wait for it
         // instead of failing the run on its first request.
@@ -399,8 +445,9 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
             reply = enforceProviderOperationStop(sendOnce(), streamCancellationToken_, operation);
         // A reply cut at the output limit is almost always a model repeating itself. Ask once
         // for a short reply instead; the raw provider error never reaches the user.
-        if (reply.completion == ResponseCompletion::Truncated && attempt == 0 &&
+        if (reply.completion == ResponseCompletion::Truncated && !truncatedRetried &&
             !stoppedProviderOperation(streamCancellationToken_, operation)) {
+            truncatedRetried = true;
             options.continuationNote = QStringLiteral(
                 "Your previous reply ran past the output limit and was cut off, most likely "
                 "because it repeated itself. Do not repeat text: call the next tool, or give a "
@@ -436,11 +483,18 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
             return failure;
         }
         lastDecisionUsedLlm_ = true;
+        if (reply.toolCalls.isEmpty() && reply.success)
+            if (auto call = textToolCall(reply.message, options.tools, int(toolRounds_.size()) * 10 + attempt)) {
+                reply.toolCalls = {*call};
+                reply.message.clear();
+            }
         if (reply.toolCalls.isEmpty()) {
             auto answer = reply.message.trimmed();
             if (answer.isEmpty()) {
                 repairReason = QStringLiteral("Your reply was empty. Call a tool or answer the "
                                               "user in plain text.");
+                if (++invalidReplies >= 2)
+                    break;
                 options.continuationNote = repairReason;
                 continue;
             }
@@ -459,13 +513,14 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
             // evidence is marked as not done.
             {
                 static const QRegularExpression changeClaim(
-                    QStringLiteral("oluşturd|oluşturul|ekledi[mk]|eklendi|eklenmiş|yazdı[mk]|"
-                                   "güncelled|güncellen|düzeltti|düzeltil|değiştird|"
-                                   "\\b(created|added|wrote|updated|fixed|modified)\\b"),
+                    // Negated forms ("çalıştırılmadı", "not tested") are not claims.
+                    QStringLiteral("oluşturd|oluşturul(?!ma)|ekledi[mk]|eklendi|eklenmiş|yazdı[mk]|"
+                                   "güncelled|güncellen(?!me)|düzeltti|düzeltil(?!me)|değiştird|"
+                                   "(?<!not )(?<!n't )\\b(created|added|wrote|updated|fixed|modified)\\b"),
                     QRegularExpression::CaseInsensitiveOption);
                 static const QRegularExpression runClaim(
-                    QStringLiteral("çalıştırd|çalıştırıl|test etti|test edil|testler geçti|"
-                                   "başarıyla geçti|\\b(ran|tested|tests? passed)\\b"),
+                    QStringLiteral("çalıştırd|çalıştırıl(?!ma)|test etti|test edil(?!me)|testler geçti|"
+                                   "başarıyla geçti|(?<!not )(?<!n't )(?<!never )\\b(ran|tested|tests? passed)\\b"),
                     QRegularExpression::CaseInsensitiveOption);
                 static const QStringList changingTools{
                     QStringLiteral("write-file"), QStringLiteral("edit-file"),
@@ -557,6 +612,8 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
         }
         if (reply.toolCalls.size() > 8) {
             repairReason = QStringLiteral("Call at most 8 tools at once.");
+            if (++invalidReplies >= 2)
+                break;
             options.continuationNote = repairReason;
             continue;
         }
@@ -631,6 +688,8 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
         }
         if (!valid) {
             // Nothing ran. Tell the model what was wrong and let it try once more.
+            if (++invalidReplies >= 2)
+                break;
             options.continuationNote =
                 QStringLiteral("Your tool call was rejected and did not run: %1").arg(repairReason);
             continue;
@@ -645,8 +704,11 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
     AgentStepDecision failure;
     failure.kind = AgentStepDecision::Kind::GiveUp;
     failure.failure = AgentStepFailure::CompletionIndeterminate;
-    failure.reason =
-        QStringLiteral("The model kept sending invalid tool calls: %1").arg(repairReason);
+    failure.reason = repairReason.isEmpty()
+                         ? QStringLiteral("The model did not settle on an answer or a valid "
+                                          "tool call.")
+                         : QStringLiteral("The model kept sending invalid tool calls: %1")
+                               .arg(repairReason);
     return failure;
 }
 
