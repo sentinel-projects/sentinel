@@ -368,8 +368,13 @@ SandboxLaunch PlatformProcessSandbox::prepare(const SandboxExecutionPlan& plan,
         }
         return package;
     };
-    for (const auto* command : {"python3", "node", "cmake", "ninja", "git", "clang", "clang++"}) {
-        const auto executable = QStandardPaths::findExecutable(QString::fromLatin1(command));
+    QStringList toolchain;
+    for (const auto* command : {"python3", "node", "cmake", "ninja", "git", "clang", "clang++"})
+        toolchain.append(QStandardPaths::findExecutable(QString::fromLatin1(command)));
+    // The launched program itself may come from Homebrew too (whisper-cli, piper): without
+    // its own Cellar package and linked libraries, dyld aborts the child before main.
+    toolchain.append(program);
+    for (const auto& executable : toolchain) {
         const auto canonical = QFileInfo(executable).canonicalFilePath();
         const auto package = authorizeCellarPackage(canonical);
         if (package.isEmpty())
