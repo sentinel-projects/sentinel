@@ -640,6 +640,36 @@ private slots:
         QCOMPARE(file.readAll(), original + QByteArray("- make ile derlenir\n"));
     }
 
+    // grep on a single file searched nothing and failed ("Filesystem operation failed"):
+    // traversal only accepts folders. The project map in its hidden folder must be
+    // searchable by file and by folder, as the project contract tells the model to.
+    void grepSearchesTheProjectMapInItsHiddenFolder() {
+        QTemporaryDir dir;
+        QVERIFY(QDir(dir.path()).mkpath(QStringLiteral(".sentinel")));
+        QFile map(dir.filePath(QStringLiteral(".sentinel/harita.md")));
+        QVERIFY(map.open(QIODevice::WriteOnly));
+        map.write("- `core/voice/Audio.h`: VoiceSessionService\n");
+        map.close();
+        const auto oldCwd = QDir::currentPath();
+        QVERIFY(QDir::setCurrent(dir.path()));
+        RealToolExecutor executor;
+        const auto file = runTool(
+            executor, QStringLiteral("grep"),
+            {ToolInvocationArgument{QStringLiteral("pattern"), QStringLiteral("VoiceSession")},
+             ToolInvocationArgument{QStringLiteral("path"), QStringLiteral(".sentinel/harita.md")}},
+            QStringList{});
+        const auto folder = runTool(
+            executor, QStringLiteral("grep"),
+            {ToolInvocationArgument{QStringLiteral("pattern"), QStringLiteral("VoiceSession")},
+             ToolInvocationArgument{QStringLiteral("path"), QStringLiteral(".sentinel")}},
+            QStringList{});
+        QVERIFY(QDir::setCurrent(oldCwd));
+        QCOMPARE(file.status, ToolExecutionStatus::Succeeded);
+        QVERIFY(file.summary.contains(QStringLiteral("VoiceSessionService")));
+        QCOMPARE(folder.status, ToolExecutionStatus::Succeeded);
+        QVERIFY(folder.summary.contains(QStringLiteral("VoiceSessionService")));
+    }
+
     void editFileRefusesAnEmptySearchTextOnAnExistingFile() {
         // Seen with Qwen3-4B: an empty oldString on an existing test file inserted the new
         // text between every character. The file must stay unchanged.

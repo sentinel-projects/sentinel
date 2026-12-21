@@ -2004,10 +2004,27 @@ ToolExecutionResult RealToolExecutor::executeGrep(const PlannedToolInvocation& i
         }
         return true;
     };
-    const auto tree = fileSystemService_.traverseFiles(
-        *path.value, includeHidden, 5000,
-        [this, &cwd](const QString& child) { return !resolveToolPath(cwd, child).isEmpty(); },
-        context, onFile);
+    // A file path searches that one file (models often name the file they mean); a folder
+    // is traversed. Traversal only accepts folders and failed on every file path.
+    FileSystemResult<FileTraversal> tree;
+    const auto target = fileSystemService_.stat(*path.value);
+    if (target.ok() && !target.value->directory) {
+        auto entry = *target.value;
+        if (entry.path.isEmpty())
+            entry.path = path.value->canonicalPath;
+        if (entry.name.isEmpty())
+            entry.name = QFileInfo(entry.path).fileName();
+        tree.resource = path.value->canonicalPath;
+        tree.value = FileTraversal{};
+        tree.value->files.append(entry);
+        tree.value->status.complete = true;
+        onFile(entry);
+    } else {
+        tree = fileSystemService_.traverseFiles(
+            *path.value, includeHidden, 5000,
+            [this, &cwd](const QString& child) { return !resolveToolPath(cwd, child).isEmpty(); },
+            context, onFile);
+    }
     if (!tree.ok())
         return fileToolFailure(QStringLiteral("grep"), tree);
     cancelled = cancelled || tree.value->status.cancelled;
