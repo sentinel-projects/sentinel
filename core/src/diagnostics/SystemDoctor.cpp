@@ -7,6 +7,7 @@
 #include "sentinel/core/app/AppMetadata.h"
 
 #include <QDateTime>
+#include <cstdio>
 #include <QDir>
 #include <QJsonArray>
 #include <QProcess>
@@ -28,8 +29,13 @@ void recordMessage(QtMsgType type, const QMessageLogContext& context, const QStr
                 .arg(QDateTime::currentDateTime().toString(Qt::ISODate),
                      type == QtWarningMsg ? QStringLiteral("warning") : QStringLiteral("error"),
                      message.left(500)));
-    if (previousHandler)
+    // Qt reports the built-in handler as null: print as it would, so logs stay on stderr.
+    if (previousHandler) {
         previousHandler(type, context, message);
+    } else {
+        std::fprintf(stderr, "%s\n", qPrintable(qFormatLogMessage(type, context, message)));
+        std::fflush(stderr);
+    }
 }
 } // namespace
 
