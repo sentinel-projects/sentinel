@@ -1943,6 +1943,8 @@ public:
     bool tryShutdownRuntime();
     // Spoken conversations live in their own conversation ("Sesli konuşma").
     static QString voiceConversationTitle();
+    // Root folder of the selected workspace (the open project); empty when none.
+    QString selectedWorkspaceRoot() const;
     void enterVoiceConversation();
     void leaveVoiceConversation();
     Q_INVOKABLE bool regenerateChatResponse(int userMessageId);
@@ -2353,6 +2355,8 @@ private:
     void pollOllama();
     void initializeOllamaCache() const;
     QString voiceReturnConversationId_;
+    // The goal of the latest agent run, for the project run log.
+    QString activeAgentGoal_;
 };
 
 } // namespace sentinel::core

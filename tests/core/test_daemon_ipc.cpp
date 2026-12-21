@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "sentinel/core/project/ProjectSpace.h"
 #include "../support/DeterministicChatFixture.h"
 #include "../support/ShortSocketPath.h"
 #include "sentinel/core/agent/AgentRuntime.h"
@@ -1199,6 +1200,42 @@ private slots:
             persisted |= message.content == notice && message.roleUsed != QLatin1String("agent-notice");
         QVERIFY(!persisted);
         QVERIFY(h.controller->cancelAgentRun());
+    }
+
+    // A project run that ends without an answer (here: cancelled at its approval) is still
+    // written to the project's run log.
+    void unansweredProjectRunIsLogged() {
+#ifndef Q_OS_UNIX
+        QSKIP("Daemon IPC peer authentication requires SO_PEERCRED (Unix-only).");
+#endif
+        core::AppSettings settings(std::make_unique<core::InMemorySettingsStore>(),
+                                   core::inMemoryTestCredentialStore());
+        Harness h(test::DeterministicChatReply::Final, true, &settings);
+        h.server->setSettings(&settings);
+        h.controller->attachControlledTaskSettings(settings);
+        QVERIFY(h.server->startServer(h.path));
+        QTemporaryDir project;
+        QVERIFY(core::ProjectSpace(project.path()).ensure());
+        QLocalSocket s;
+        hello(s, h.path);
+        const auto workspace = request(s, "workspace.create", {{"name", "Log"}, {"template", "Coding"}})["payload"]
+                                   .toObject()
+                                   .value("workspace_id");
+        QCOMPARE(request(s, "workspace.root", {{"workspace_id", workspace}, {"path", project.path()}})["type"].toString(),
+                 QString("response"));
+        request(s, "workspace.select", {{"workspace_id", workspace}});
+        QCOMPARE(QFileInfo(h.controller->selectedWorkspaceRoot()).canonicalFilePath(),
+                 QFileInfo(project.path()).canonicalFilePath());
+        const auto id = request(s, "session.create", {{"title", "log"}})["payload"]
+                            .toObject()["session_id"]
+                            .toString();
+        request(s, "agent.start", {{"session_id", id}, {"text", "perform action"}});
+        QTRY_VERIFY_WITH_TIMEOUT(h.controller->agentAwaitingApproval(), 5000);
+        QVERIFY(h.controller->cancelAgentRun());
+        QTRY_VERIFY_WITH_TIMEOUT(
+            core::ProjectSpace(project.path()).read(QStringLiteral("gunluk.md")).contains(QStringLiteral("Sonuç: İptal edildi")),
+            5000);
+        QVERIFY(core::ProjectSpace(project.path()).read(QStringLiteral("gunluk.md")).contains(QStringLiteral("İstek: perform action")));
     }
 
     void cancelledProjectionCannotLeakIntoNewConversation() {

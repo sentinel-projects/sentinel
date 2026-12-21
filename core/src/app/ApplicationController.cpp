@@ -4,6 +4,7 @@
 
 #include "sentinel/core/app/ApplicationController.h"
 #include "sentinel/core/sentinel/SentinelContract.h"
+#include "sentinel/core/project/ProjectSpace.h"
 #include "sentinel/core/chat/ChatContentRepresentation.h"
 
 #include "sentinel/core/agent/AgentRuntime.h"
@@ -7960,6 +7961,15 @@ bool ApplicationController::requestPermanentDeleteConversation(const QString& co
     return true;
 }
 
+QString ApplicationController::selectedWorkspaceRoot() const {
+    if (!workspaceSettings_)
+        return {};
+    const WorkspaceService workspaces;
+    const auto catalog = workspaceSettings_->workspaceCatalogJson();
+    const auto id = workspaces.normalizedWorkspaceId(workspaceSettings_->selectedWorkspaceId(), catalog);
+    return workspaces.selectedWorkspace(id, catalog).rootPath;
+}
+
 QString ApplicationController::voiceConversationTitle() {
     return QStringLiteral("Sesli konuşma");
 }
@@ -9542,6 +9552,7 @@ bool ApplicationController::startAgentLoopRun(const QString& goal, const QList<C
     }
 
     activeAgentSessionId_ = agentRuntime_->createSession();
+    activeAgentGoal_ = goal;
     AgentSessionOptions options;
     if (workspaceSettings_) options.responseProfileInstructions = workspaceSettings_->responseProfileInstructions();
     for (const auto& attachment : attachments)
@@ -9840,6 +9851,29 @@ void ApplicationController::onAgentLoopFinished(const AgentLoopState& state) {
     case AgentLoopPhase::Cancelling:
     case AgentLoopPhase::Idle:
         break;
+    }
+
+    // A project run that did not end with an answer is logged too: the planner records only
+    // accepted answers, and a failed run is exactly what the user wants to find later.
+    if (state.phase == AgentLoopPhase::Failed || state.phase == AgentLoopPhase::Stuck ||
+        state.phase == AgentLoopPhase::Cancelled) {
+        const auto root = selectedWorkspaceRoot();
+        if (!root.isEmpty() && ProjectSpace::present(root)) {
+            QStringList changed;
+            for (const auto& step : state.steps)
+                if (step.succeeded && (step.toolId == QLatin1String("write-file") ||
+                                       step.toolId == QLatin1String("edit-file") ||
+                                       step.toolId == QLatin1String("apply-patch")))
+                    for (const auto& argument : step.arguments)
+                        if (argument.id == QLatin1String("path"))
+                            changed.append(argument.value);
+            const auto outcome = state.phase == AgentLoopPhase::Cancelled
+                                     ? QStringLiteral("İptal edildi")
+                                     : QStringLiteral("Başarısız: %1").arg(state.abortReason);
+            // The outcome is Sentinel's own finding, not a model claim.
+            ProjectSpace(root).recordRun(state.goal.isEmpty() ? activeAgentGoal_ : state.goal,
+                                         changed, {}, outcome, true);
+        }
     }
 
     if (!finalText.isEmpty()) {
