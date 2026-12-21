@@ -152,6 +152,7 @@ private:
     mutable bool planRequested_ = false;
     mutable bool projectClosingAsked_ = false;
     mutable bool unlookedAnswerAsked_ = false;
+    mutable bool unbackedClaimAsked_ = false;
     void recordProjectRun(const QString& goal, const QString& answer) const;
     QList<ChatMessage> conversation_;
     QString workspaceRoot_;

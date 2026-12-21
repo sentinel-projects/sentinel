@@ -1269,7 +1269,7 @@ private slots:
                            {}}};
         ChatProviderReply done;
         done.success = true;
-        done.message = QStringLiteral("Fixed add() in /w/calc.py; the test prints OK.");
+        done.message = QStringLiteral("add() in /w/calc.py subtracts; the test expects a sum.");
         provider->scriptedRequests = {read, edit, done};
         LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
         ModelBinding binding;
@@ -1349,7 +1349,7 @@ private slots:
                                          QJsonArray{QJsonObject{{QStringLiteral("content"), QStringLiteral("Fix")},
                                                     {QStringLiteral("status"), QStringLiteral("completed")}}}}},
                             {}}};
-        ChatProviderReply done{true, QStringLiteral("Fixed it."), {}};
+        ChatProviderReply done{true, QStringLiteral("The checklist is complete."), {}};
         provider->scriptedRequests = {edit, plan, early, close, done};
         LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
         ModelBinding binding;
@@ -1483,6 +1483,64 @@ private slots:
         runtime.bindModel(binding, provider);
         QCOMPARE(runtime.nextStep(QStringLiteral("Where is main?"), {}).kind,
                  AgentStepDecision::Kind::FinalAnswer);
+    }
+
+    // Seen with Qwen3-4B: only todo-write ran, and the answer said "created hesap.py and
+    // tested it". The claim is sent back once; still unbacked, the answer is marked.
+    void modelLedClaimWithoutToolEvidenceIsChallengedThenMarked() {
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->structuredConversation = true;
+        ChatProviderReply claim{true, QStringLiteral("hesap.py dosyasını oluşturdum ve test ettim."), {}};
+        provider->scriptedRequests = {claim, claim};
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.capabilities.contextWindow = 32768;
+        binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+        runtime.bindModel(binding, provider);
+        const auto answer = runtime.nextStep(QStringLiteral("hesap.py oluştur ve test et"), {});
+        QCOMPARE(answer.kind, AgentStepDecision::Kind::FinalAnswer);
+        QCOMPARE(provider->requestOptions.size(), 2);
+        QVERIFY(provider->requestOptions.at(1).continuationNote.contains(QStringLiteral("no tool in this run")));
+        QVERIFY(answer.answer.startsWith(QStringLiteral("(Denenmedi:")));
+        QVERIFY(answer.answer.endsWith(claim.message));
+    }
+
+    // A claim backed by a successful tool of the run passes untouched.
+    void modelLedClaimWithToolEvidencePasses() {
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->structuredConversation = true;
+        ChatProviderReply run;
+        run.success = true;
+        run.toolCalls = {{QStringLiteral("call-r"), QStringLiteral("run-command"),
+                          QJsonObject{{QStringLiteral("command"), QStringLiteral("python3 test.py")}}, {}}};
+        ChatProviderReply done{true, QStringLiteral("Testi çalıştırdım, geçti."), {}};
+        // Commands need the plan first; a finished one-step plan keeps this test about claims.
+        ChatProviderReply plan;
+        plan.success = true;
+        plan.toolCalls = {{QStringLiteral("call-p"), QStringLiteral("todo-write"),
+                           QJsonObject{{QStringLiteral("todos"),
+                                        QJsonArray{QJsonObject{{QStringLiteral("content"), QStringLiteral("Test")},
+                                                               {QStringLiteral("status"), QStringLiteral("completed")}}}}},
+                           {}}};
+        provider->scriptedRequests = {plan, run, done};
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.capabilities.contextWindow = 32768;
+        binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+        runtime.bindModel(binding, provider);
+        const QString goal = QStringLiteral("testi çalıştır");
+        QCOMPARE(runtime.nextStep(goal, {}).toolId, QStringLiteral("todo-write"));
+        auto planned = sampleRecord();
+        planned.toolId = QStringLiteral("todo-write");
+        planned.succeeded = true;
+        QCOMPARE(runtime.nextStep(goal, {planned}).toolId, QStringLiteral("run-command"));
+        auto record = sampleRecord();
+        record.index = 2;
+        record.succeeded = true;
+        const auto answer = runtime.nextStep(goal, {planned, record});
+        QCOMPARE(answer.kind, AgentStepDecision::Kind::FinalAnswer);
+        QCOMPARE(answer.answer, done.message);
+        QCOMPARE(provider->requestOptions.size(), 3);
     }
 
     void modelLedQuestionNeedsNoPlan() {

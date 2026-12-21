@@ -180,6 +180,7 @@ void LlmAgentRuntime::bindModel(ModelBinding binding, std::shared_ptr<IChatProvi
     planRequested_ = false;
     projectClosingAsked_ = false;
     unlookedAnswerAsked_ = false;
+    unbackedClaimAsked_ = false;
     boundProvider_ = std::move(provider);
     providerFactory_ = std::move(providerFactory);
     providerSerialization_ = std::make_shared<std::mutex>();
@@ -418,7 +419,7 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
         }
         lastDecisionUsedLlm_ = true;
         if (reply.toolCalls.isEmpty()) {
-            const auto answer = reply.message.trimmed();
+            auto answer = reply.message.trimmed();
             if (answer.isEmpty()) {
                 repairReason = QStringLiteral("Your reply was empty. Call a tool or answer the "
                                               "user in plain text.");
@@ -433,6 +434,49 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
                     "Your checklist still has open steps. Call todo-write with the final list "
                     "(finished steps completed, skipped ones cancelled), then answer.");
                 continue;
+            }
+            // "I created / fixed / ran / tested it" needs a successful tool of this run behind
+            // it. Seen with Qwen3-4B: a run that only wrote its checklist answered "created
+            // hesap.py and tested it". The model is sent back once; an answer still without
+            // evidence is marked as not done.
+            {
+                static const QRegularExpression changeClaim(
+                    QStringLiteral("oluşturd|oluşturul|ekledi[mk]|eklendi|eklenmiş|yazdı[mk]|"
+                                   "güncelled|güncellen|düzeltti|düzeltil|değiştird|"
+                                   "\\b(created|added|wrote|updated|fixed|modified)\\b"),
+                    QRegularExpression::CaseInsensitiveOption);
+                static const QRegularExpression runClaim(
+                    QStringLiteral("çalıştırd|çalıştırıl|test etti|test edil|testler geçti|"
+                                   "başarıyla geçti|\\b(ran|tested|tests? passed)\\b"),
+                    QRegularExpression::CaseInsensitiveOption);
+                static const QStringList changingTools{
+                    QStringLiteral("write-file"), QStringLiteral("edit-file"),
+                    QStringLiteral("apply-patch"), QStringLiteral("delete-file"),
+                    QStringLiteral("move-file")};
+                bool changed = false;
+                bool ran = false;
+                for (const auto& record : history) {
+                    changed |= record.succeeded && changingTools.contains(record.toolId);
+                    ran |= record.succeeded && record.toolId == QLatin1String("run-command");
+                }
+                const bool unbackedChange = answer.contains(changeClaim) && !changed;
+                const bool unbackedRun = answer.contains(runClaim) && !ran;
+                if (unbackedChange || unbackedRun) {
+                    if (!unbackedClaimAsked_) {
+                        unbackedClaimAsked_ = true;
+                        options.continuationNote = QStringLiteral(
+                            "Your answer says you %1, but no tool in this run did that. Do it "
+                            "now with the tools, or tell the user plainly that it was not done.")
+                            .arg(unbackedChange ? QStringLiteral("changed or created files")
+                                                : QStringLiteral("ran or tested something"));
+                        continue;
+                    }
+                    answer = (turkish ? QStringLiteral("(Denenmedi: bu koşuda bu söylenenleri "
+                                                       "yapan bir araç sonucu yok.)\n\n")
+                                      : QStringLiteral("(Not verified: no tool result in this run "
+                                                       "backs what follows.)\n\n")) +
+                             answer;
+                }
             }
             // Project work ends with the project's memory updated, once: a run that changed
             // files but left .sentinel/ untouched is asked to update it before answering.
