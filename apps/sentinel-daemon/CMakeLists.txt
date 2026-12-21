@@ -20,6 +20,16 @@ target_link_libraries(sentinel_daemon_service
         Qt6::Sql
 )
 
+# org.roasd.Sentinel1: other Ro-ASD applications reach Sentinel over the session bus.
+if(TARGET Qt6::DBus AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_sources(sentinel_daemon_service PRIVATE
+        service/DbusIntegration.h
+        service/DbusIntegration.cpp
+    )
+    target_link_libraries(sentinel_daemon_service PUBLIC Qt6::DBus)
+    target_compile_definitions(sentinel_daemon_service PUBLIC SENTINEL_DBUS_INTEGRATION=1)
+endif()
+
 target_include_directories(sentinel_daemon_service
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}

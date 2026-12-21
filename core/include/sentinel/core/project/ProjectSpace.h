@@ -49,7 +49,8 @@ public:
     // recent decisions and the head of the user's notes. The map is read with a tool.
     QString contextSummary(int maxChars) const;
 
-    bool appendNote(const QString& text) const;
+    // `author` names who added it ("Sentinel", or the application that asked).
+    bool appendNote(const QString& text, const QString& author = QStringLiteral("Sentinel")) const;
     bool writeSummary(const QString& text) const;
     bool addTodo(const QString& text) const;
     // Marks the first open item containing `text` done (or open again).

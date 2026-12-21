@@ -343,6 +343,7 @@ add_library(sentinel_core STATIC
     include/sentinel/core/resource/ResourceBudget.h
     include/sentinel/core/sentinel/SentinelContract.h
     include/sentinel/core/project/ProjectSpace.h
+    include/sentinel/core/integration/IntegrationApi.h
     include/sentinel/core/diagnostics/SystemDoctor.h
     include/sentinel/core/resource/IResourceMonitorAdapter.h
     include/sentinel/core/resource/ResourceMonitor.h
@@ -446,6 +447,7 @@ add_library(sentinel_core STATIC
     src/resource/ResourceBudget.cpp
     src/sentinel/SentinelContract.cpp
     src/project/ProjectSpace.cpp
+    src/integration/IntegrationApi.cpp
     src/diagnostics/SystemDoctor.cpp
     src/resource/ResourceMonitor.cpp
     src/resource/NativeResourceMonitorAdapter.cpp

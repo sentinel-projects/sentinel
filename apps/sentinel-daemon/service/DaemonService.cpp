@@ -3,6 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "DaemonService.h"
+
+#if defined(SENTINEL_DBUS_INTEGRATION)
+#include "DbusIntegration.h"
+#include "sentinel/core/app/WorkspaceService.h"
+#include "sentinel/core/voice/UnifiedAudioService.h"
+#endif
 #include "DaemonDesktopSettings.h"
 #include <QNetworkProxy>
 
@@ -114,6 +120,29 @@ bool DaemonService::initialize(const QString& socketPath) {
         builder.withSandboxPolicy(std::make_unique<sentinel::core::StaticSandboxPolicy>(
             sentinel::core::SandboxProfile::ReadOnly));
     m_controller = builder.build();
+#if defined(SENTINEL_DBUS_INTEGRATION)
+    {
+        core::IntegrationApi::Sources sources;
+        auto* controller = m_controller.get();
+        auto* settings = m_settings.get();
+        sources.providerId = [controller] { return controller->activeChatProviderId(); };
+        sources.modelId = [controller] { return controller->activeChatModelId(); };
+        sources.liveVoice = [controller] {
+            return controller->audioSession() && controller->audioSession()->live();
+        };
+        sources.busy = [controller] {
+            return controller->chatGenerationActive() || controller->agentLoopActive();
+        };
+        sources.projectRoot = [settings] {
+            const core::WorkspaceService workspaces;
+            const auto catalog = settings->workspaceCatalogJson();
+            const auto id = workspaces.normalizedWorkspaceId(settings->selectedWorkspaceId(), catalog);
+            return workspaces.selectedWorkspace(id, catalog).rootPath;
+        };
+        auto* integration = new DbusIntegration(core::IntegrationApi(std::move(sources)), this);
+        integration->registerOnSessionBus();
+    }
+#endif
     m_controller->attachControlledTaskSettings(*m_settings);
     m_controller->setToolPermissionPolicyState(m_settings->defaultPermissionPolicyState());
     connect(

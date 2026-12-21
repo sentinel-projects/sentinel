@@ -218,14 +218,14 @@ bool ProjectSpace::writeWithBackup(const QString& name, const QByteArray& conten
     return out.commit();
 }
 
-bool ProjectSpace::appendNote(const QString& text) const {
+bool ProjectSpace::appendNote(const QString& text, const QString& author) const {
     if (text.trimmed().isEmpty() || !ensure())
         return false;
     auto notes = read(QLatin1String(kNotes));
     if (!notes.endsWith(QLatin1Char('\n')))
         notes += QLatin1Char('\n');
-    notes += QStringLiteral("\n- (%1, Sentinel) %2\n")
-                 .arg(QDate::currentDate().toString(Qt::ISODate), text.trimmed());
+    notes += QStringLiteral("\n- (%1, %2) %3\n")
+                 .arg(QDate::currentDate().toString(Qt::ISODate), author, text.trimmed());
     return writeWithBackup(QLatin1String(kNotes), notes.toUtf8());
 }
 

@@ -489,6 +489,7 @@ set_tests_properties(test_core_warden PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=of
 add_sentinel_core_test(test_resource_budget core/test_resource_budget.cpp)
 add_sentinel_core_test(test_sentinel_contract core/test_sentinel_contract.cpp)
 add_sentinel_core_test(test_project_space core/test_project_space.cpp)
+add_sentinel_core_test(test_integration_api core/test_integration_api.cpp)
 add_sentinel_core_test(test_system_doctor core/test_system_doctor.cpp)
 add_sentinel_core_test(test_executable_search_path core/test_executable_search_path.cpp)
 add_sentinel_core_test(test_language_model_planner core/test_language_model_planner.cpp)
