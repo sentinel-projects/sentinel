@@ -286,6 +286,31 @@ private slots:
         QCOMPARE(provider->prompts.size(), 1);
         // This is only a final proposal. AgentLoop must still reject its receipt-only evidence.
     }
+    // Providers without native tool calls (Ollama) use the JSON-plan path; it carries the
+    // same Sentinel contract as the model-led path, never its own identity sentence.
+    void jsonPlanPathCarriesTheSentinelContract() {
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->scriptedReply =
+            "{\"action\":\"final\",\"grounding\":\"context\",\"answer\":\"Merhaba\"}";
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.providerId = QStringLiteral("ollama");
+        binding.modelId = QStringLiteral("qwen3:4b");
+        binding.capabilities.contextWindow = 32768;
+        runtime.bindModel(binding, provider);
+        QVERIFY(!runtime.modelLed());
+        runtime.setObservationIntent({});
+        QCOMPARE(runtime.nextStep(QStringLiteral("Sen kimsin, bugün ne yapıyoruz?"), {}).kind,
+                 AgentStepDecision::Kind::FinalAnswer);
+        QVERIFY(!provider->prompts.isEmpty());
+        const auto prompt = provider->prompts.first();
+        QVERIFY(prompt.startsWith(QStringLiteral("You are Sentinel, the user's private assistant in Ro-ASD")));
+        QVERIFY(prompt.contains(QStringLiteral("\"qwen3:4b\"")));
+        QVERIFY(prompt.contains(QStringLiteral("language is Turkish")));
+        QVERIFY(prompt.contains(QStringLiteral("Return exactly one JSON decision")));
+        QVERIFY(!prompt.contains(QStringLiteral("conversational assistant with optional tools")));
+    }
+
     void localPlanningHasNoDeadlineAndKeepsCancellationAndBudget() {
         for (const auto& id : {"lm-studio", "ollama", "llama-cpp-server", "openai-compatible-local",
                                "cloud-api", "unknown"}) {

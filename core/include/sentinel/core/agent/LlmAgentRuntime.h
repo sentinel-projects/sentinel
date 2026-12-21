@@ -154,6 +154,8 @@ private:
     mutable bool unlookedAnswerAsked_ = false;
     mutable bool unbackedClaimAsked_ = false;
     void recordProjectRun(const QString& goal, const QString& answer) const;
+    // The Sentinel contract for the JSON-plan path (providers without native tool calls).
+    QString contractInstruction(const QString& goal) const;
     QList<ChatMessage> conversation_;
     QString workspaceRoot_;
     QString responseProfile_;
