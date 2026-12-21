@@ -534,22 +534,46 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
                     QStringLiteral("write-file"), QStringLiteral("edit-file"),
                     QStringLiteral("apply-patch"), QStringLiteral("delete-file"),
                     QStringLiteral("move-file")};
+                // "Tests passed" also needs a test result in a command's output: a test file
+                // that calls nothing exits 0 with no output (seen with Qwen3-4B).
+                static const QRegularExpression testClaim(
+                    QStringLiteral("test etti|test edil(?!me)|testler geçti|test geçti|"
+                                   "başarıyla geçti|(?<!not )(?<!n't )\\b(tested|tests? passed)\\b"),
+                    QRegularExpression::CaseInsensitiveOption);
+                static const QRegularExpression testOutput(
+                    QStringLiteral("\\bRan \\d+ tests?\\b|\\b\\d+ (passed|tests? passed)\\b|"
+                                   "\\bOK\\b|\\bPASS(ED)?\\b|\\bpassed\\b|tests? passed|"
+                                   "test result: ok|geçti|başarılı"),
+                    QRegularExpression::CaseInsensitiveOption);
                 bool changed = false;
                 bool ran = false;
+                bool testResultSeen = false;
                 for (const auto& record : history) {
                     changed |= record.succeeded && changingTools.contains(record.toolId);
-                    ran |= record.succeeded && record.toolId == QLatin1String("run-command");
+                    const bool command = record.succeeded && record.toolId == QLatin1String("run-command");
+                    ran |= command;
+                    testResultSeen |= command && record.observation.contains(testOutput);
                 }
                 const bool unbackedChange = answer.contains(changeClaim) && !changed;
                 const bool unbackedRun = answer.contains(runClaim) && !ran;
-                if (unbackedChange || unbackedRun) {
+                const bool unbackedTest = !unbackedRun && ran && answer.contains(testClaim) && !testResultSeen;
+                if (unbackedChange || unbackedRun || unbackedTest) {
                     if (!unbackedClaimAsked_) {
                         unbackedClaimAsked_ = true;
-                        options.continuationNote = QStringLiteral(
-                            "Your answer says you %1, but no tool in this run did that. Do it "
-                            "now with the tools, or tell the user plainly that it was not done.")
-                            .arg(unbackedChange ? QStringLiteral("changed or created files")
-                                                : QStringLiteral("ran or tested something"));
+                        options.continuationNote =
+                            unbackedTest
+                                ? QStringLiteral(
+                                      "Your answer says the tests passed, but no command output in "
+                                      "this run shows a test result: the test may run nothing. "
+                                      "Check that the test file imports what it tests and calls "
+                                      "its tests, run it again, or tell the user plainly that the "
+                                      "tests were not verified.")
+                                : QStringLiteral(
+                                      "Your answer says you %1, but no tool in this run did that. "
+                                      "Do it now with the tools, or tell the user plainly that it "
+                                      "was not done.")
+                                      .arg(unbackedChange ? QStringLiteral("changed or created files")
+                                                          : QStringLiteral("ran or tested something"));
                         continue;
                     }
                     answer = (turkish ? QStringLiteral("(Denenmedi: bu koşuda bu söylenenleri "

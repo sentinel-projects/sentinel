@@ -1691,6 +1691,59 @@ private slots:
         QCOMPARE(provider->requestOptions.size(), 5);
     }
 
+    // A test command that printed no test result does not back "tests passed".
+    void modelLedTestClaimNeedsATestResult_data() {
+        QTest::addColumn<QString>("output");
+        QTest::addColumn<bool>("accepted");
+        QTest::newRow("silent") << QString() << false;
+        QTest::newRow("unittest") << QStringLiteral("Ran 1 test in 0.000s\n\nOK") << true;
+        QTest::newRow("pytest") << QStringLiteral("3 passed in 0.02s") << true;
+        QTest::newRow("script") << QStringLiteral("Test passed successfully!") << true;
+    }
+    void modelLedTestClaimNeedsATestResult() {
+        QFETCH(QString, output);
+        QFETCH(bool, accepted);
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->structuredConversation = true;
+        ChatProviderReply plan;
+        plan.success = true;
+        plan.toolCalls = {{QStringLiteral("call-p"), QStringLiteral("todo-write"),
+                           QJsonObject{{QStringLiteral("todos"),
+                                        QJsonArray{QJsonObject{{QStringLiteral("content"), QStringLiteral("Test")},
+                                                               {QStringLiteral("status"), QStringLiteral("completed")}}}}},
+                           {}}};
+        ChatProviderReply run;
+        run.success = true;
+        run.toolCalls = {{QStringLiteral("call-r"), QStringLiteral("run-command"),
+                          QJsonObject{{QStringLiteral("command"), QStringLiteral("python3 test_hesap.py")}}, {}}};
+        ChatProviderReply claim{true, QStringLiteral("Testler başarıyla geçti."), {}};
+        provider->scriptedRequests = {plan, run, claim, claim};
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.capabilities.contextWindow = 32768;
+        binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+        runtime.bindModel(binding, provider);
+        const QString goal = QStringLiteral("testi çalıştır");
+        QCOMPARE(runtime.nextStep(goal, {}).toolId, QStringLiteral("todo-write"));
+        auto planned = sampleRecord();
+        planned.toolId = QStringLiteral("todo-write");
+        planned.succeeded = true;
+        QCOMPARE(runtime.nextStep(goal, {planned}).toolId, QStringLiteral("run-command"));
+        auto command = sampleRecord();
+        command.index = 2;
+        command.succeeded = true;
+        command.observation = output;
+        const auto answer = runtime.nextStep(goal, {planned, command});
+        QCOMPARE(answer.kind, AgentStepDecision::Kind::FinalAnswer);
+        if (accepted) {
+            QCOMPARE(answer.answer, claim.message);
+            QCOMPARE(provider->requestOptions.size(), 3);
+        } else {
+            QVERIFY(provider->requestOptions.at(3).continuationNote.contains(QStringLiteral("no command output")));
+            QVERIFY(answer.answer.startsWith(QStringLiteral("(Denenmedi:")));
+        }
+    }
+
     void modelLedQuestionNeedsNoPlan() {
         auto provider = std::make_shared<FakeChatProvider>();
         provider->structuredConversation = true;
