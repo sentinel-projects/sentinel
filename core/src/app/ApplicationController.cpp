@@ -9412,8 +9412,7 @@ bool ApplicationController::runAgentRequestWithAttachments(const QString& reques
             return true;
         }
         appendAgentLoopChatMessage(
-            QStringLiteral("Agent approval is pending. Approve or cancel the current request "
-                           "before starting another."),
+            QStringLiteral("⚠️ Bekleyen bir onay var: önce onayla ya da iptal et."),
             false);
         return true;
     }
@@ -9427,9 +9426,7 @@ bool ApplicationController::runAgentRequestWithAttachments(const QString& reques
             return true;
         }
         appendAgentLoopChatMessage(
-            QStringLiteral("⏳ **Ajan Çalışıyor / Agent Busy**\n\n"
-                           "Ajan şu anda bir görevi üzerinde çalışıyor. Beklemek için **durdur** "
-                           "(veya **cancel**) yazın."),
+            QStringLiteral("⏳ Ajan bir görev üzerinde çalışıyor; durdurmak için \"durdur\" yaz."),
             false);
         return true;
     }
@@ -9759,46 +9756,41 @@ void ApplicationController::onAgentLoopStatus(const QString& status) {
 }
 
 QString ApplicationController::agentApprovalRequestText(const AgentLoopState& state) const {
-    QStringList lines;
+    // One line in the user's language: what wants to run, on what, and how to answer. The
+    // notice is status, not conversation (see appendAgentLoopChatMessage).
+    QString tool;
+    QString risk;
     if (!state.pendingApprovalPlan.invocations.isEmpty()) {
         const auto& invocation = state.pendingApprovalPlan.invocations.first();
-        const QString risk = invocation.riskLevel == ToolRiskLevel::High
-                                 ? QStringLiteral("High")
-                             : invocation.riskLevel == ToolRiskLevel::Medium
-                                 ? QStringLiteral("Medium")
-                                 : QStringLiteral("Low");
-        lines.append(QStringLiteral("**Araç / Tool:** %1 · Risk: %2")
-                         .arg(invocation.toolName.isEmpty() ? invocation.toolId : invocation.toolName,
-                              risk));
+        tool = invocation.toolName.isEmpty() ? invocation.toolId : invocation.toolName;
+        risk = invocation.riskLevel == ToolRiskLevel::High     ? QStringLiteral("yüksek")
+               : invocation.riskLevel == ToolRiskLevel::Medium ? QStringLiteral("orta")
+                                                               : QStringLiteral("düşük");
     }
-    for (const auto& request : state.pendingAuthorizationRequests.mid(0, 8)) {
-        QString operation = QStringLiteral("%1 / %2")
-                                .arg(securityDomainName(request.domain),
-                                     accessModeName(request.access));
+    QStringList targets;
+    for (const auto& request : state.pendingAuthorizationRequests.mid(0, 4)) {
         if (request.domain == SecurityDomain::Process && request.access == AccessMode::Execute) {
             // The person approving must see what will run.
             for (const auto& invocation : state.pendingApprovalPlan.invocations)
                 for (const auto& argument : invocation.arguments)
                     if (invocation.toolId == QLatin1String("run-command") &&
                         argument.id == QLatin1String("command"))
-                        operation += QStringLiteral(" · `%1`").arg(
-                            argument.value.left(300).replace(QLatin1Char('`'), QLatin1Char('\'')));
+                        targets.append(QStringLiteral("`%1`").arg(
+                            argument.value.left(200).replace(QLatin1Char('`'), QLatin1Char('\''))));
         } else if (!request.resource.isEmpty()) {
-            operation += QStringLiteral(" · %1").arg(request.resource);
+            targets.append(QFileInfo(request.resource).fileName().isEmpty()
+                               ? request.resource
+                               : QFileInfo(request.resource).fileName());
         }
-        lines.append(QStringLiteral("**Requested access:** %1").arg(operation));
     }
-    if (state.pendingAuthorizationRequests.size() > 8)
-        lines.append(QStringLiteral("**Additional exact requests:** %1")
-                         .arg(state.pendingAuthorizationRequests.size() - 8));
-
-    return QStringLiteral(
-               "⚠️ **Onay Bekliyor / Approval Required (Adım %1 / Step %1)**\n\n"
-               "%2\n\n"
-               "Devam etmek için **onayla** (veya **approve**), bu izin kapsamını runtime "
-               "boyunca kaydetmek için **her zaman onayla** (veya **always**), reddetmek "
-               "için **iptal** (veya **cancel**) yazın.")
-        .arg(QString::number(state.steps.size() + 1), lines.join(QStringLiteral("\n\n")));
+    targets.removeDuplicates();
+    if (state.pendingAuthorizationRequests.size() > 4)
+        targets.append(QStringLiteral("+%1").arg(state.pendingAuthorizationRequests.size() - 4));
+    return QStringLiteral("⚠️ Onay gerekiyor (adım %1): %2%3%4. Yanıt: onayla · her zaman onayla · iptal")
+        .arg(QString::number(state.steps.size() + 1),
+             tool.isEmpty() ? QStringLiteral("araç") : tool,
+             risk.isEmpty() ? QString{} : QStringLiteral(" (risk %1)").arg(risk),
+             targets.isEmpty() ? QString{} : QStringLiteral(" → ") + targets.join(QStringLiteral(", ")));
 }
 
 void ApplicationController::onAgentLoopFinished(const AgentLoopState& state) {
@@ -9893,6 +9885,9 @@ void ApplicationController::appendAgentLoopChatMessage(const QString& text, bool
     // Notices that are not saved (an approval request, "agent busy") are status for the
     // user, not part of the conversation the model sees on its next run.
     assistantMsg.roleUsed = persist ? QStringLiteral("agent") : QStringLiteral("agent-notice");
+    // The session holds its own copy: without this the marks never reached it, and approval
+    // and "busy" notices entered the history every later model request was given.
+    chatSession_->updateMessage(assistantMsg);
     if (persist) {
         persistActiveConversationMessage(assistantMsg);
         if (chatHistoryStore_ &&

@@ -1170,6 +1170,37 @@ private slots:
         QCOMPARE(snapshot["state"].toString(), QString("completed"));
         QVERIFY(!snapshot["output"].toString().isEmpty());
     }
+    // The approval notice is one Turkish line of status: it names the tool and how to
+    // answer, and is never part of the conversation the model sees.
+    void approvalNoticeIsOneTurkishStatusLine() {
+#ifndef Q_OS_UNIX
+        QSKIP("Daemon IPC peer authentication requires SO_PEERCRED (Unix-only).");
+#endif
+        Harness h(test::DeterministicChatReply::Final, true);
+        QVERIFY(h.server->startServer(h.path));
+        QLocalSocket s;
+        hello(s, h.path);
+        const auto id = request(s, "session.create", {{"title", "approval"}})["payload"]
+                            .toObject()["session_id"]
+                            .toString();
+        request(s, "agent.start", {{"session_id", id}, {"text", "perform action"}});
+        QTRY_VERIFY_WITH_TIMEOUT(h.controller->agentAwaitingApproval(), 5000);
+        QString notice;
+        for (const auto& message : h.controller->chatHistory())
+            if (message.content.contains(QStringLiteral("Onay gerekiyor")))
+                notice = message.content;
+        QVERIFY2(!notice.isEmpty(), "no approval notice");
+        QVERIFY(notice.startsWith(QStringLiteral("⚠️ Onay gerekiyor (adım ")));
+        QVERIFY(!notice.contains(QLatin1Char('\n')));
+        QVERIFY(notice.contains(QStringLiteral("onayla · her zaman onayla · iptal")));
+        QVERIFY(!notice.contains(QStringLiteral("Approval Required")));
+        bool persisted = false;
+        for (const auto& message : h.controller->chatHistory())
+            persisted |= message.content == notice && message.roleUsed != QLatin1String("agent-notice");
+        QVERIFY(!persisted);
+        QVERIFY(h.controller->cancelAgentRun());
+    }
+
     void cancelledProjectionCannotLeakIntoNewConversation() {
 #ifndef Q_OS_UNIX
         QSKIP("Daemon IPC peer authentication requires SO_PEERCRED (Unix-only); "

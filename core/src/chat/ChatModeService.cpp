@@ -214,6 +214,9 @@ ContextBudgetResult ChatModeService::contextFor(const QString& conversationId, i
         // instructions: sending them made models echo or dispute them.
         if (message.role == ChatRole::System)
             continue;
+        // Agent status notices (an approval request, "agent busy") are not conversation.
+        if (message.roleUsed == QLatin1String("agent-notice"))
+            continue;
         if (message.role == ChatRole::Assistant &&
             (replaced.contains(message.id) || (message.status != ChatMessageStatus::Completed &&
                                                message.status != ChatMessageStatus::Received))) {
