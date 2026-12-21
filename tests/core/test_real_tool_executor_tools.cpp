@@ -588,6 +588,58 @@ private slots:
         QVERIFY(!content.contains(QStringLiteral("return 1;")));
     }
 
+    // .sentinel/Notlar.md is the user's: through the gateway, the model may append to it but
+    // never rewrite, delete or move it.
+    void userProjectNotesOnlyGrowThroughFileTools() {
+        QTemporaryDir dir;
+        QVERIFY(QDir(dir.path()).mkpath(QStringLiteral(".sentinel")));
+        const QString path = dir.filePath(QStringLiteral(".sentinel/Notlar.md"));
+        const QByteArray original("# Notlar\nTestler pytest ile.\n");
+        {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(original);
+        }
+        const auto oldCwd = QDir::currentPath();
+        QVERIFY(QDir::setCurrent(dir.path()));
+        RealToolExecutor executor;
+        const auto relative = QStringLiteral(".sentinel/Notlar.md");
+        const auto rewrite = runTool(
+            executor, QStringLiteral("write-file"),
+            {ToolInvocationArgument{QStringLiteral("path"), relative},
+             ToolInvocationArgument{QStringLiteral("content"), QStringLiteral("# Yeni\n")}},
+            QStringList{});
+        const auto edit = runTool(
+            executor, QStringLiteral("edit-file"),
+            {ToolInvocationArgument{QStringLiteral("path"), relative},
+             ToolInvocationArgument{QStringLiteral("oldString"), QStringLiteral("pytest")},
+             ToolInvocationArgument{QStringLiteral("newString"), QStringLiteral("unittest")}},
+            QStringList{});
+        const auto removed = runTool(executor, QStringLiteral("delete-file"),
+                                     {ToolInvocationArgument{QStringLiteral("path"), relative}},
+                                     QStringList{});
+        const auto moved = runTool(
+            executor, QStringLiteral("move-file"),
+            {ToolInvocationArgument{QStringLiteral("source"), relative},
+             ToolInvocationArgument{QStringLiteral("destination"), QStringLiteral("eski.md")}},
+            QStringList{});
+        const auto appended = runTool(
+            executor, QStringLiteral("write-file"),
+            {ToolInvocationArgument{QStringLiteral("path"), relative},
+             ToolInvocationArgument{QStringLiteral("content"),
+                                    QString::fromUtf8(original) + QStringLiteral("- make ile derlenir\n")}},
+            QStringList{});
+        QVERIFY(QDir::setCurrent(oldCwd));
+        for (const auto* result : {&rewrite, &edit, &removed, &moved}) {
+            QCOMPARE(result->status, ToolExecutionStatus::Failed);
+            QVERIFY(result->summary.contains(QStringLiteral("belongs to the user")));
+        }
+        QCOMPARE(appended.status, ToolExecutionStatus::Succeeded);
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), original + QByteArray("- make ile derlenir\n"));
+    }
+
     void editFileRefusesAnEmptySearchTextOnAnExistingFile() {
         // Seen with Qwen3-4B: an empty oldString on an existing test file inserted the new
         // text between every character. The file must stay unchanged.

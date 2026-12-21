@@ -13,7 +13,11 @@
 #include "sentinel/core/runtime/ToolArgumentValidator.h"
 #include "sentinel/core/security/AuthorizationResolver.h"
 #include "sentinel/core/sentinel/SentinelContract.h"
+#include "sentinel/core/project/ProjectSpace.h"
 
+#include <QDateTime>
+#include <QDebug>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -174,6 +178,8 @@ void LlmAgentRuntime::bindModel(ModelBinding binding, std::shared_ptr<IChatProvi
     checklistOpen_ = false;
     checklistClosingAsked_ = false;
     planRequested_ = false;
+    projectClosingAsked_ = false;
+    unlookedAnswerAsked_ = false;
     boundProvider_ = std::move(provider);
     providerFactory_ = std::move(providerFactory);
     providerSerialization_ = std::make_shared<std::mutex>();
@@ -245,6 +251,19 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
         auto contract = contractContext_ ? contractContext_() : SentinelContract::localDefaults();
         contract.modelId = modelBinding_.modelId;
         contract.mode = SentinelInteractionMode::Agent;
+        // Project mode: the folder has its memory (.sentinel/); the model sees its summary,
+        // open todos, recent decisions and the user's notes every turn.
+        if (!workspaceRoot_.isEmpty() && ProjectSpace::present(workspaceRoot_)) {
+            // The map is the model's compass in a large codebase: refreshed at the start of a
+            // run when it is missing or older than six hours.
+            const ProjectSpace space(workspaceRoot_);
+            const QFileInfo map(space.filePath(QLatin1String(ProjectSpace::kMap)));
+            if (history.isEmpty() && toolRounds_.isEmpty() &&
+                (!map.exists() || map.lastModified().secsTo(QDateTime::currentDateTime()) > 6 * 3600))
+                space.regenerateMap();
+            contract.mode = SentinelInteractionMode::Project;
+            contract.projectSummary = ProjectSpace(workspaceRoot_).contextSummary(2400);
+        }
         if (turkish && contract.language.isEmpty())
             contract.language = QStringLiteral("Turkish");
         for (const auto& tool : options.tools)
@@ -271,6 +290,13 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
     QString request = goal;
     if (!workspaceRoot_.isEmpty())
         request += QStringLiteral("\n\n(Working folder: %1)").arg(workspaceRoot_);
+    // Small models answer questions about a codebase from imagination. In a project, point
+    // them at the map and the code before they answer.
+    if (!workspaceRoot_.isEmpty() && ProjectSpace::present(workspaceRoot_))
+        request += QStringLiteral(
+            "\n(Project: before answering a question about this code, look it up: grep "
+            ".sentinel/harita.md for the class, function or file, then read the code. Never "
+            "name files or classes you have not seen in a tool result.)");
     if (turkish)
         request += QStringLiteral("\n\n(Yanıtını Türkçe yaz.)");
     options.toolRounds = toolRounds_;
@@ -408,6 +434,52 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
                     "(finished steps completed, skipped ones cancelled), then answer.");
                 continue;
             }
+            // Project work ends with the project's memory updated, once: a run that changed
+            // files but left .sentinel/ untouched is asked to update it before answering.
+            if (!projectClosingAsked_ && !workspaceRoot_.isEmpty() &&
+                ProjectSpace::present(workspaceRoot_)) {
+                static const QStringList changingTools{
+                    QStringLiteral("write-file"),  QStringLiteral("edit-file"),
+                    QStringLiteral("apply-patch"), QStringLiteral("delete-file"),
+                    QStringLiteral("move-file")};
+                bool changed = false;
+                bool updatedMemory = false;
+                for (const auto& round : toolRounds_)
+                    for (const auto& call : round.calls) {
+                        if (!changingTools.contains(call.toolId))
+                            continue;
+                        const bool memory = QJsonDocument(call.arguments)
+                                                .toJson(QJsonDocument::Compact)
+                                                .contains(QByteArrayLiteral(".sentinel/"));
+                        updatedMemory |= memory;
+                        changed |= !memory;
+                    }
+                if (changed && !updatedMemory) {
+                    projectClosingAsked_ = true;
+                    options.continuationNote = QStringLiteral(
+                        "Before you answer, update the project's memory: rewrite "
+                        ".sentinel/ozet.md (what the project is, how to build and test it, "
+                        "current state) with write-file, and in .sentinel/yapilacaklar.md mark "
+                        "finished items \"- [x]\" and add new open ones as \"- [ ]\". If you "
+                        "made an important decision, append it to .sentinel/kararlar.md as "
+                        "\"## <date> — <decision>\" with the reason. Then answer.");
+                    continue;
+                }
+            }
+            // In a project, an answer that names source files before any tool ran is made up:
+            // send the model to look first, once.
+            static const QRegularExpression sourceFile(
+                QStringLiteral(R"([\w/.-]+\.(?:h|hpp|c|cc|cpp|py|rs|js|ts|go|java|qml|kt|cs)\b)"));
+            if (!unlookedAnswerAsked_ && toolRounds_.isEmpty() && !workspaceRoot_.isEmpty() &&
+                ProjectSpace::present(workspaceRoot_) && answer.contains(sourceFile)) {
+                unlookedAnswerAsked_ = true;
+                options.continuationNote = QStringLiteral(
+                    "You named files without looking at this project. Look first: grep "
+                    ".sentinel/harita.md (or the code) for what the user asked, read what you "
+                    "find, then answer from what you saw.");
+                continue;
+            }
+            recordProjectRun(goal, answer);
             // A reply without tool calls is the answer. It is grounded in this run's
             // observations when any tool succeeded, otherwise in the conversation.
             AgentStepDecision decision;
@@ -514,6 +586,37 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
     failure.reason =
         QStringLiteral("The model kept sending invalid tool calls: %1").arg(repairReason);
     return failure;
+}
+
+void LlmAgentRuntime::recordProjectRun(const QString& goal, const QString& answer) const {
+    if (workspaceRoot_.isEmpty() || !ProjectSpace::present(workspaceRoot_))
+        return;
+    static const QStringList changingTools{QStringLiteral("write-file"), QStringLiteral("edit-file"),
+                                           QStringLiteral("delete-file"), QStringLiteral("move-file"),
+                                           QStringLiteral("apply-patch")};
+    QStringList changed;
+    QList<ProjectSpace::ChecklistItem> checklist;
+    for (const auto& round : toolRounds_)
+        for (const auto& call : round.calls) {
+            if (call.toolId == QLatin1String("todo-write")) {
+                const auto todos = call.arguments.value(QStringLiteral("todos"));
+                const auto items = todos.isArray()
+                                       ? todos.toArray()
+                                       : QJsonDocument::fromJson(todos.toString().toUtf8()).array();
+                checklist.clear();
+                for (const auto& item : items)
+                    checklist.append({item.toObject().value(QStringLiteral("content")).toString(),
+                                      item.toObject().value(QStringLiteral("status")).toString()});
+            } else if (changingTools.contains(call.toolId)) {
+                for (const auto* key : {"path", "destination"}) {
+                    const auto path = call.arguments.value(QLatin1String(key)).toString();
+                    if (!path.isEmpty() && !path.contains(QLatin1String(".sentinel/")))
+                        changed << path;
+                }
+            }
+        }
+    if (!ProjectSpace(workspaceRoot_).recordRun(goal, changed, checklist, answer))
+        qWarning().noquote() << "Could not record the run in" << workspaceRoot_ << "/.sentinel";
 }
 
 QString LlmAgentRuntime::name() const {

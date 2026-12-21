@@ -2,9 +2,11 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "sentinel/core/project/ProjectSpace.h"
 #include <QJsonDocument>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QTemporaryDir>
 #include <QtTest>
 #include <algorithm>
 
@@ -1374,6 +1376,113 @@ private slots:
         QCOMPARE(answer.kind, AgentStepDecision::Kind::FinalAnswer);
         QCOMPARE(answer.answer, done.message);
         QCOMPARE(provider->requestOptions.size(), 5);
+    }
+
+    // In a project folder (.sentinel/ present) the model sees the project's memory, is asked
+    // once to update it after changing files, and Sentinel records the run itself.
+    void modelLedProjectRunUpdatesTheProjectMemory() {
+        QTemporaryDir root;
+        ProjectSpace space(root.path());
+        QVERIFY(space.ensure());
+        QVERIFY(space.writeSummary(QStringLiteral("Hesap makinesi projesi.")));
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->structuredConversation = true;
+        const auto todo = [](const QString& id, const QString& status) {
+            ChatProviderReply reply;
+            reply.success = true;
+            reply.toolCalls = {{id, QStringLiteral("todo-write"),
+                                QJsonObject{{QStringLiteral("todos"),
+                                             QJsonArray{QJsonObject{{QStringLiteral("content"), QStringLiteral("calc.py düzelt")},
+                                                                    {QStringLiteral("status"), status}}}}},
+                                {}}};
+            return reply;
+        };
+        ChatProviderReply edit;
+        edit.success = true;
+        edit.toolCalls = {{QStringLiteral("call-e"), QStringLiteral("write-file"),
+                           QJsonObject{{QStringLiteral("path"), root.filePath(QStringLiteral("calc.py"))},
+                                       {QStringLiteral("content"), QStringLiteral("x")}},
+                           {}}};
+        ChatProviderReply early{true, QStringLiteral("Düzelttim."), {}};
+        ChatProviderReply done{true, QStringLiteral("calc.py düzeltildi."), {}};
+        provider->scriptedRequests = {todo("call-1", "in_progress"), edit, early,
+                                      todo("call-2", "completed"), done, done};
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.capabilities.contextWindow = 32768;
+        binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+        runtime.bindModel(binding, provider);
+        runtime.setModelLedContext({}, root.path(), {});
+        const QString goal = QStringLiteral("calc.py'deki hatayı düzelt");
+        QCOMPARE(runtime.nextStep(goal, {}).toolId, QStringLiteral("todo-write"));
+        QVERIFY(provider->requestOptions.first().systemPrompt.contains(QStringLiteral("Mode: project")));
+        QVERIFY(provider->requestOptions.first().systemPrompt.contains(QStringLiteral("Hesap makinesi projesi.")));
+        QVERIFY(space.read(QStringLiteral("harita.md")).startsWith(QStringLiteral("# Proje haritası")));
+        auto plan = sampleRecord();
+        plan.toolId = QStringLiteral("todo-write");
+        plan.succeeded = true;
+        QCOMPARE(runtime.nextStep(goal, {plan}).toolId, QStringLiteral("write-file"));
+        auto write = plan;
+        write.index = 2;
+        write.toolId = QStringLiteral("write-file");
+        // The early answer is held for the open checklist.
+        QCOMPARE(runtime.nextStep(goal, {plan, write}).toolId, QStringLiteral("todo-write"));
+        auto close = plan;
+        close.index = 3;
+        // Files changed and .sentinel/ was not touched: asked once, then the answer is taken.
+        const auto answer = runtime.nextStep(goal, {plan, write, close});
+        QCOMPARE(answer.kind, AgentStepDecision::Kind::FinalAnswer);
+        QCOMPARE(provider->requestOptions.size(), 6);
+        QVERIFY(provider->requestOptions.at(5).continuationNote.contains(
+            QStringLiteral("update the project's memory")));
+        QVERIFY(space.read(QStringLiteral("yapilacaklar.md")).contains(QStringLiteral("- [x] calc.py düzelt")));
+        const auto log = space.read(QStringLiteral("gunluk.md"));
+        QVERIFY(log.startsWith(QStringLiteral("# Oturum günlüğü")));
+        QVERIFY(log.contains(QStringLiteral("İstek: calc.py'deki hatayı düzelt")));
+        QVERIFY(log.contains(QStringLiteral("Değişen: calc.py")));
+        QVERIFY(log.contains(QStringLiteral("Sonuç: calc.py düzeltildi.")));
+        // A written summary is kept as it is (no automatic summary over it).
+        QCOMPARE(space.read(QStringLiteral("ozet.md")), QStringLiteral("Hesap makinesi projesi.\n"));
+    }
+
+    // A project question answered with file names before any lookup is sent back once.
+    void modelLedProjectAnswerNamingUnseenFilesIsSentToLook() {
+        QTemporaryDir root;
+        QVERIFY(ProjectSpace(root.path()).ensure());
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->structuredConversation = true;
+        ChatProviderReply guess{true, QStringLiteral("It is in voice/voice_controller.js."), {}};
+        ChatProviderReply lookup;
+        lookup.success = true;
+        lookup.toolCalls = {{QStringLiteral("call-g"), QStringLiteral("grep"),
+                             QJsonObject{{QStringLiteral("pattern"), QStringLiteral("beginLive")},
+                                         {QStringLiteral("path"), root.filePath(QStringLiteral(".sentinel/harita.md"))}},
+                             {}}};
+        provider->scriptedRequests = {guess, lookup};
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.capabilities.contextWindow = 32768;
+        binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+        runtime.bindModel(binding, provider);
+        runtime.setModelLedContext({}, root.path(), {});
+        const auto step = runtime.nextStep(QStringLiteral("Where is the live voice started?"), {});
+        QCOMPARE(step.kind, AgentStepDecision::Kind::ToolCall);
+        QCOMPARE(step.toolId, QStringLiteral("grep"));
+        QVERIFY(provider->requestOptions.at(1).continuationNote.contains(QStringLiteral("without looking")));
+    }
+
+    // Outside a project the same answer is taken as it is (plain questions stay fast).
+    void modelLedAnswerOutsideProjectIsNotHeld() {
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->structuredConversation = true;
+        provider->scriptedRequests = {ChatProviderReply{true, QStringLiteral("See main.py."), {}}};
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.capabilities.contextWindow = 32768;
+        binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+        runtime.bindModel(binding, provider);
+        QCOMPARE(runtime.nextStep(QStringLiteral("Where is main?"), {}).kind,
+                 AgentStepDecision::Kind::FinalAnswer);
     }
 
     void modelLedQuestionNeedsNoPlan() {

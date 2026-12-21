@@ -32,8 +32,11 @@ QString modeLine(SentinelInteractionMode mode) {
     case SentinelInteractionMode::Project:
         return QStringLiteral(
             "Mode: project. You are working inside the user's project folder through tools. "
-            "Read the project summary first; when the work is done, update the summary and the "
-            "todo list, and record important decisions.");
+            "The project's memory is its .sentinel/ folder; its summary is below. Follow the "
+            "user's notes (.sentinel/Notlar.md: you may only add to the end, never remove). "
+            "For a large codebase read .sentinel/harita.md before searching. When you changed "
+            "something, update .sentinel/ozet.md and .sentinel/yapilacaklar.md before "
+            "answering, and record important decisions in .sentinel/kararlar.md.");
     case SentinelInteractionMode::TextChat:
         break;
     }

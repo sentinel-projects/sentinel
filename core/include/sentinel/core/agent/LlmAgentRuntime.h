@@ -150,6 +150,9 @@ private:
     mutable bool checklistOpen_ = false;
     mutable bool checklistClosingAsked_ = false;
     mutable bool planRequested_ = false;
+    mutable bool projectClosingAsked_ = false;
+    mutable bool unlookedAnswerAsked_ = false;
+    void recordProjectRun(const QString& goal, const QString& answer) const;
     QList<ChatMessage> conversation_;
     QString workspaceRoot_;
     QString responseProfile_;

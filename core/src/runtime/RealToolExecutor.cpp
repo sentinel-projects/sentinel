@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "sentinel/core/project/ProjectSpace.h"
 #include "sentinel/core/runtime/RealToolExecutor.h"
 #include "sentinel/core/app/SafeMode.h"
 #include "sentinel/core/chat/IChatHistoryStore.h"
@@ -1720,14 +1721,31 @@ ToolExecutionResult RealToolExecutor::executeReadFile(const PlannedToolInvocatio
             std::make_shared<StructuredObservation>(
                 StructuredObservation{StructuredObservationKind::FileContent, data})};
 }
+namespace {
+ToolExecutionResult userNotesRefusal(const QString& tool) {
+    return {ToolExecutionStatus::Failed,
+            QStringLiteral("%1: .sentinel/Notlar.md belongs to the user. You may only add text "
+                           "at its end (write-file with the whole current text plus your "
+                           "addition); never remove, rewrite, move or delete it.")
+                .arg(tool)};
+}
+} // namespace
+
 ToolExecutionResult RealToolExecutor::executeWriteFile(const PlannedToolInvocation& invocation,
                                                        QString& cwd) const {
     const auto path = authorizedFilePath(fileSystemService_, invocation, QStringLiteral("path"),
                                          AccessMode::Write, cwd);
     if (!path.ok())
         return fileToolFailure(QStringLiteral("write-file"), path);
-    const auto written = fileSystemService_.writeFile(
-        *path.value, getArgument(invocation, QStringLiteral("content")).toUtf8());
+    const auto content = getArgument(invocation, QStringLiteral("content"));
+    if (ProjectSpace::isUserNotesPath(path.value->canonicalPath)) {
+        // The user's project notes: the model may add to them, never remove or rewrite.
+        const auto current = fileSystemService_.readFile(*path.value, ProjectSpace::kMaxFileBytes);
+        if (current.ok() &&
+            !ProjectSpace::notesChangeAllowed(QString::fromUtf8(current.value->content), content))
+            return userNotesRefusal(QStringLiteral("write-file"));
+    }
+    const auto written = fileSystemService_.writeFile(*path.value, content.toUtf8());
     if (!written.ok())
         return fileToolFailure(QStringLiteral("write-file"), written);
     return {ToolExecutionStatus::Succeeded,
@@ -1806,6 +1824,9 @@ ToolExecutionResult RealToolExecutor::executeEditFile(const PlannedToolInvocatio
         rejected.diagnostic = edited.error;
         return fileToolFailure(QStringLiteral("edit-file"), rejected);
     }
+    if (ProjectSpace::isUserNotesPath(path.value->canonicalPath) &&
+        !ProjectSpace::notesChangeAllowed(QString::fromUtf8(read.value->content), output))
+        return userNotesRefusal(QStringLiteral("edit-file"));
     const auto written = fileSystemService_.writeFile(*path.value, output.toUtf8());
     if (!written.ok())
         return fileToolFailure(QStringLiteral("edit-file"), written);
@@ -1822,6 +1843,8 @@ ToolExecutionResult RealToolExecutor::executeDeleteFile(const PlannedToolInvocat
                                          AccessMode::Delete, cwd);
     if (!path.ok())
         return fileToolFailure(QStringLiteral("delete-file"), path);
+    if (ProjectSpace::isUserNotesPath(path.value->canonicalPath))
+        return userNotesRefusal(QStringLiteral("delete-file"));
     const auto stat = fileSystemService_.stat(*path.value);
     if (stat.ok() && stat.value->directory) {
         return {
@@ -1842,6 +1865,8 @@ ToolExecutionResult RealToolExecutor::executeMoveFile(const PlannedToolInvocatio
                                            AccessMode::Delete, cwd);
     if (!source.ok())
         return fileToolFailure(QStringLiteral("move-file"), source);
+    if (ProjectSpace::isUserNotesPath(source.value->canonicalPath))
+        return userNotesRefusal(QStringLiteral("move-file"));
     const auto destination = authorizedFilePath(
         fileSystemService_, invocation, QStringLiteral("destination"), AccessMode::Write, cwd);
     if (!destination.ok())
@@ -1861,6 +1886,8 @@ ToolExecutionResult RealToolExecutor::executeApplyPatch(const PlannedToolInvocat
     if (patch.trimmed().isEmpty())
         return {ToolExecutionStatus::InvalidArguments,
                 QStringLiteral("apply-patch: No patch argument provided.")};
+    if (patch.contains(QStringLiteral(".sentinel/Notlar.md"), Qt::CaseInsensitive))
+        return userNotesRefusal(QStringLiteral("apply-patch"));
     return applyPatchWithFileSystem(patch, cwd, fileSystemService_, operationContext(invocation),
                                     invocation.resourceSnapshot.get());
 }
