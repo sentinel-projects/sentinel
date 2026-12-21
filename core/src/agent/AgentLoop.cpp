@@ -646,12 +646,18 @@ bool repairRepeatedObservation(AgentLoopState& state, const ToolInvocationPlan& 
         // they can never gain an observation through repair, and a final answer
         // must not paper over them.
         const auto& last = state.steps.last();
-        // An ordinary execution failure (an edit whose search text did not match, a command
-        // that exited non-zero) also carries an error the model can act on: small models
+        // An ordinary edit failure (an edit whose search text did not match) also carries an error the model can act on: small models
         // retried such a call unchanged and the run stopped at once.
-        const bool ordinaryFailure = last.failureCategory == ToolFailureCategory::None ||
-                                     last.failureCategory == ToolFailureCategory::InternalFailure ||
-                                     last.failureCategory == ToolFailureCategory::PartialResult;
+        // Limited to the file-editing tools, whose failures are content errors; capability
+        // and runtime blocks of other tools keep their immediate stop.
+        static const QStringList editingTools{QStringLiteral("edit-file"),
+                                              QStringLiteral("write-file"),
+                                              QStringLiteral("apply-patch")};
+        const bool ordinaryFailure =
+            editingTools.contains(last.toolId) &&
+            (last.failureCategory == ToolFailureCategory::None ||
+             last.failureCategory == ToolFailureCategory::InternalFailure ||
+             last.failureCategory == ToolFailureCategory::PartialResult);
         const bool actionableFailure = last.statusText == QLatin1String("Failed") &&
                                        (last.failureCategory == ToolFailureCategory::NotFound ||
                                         last.failureCategory == ToolFailureCategory::Timeout ||

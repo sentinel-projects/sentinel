@@ -981,7 +981,7 @@ private slots:
     // a further identical repeat still stops the run.
     void repeatedOrdinaryFailureIsSteeredOnceWithItsError() {
         ScriptedPlanner planner;
-        const auto edit = toolDecision(QStringLiteral("read-file"));
+        const auto edit = toolDecision(QStringLiteral("edit-file"));
         planner.decisions = {edit, edit, edit};
         planner.repeatLast = true;
         RecordingExecutor executor;
@@ -989,7 +989,7 @@ private slots:
         executor.failureCategory = ToolFailureCategory::InternalFailure;
         StaticApprovalPolicy approval;
         auto sandbox = permissiveSandbox();
-        AgentLoop loop(planner, executor, approval, sandbox, QStringList{QStringLiteral("read-file")});
+        AgentLoop loop(planner, executor, approval, sandbox, QStringList{QStringLiteral("edit-file")});
         const auto state = loop.run(QStringLiteral("Edit the file"));
         QCOMPARE(state.phase, AgentLoopPhase::Stuck);
         QCOMPARE(state.repeatedFailureRepairs, 1);
