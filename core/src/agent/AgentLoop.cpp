@@ -646,9 +646,16 @@ bool repairRepeatedObservation(AgentLoopState& state, const ToolInvocationPlan& 
         // they can never gain an observation through repair, and a final answer
         // must not paper over them.
         const auto& last = state.steps.last();
+        // An ordinary execution failure (an edit whose search text did not match, a command
+        // that exited non-zero) also carries an error the model can act on: small models
+        // retried such a call unchanged and the run stopped at once.
+        const bool ordinaryFailure = last.failureCategory == ToolFailureCategory::None ||
+                                     last.failureCategory == ToolFailureCategory::InternalFailure ||
+                                     last.failureCategory == ToolFailureCategory::PartialResult;
         const bool actionableFailure = last.statusText == QLatin1String("Failed") &&
                                        (last.failureCategory == ToolFailureCategory::NotFound ||
-                                        last.failureCategory == ToolFailureCategory::Timeout);
+                                        last.failureCategory == ToolFailureCategory::Timeout ||
+                                        ordinaryFailure);
         if (!actionableFailure || state.repeatedFailureRepairs != 0)
             return false;
         ++state.repeatedFailureRepairs;
@@ -656,7 +663,11 @@ bool repairRepeatedObservation(AgentLoopState& state, const ToolInvocationPlan& 
             last.failureCategory == ToolFailureCategory::NotFound
                 ? QStringLiteral(
                       "A NotFound result is definitive: that target does not currently exist. ")
-                : QStringLiteral("A Timeout may resolve on a different approach. ");
+            : last.failureCategory == ToolFailureCategory::Timeout
+                ? QStringLiteral("A Timeout may resolve on a different approach. ")
+                : QStringLiteral("Read its error and fix the cause (for an edit, read the file "
+                                 "again and copy the exact text): %1 ")
+                      .arg(last.observation.left(400));
         planner.setPlannerFeedback(
             QStringLiteral("The identical %1 call was not executed again because its previous "
                            "attempt already returned %2. %3Do not repeat the failed call: choose "

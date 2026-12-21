@@ -976,6 +976,29 @@ private slots:
         QVERIFY(state.finalAnswer.isEmpty());
     }
 
+    // Seen with Qwen3-4B: an edit-file whose search text did not match was sent again
+    // unchanged and the run stopped at once. The model is now steered once with the error;
+    // a further identical repeat still stops the run.
+    void repeatedOrdinaryFailureIsSteeredOnceWithItsError() {
+        ScriptedPlanner planner;
+        const auto edit = toolDecision(QStringLiteral("read-file"));
+        planner.decisions = {edit, edit, edit};
+        planner.repeatLast = true;
+        RecordingExecutor executor;
+        executor.status = ToolExecutionStatus::Failed;
+        executor.failureCategory = ToolFailureCategory::InternalFailure;
+        StaticApprovalPolicy approval;
+        auto sandbox = permissiveSandbox();
+        AgentLoop loop(planner, executor, approval, sandbox, QStringList{QStringLiteral("read-file")});
+        const auto state = loop.run(QStringLiteral("Edit the file"));
+        QCOMPARE(state.phase, AgentLoopPhase::Stuck);
+        QCOMPARE(state.repeatedFailureRepairs, 1);
+        QCOMPARE(executor.requests.size(), 1);
+        QVERIFY(std::any_of(planner.feedbacks.cbegin(), planner.feedbacks.cend(), [](const QString& feedback) {
+            return feedback.contains(QStringLiteral("Read its error and fix the cause"));
+        }));
+    }
+
     void repeatedFailedStepGetsOneBoundedRepairWithoutReexecution_data() {
         QTest::addColumn<bool>("recover");
         QTest::addColumn<bool>("async");
