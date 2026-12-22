@@ -323,8 +323,7 @@ ModelService::ModelService(AppSettings* settings, QObject* parent)
                         OllamaConfig::fromEndpoint(ollamaEndpoint_), localInferenceTimeoutMs_);
                     provider->setSelectedModel(binding.modelId);
                     provider->setDiscoverySnapshot(ollamaDiscovery());
-                    provider->setContextTokens(
-                        binding.capabilities.contextWindow.value_or(0));
+                    provider->setContextTokens(binding.capabilities.contextWindow.value_or(0));
                     return std::shared_ptr<IChatProvider>(std::move(provider));
                 },
                 descriptor.declaredCapabilities);

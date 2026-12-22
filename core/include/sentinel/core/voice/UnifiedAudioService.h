@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "sentinel/core/voice/Voice.h"
-#include "sentinel/core/voice/WhisperTranscription.h"
-#include "sentinel/core/voice/SpeechPlanner.h"
-#include "sentinel/core/voice/ResidentSpeech.h"
-#include "sentinel/core/voice/PiperTts.h"
 #include "sentinel/core/model/HardwareCapabilityService.h"
 #include "sentinel/core/runtime/IFileSystemService.h"
+#include "sentinel/core/voice/PiperTts.h"
+#include "sentinel/core/voice/ResidentSpeech.h"
+#include "sentinel/core/voice/SpeechPlanner.h"
+#include "sentinel/core/voice/Voice.h"
+#include "sentinel/core/voice/WhisperTranscription.h"
 #include <QAudioDevice>
 #include <QAudioFormat>
 #include <QAudioOutput>
@@ -17,11 +17,11 @@
 #include <QMediaDevices>
 #include <QMediaPlayer>
 #include <QObject>
+#include <QQueue>
 #include <QStringList>
 #include <QTimer>
-#include <QQueue>
-#include <functional>
 #include <atomic>
+#include <functional>
 #include <memory>
 #include <optional>
 
@@ -149,14 +149,24 @@ public:
                                     std::shared_ptr<std::atomic_bool> cancellation) override;
     // Asked before every transcription, so the placement follows what is free right now.
     // May be called on a worker thread.
-    void setPlacement(std::function<WhisperPlacement()> placement) { placement_ = std::move(placement); }
+    void setPlacement(std::function<WhisperPlacement()> placement) {
+        placement_ = std::move(placement);
+    }
     // Told how fast each successful transcription ran; may be called on a worker thread.
-    void setMeasurementSink(std::function<void(const SpeechMeasurement&)> sink) { sink_ = std::move(sink); }
+    void setMeasurementSink(std::function<void(const SpeechMeasurement&)> sink) {
+        sink_ = std::move(sink);
+    }
     // A resident whisper-server to use while it is ready; the one-shot process otherwise.
-    void setResidentEndpoint(std::shared_ptr<ResidentWhisperEndpoint> endpoint) { resident_ = std::move(endpoint); }
-    const WhisperTranscriptionConfig& config() const { return config_; }
+    void setResidentEndpoint(std::shared_ptr<ResidentWhisperEndpoint> endpoint) {
+        resident_ = std::move(endpoint);
+    }
+    const WhisperTranscriptionConfig& config() const {
+        return config_;
+    }
     // The arguments a transcription runs with (exposed for tests).
-    QStringList arguments(const QString& path, const QString& language, const WhisperPlacement& placement) const;
+    QStringList arguments(const QString& path, const QString& language,
+                          const WhisperPlacement& placement) const;
+
 private:
     WhisperTranscriptionConfig config_;
     std::function<WhisperPlacement()> placement_;
@@ -210,7 +220,9 @@ public:
     void setSilenceLimitMs(int ms) { silenceLimitMs_ = qBound(250, ms, 3000); }
     // Open-ended listening (live conversation): no two-minute limit, and between
     // utterances only the last second is kept for the next one's pre-roll.
-    void setContinuous(bool continuous) { continuous_ = continuous; }
+    void setContinuous(bool continuous) {
+        continuous_ = continuous;
+    }
 
 signals:
     void inputDevicesChanged();
@@ -294,7 +306,9 @@ public:
     // is spoken sentence by sentence, and the session returns to Listening instead of
     // Completed; silence and noise go back to Listening instead of failing.
     bool transcribeCapturedPcm(const QByteArray& pcm, bool speechDetected, bool live = false);
-    bool live() const { return live_; }
+    bool live() const {
+        return live_;
+    }
     // Starts a spoken conversation: loads the resident engines (whisper-server, Piper) so
     // every turn skips their start-up, and listens. False when speech is not ready.
     bool beginLive();
@@ -309,11 +323,14 @@ public:
         QString piperModel;
         QString piperSpeaker;
     };
-    void setResidentSpeech(ResidentSpeechConfig config, std::function<WhisperPlacement()> placement);
+    void setResidentSpeech(ResidentSpeechConfig config,
+                           std::function<WhisperPlacement()> placement);
     // A piece of the chat answer as it streams in; complete sentences start sounding now.
     void acceptAnswerDelta(const QString& delta);
     // The sentence being spoken now, for captions.
-    QString spokenText() const { return spokenText_; }
+    QString spokenText() const {
+        return spokenText_;
+    }
     // Speakable sentences of a chat answer: markdown, code and links removed; very short
     // pieces joined so each synthesis is worth its start-up.
     static QStringList spokenSentences(const QString& text);
@@ -356,7 +373,9 @@ private:
     void finishSpeaking();
     void discardSpeechQueue();
     void sayCompleteSentences(bool final);
-    bool residentSpeaking() const { return live_ && residentPiper_.running(); }
+    bool residentSpeaking() const {
+        return live_ && residentPiper_.running();
+    }
     void fail(AudioFailure failure, const QString& detail);
     AudioDeviceService devices_;
     AudioPlaybackService playback_;

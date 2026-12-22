@@ -57,19 +57,26 @@ QString gib(qint64 bytes) {
 
 QString speechTierName(SpeechTier tier) {
     switch (tier) {
-    case SpeechTier::A: return QStringLiteral("A");
-    case SpeechTier::B: return QStringLiteral("B");
-    case SpeechTier::C: return QStringLiteral("C");
-    case SpeechTier::D: return QStringLiteral("D");
+    case SpeechTier::A:
+        return QStringLiteral("A");
+    case SpeechTier::B:
+        return QStringLiteral("B");
+    case SpeechTier::C:
+        return QStringLiteral("C");
+    case SpeechTier::D:
+        return QStringLiteral("D");
     }
     return {};
 }
 
 QString liveModeName(LiveModePlan::Mode mode) {
     switch (mode) {
-    case LiveModePlan::Mode::Full: return QStringLiteral("full");
-    case LiveModePlan::Mode::Half: return QStringLiteral("half");
-    case LiveModePlan::Mode::PushToTalk: return QStringLiteral("push-to-talk");
+    case LiveModePlan::Mode::Full:
+        return QStringLiteral("full");
+    case LiveModePlan::Mode::Half:
+        return QStringLiteral("half");
+    case LiveModePlan::Mode::PushToTalk:
+        return QStringLiteral("push-to-talk");
     }
     return {};
 }
@@ -79,7 +86,8 @@ SpeechPlan planSpeech(const SpeechPlanInput& input) {
     const int cores = physicalCores(input.hardware);
     const auto& budget = input.budget;
     const bool onBattery = budget && budget->onBattery.value_or(false);
-    const bool lowBattery = onBattery && budget->batteryPercent && *budget->batteryPercent < kLowBatteryPercent;
+    const bool lowBattery =
+        onBattery && budget->batteryPercent && *budget->batteryPercent < kLowBatteryPercent;
 
     // GPU room beside whatever already runs there (the language model included).
     std::optional<qint64> gpuFree;
@@ -90,16 +98,21 @@ SpeechPlan planSpeech(const SpeechPlanInput& input) {
             const auto& gpu = budget->gpus.at(index);
             bool runtime = false;
             for (const auto& facts : input.hardware.gpus)
-                runtime = runtime || (facts.pciAddress == gpu.pciAddress && !facts.backends.isEmpty());
+                runtime =
+                    runtime || (facts.pciAddress == gpu.pciAddress && !facts.backends.isEmpty());
             gpuName = gpu.name;
             if (!runtime) {
-                plan.reasons << QStringLiteral("%1 has no GPU runtime installed for speech.").arg(gpu.name);
+                plan.reasons
+                    << QStringLiteral("%1 has no GPU runtime installed for speech.").arg(gpu.name);
             } else if (gpu.sharedMemory) {
-                plan.reasons << QStringLiteral("%1 shares system memory; speech runs on the processor.").arg(gpu.name);
+                plan.reasons << QStringLiteral(
+                                    "%1 shares system memory; speech runs on the processor.")
+                                    .arg(gpu.name);
             } else if (gpu.asleep && onBattery) {
                 plan.reasons << QStringLiteral("On battery, %1 is left asleep.").arg(gpu.name);
             } else if (gpu.vramTotalBytes && (gpu.asleep || gpu.vramUsedBytes)) {
-                gpuFree = *gpu.vramTotalBytes - (gpu.asleep ? 0 : *gpu.vramUsedBytes) - kSpeechGpuReserve;
+                gpuFree =
+                    *gpu.vramTotalBytes - (gpu.asleep ? 0 : *gpu.vramUsedBytes) - kSpeechGpuReserve;
             }
         }
     }
@@ -112,10 +125,12 @@ SpeechPlan planSpeech(const SpeechPlanInput& input) {
                             .arg(*budget->batteryPercent, 0, 'f', 0);
     } else if (gpuFree && *gpuFree >= kTurboGpuBytes) {
         rung = 0;
-        plan.reasons << QStringLiteral("%1 has %2 free beside the language model.").arg(gpuName, gib(*gpuFree));
+        plan.reasons << QStringLiteral("%1 has %2 free beside the language model.")
+                            .arg(gpuName, gib(*gpuFree));
     } else if (gpuFree && *gpuFree >= kSmallGpuBytes) {
         rung = 1;
-        plan.reasons << QStringLiteral("%1 has %2 free: room for a small speech model.").arg(gpuName, gib(*gpuFree));
+        plan.reasons << QStringLiteral("%1 has %2 free: room for a small speech model.")
+                            .arg(gpuName, gib(*gpuFree));
     } else {
         if (gpuFree)
             plan.reasons << QStringLiteral("%1 has only %2 free; speech runs on the processor.")
@@ -134,16 +149,17 @@ SpeechPlan planSpeech(const SpeechPlanInput& input) {
         const double factor = measured.realTimeFactor();
         if (measured.whisperModel == QLatin1String(kLadder[rung].model) &&
             measured.onGpu == kLadder[rung].gpu && factor > kMaximumLiveRealTimeFactor &&
-            measured.processingMs > kNoticeableTranscriptionMs &&
-            rung < kLadderSize - 1) {
+            measured.processingMs > kNoticeableTranscriptionMs && rung < kLadderSize - 1) {
             ++rung;
             // Skip a GPU rung the machine cannot use.
             while (rung < kLadderSize - 1 && kLadder[rung].gpu && !gpuFree)
                 ++rung;
-            plan.reasons << QStringLiteral("Measured: %1 took %2 s for %3 s of speech; a lighter model keeps up.")
-                                .arg(measured.whisperModel)
-                                .arg(double(measured.processingMs) / 1000.0, 0, 'f', 1)
-                                .arg(double(measured.audioMs) / 1000.0, 0, 'f', 1);
+            plan.reasons
+                << QStringLiteral(
+                       "Measured: %1 took %2 s for %3 s of speech; a lighter model keeps up.")
+                       .arg(measured.whisperModel)
+                       .arg(double(measured.processingMs) / 1000.0, 0, 'f', 1)
+                       .arg(double(measured.audioMs) / 1000.0, 0, 'f', 1);
         }
     }
 
@@ -151,17 +167,21 @@ SpeechPlan planSpeech(const SpeechPlanInput& input) {
     plan.whisperModel = QString::fromLatin1(kLadder[rung].model);
     plan.whisperOnGpu = kLadder[rung].gpu;
     // whisper.cpp scales to about eight threads; one core stays for audio and the interface.
-    plan.whisperThreads = plan.whisperOnGpu ? std::clamp(cores / 2, 1, 4) : std::clamp(cores - 1, 1, 8);
+    plan.whisperThreads =
+        plan.whisperOnGpu ? std::clamp(cores / 2, 1, 4) : std::clamp(cores - 1, 1, 8);
 
-    if (kokoroSpeaks(input.language) && (plan.tier == SpeechTier::A || plan.tier == SpeechTier::B)) {
+    if (kokoroSpeaks(input.language) &&
+        (plan.tier == SpeechTier::A || plan.tier == SpeechTier::B)) {
         plan.ttsEngine = QStringLiteral("kokoro");
-        plan.reasons << QStringLiteral("Kokoro speaks this language and the machine has room for it.");
+        plan.reasons << QStringLiteral(
+            "Kokoro speaks this language and the machine has room for it.");
     } else {
         plan.ttsEngine = QStringLiteral("piper");
         if (!kokoroSpeaks(input.language))
             plan.reasons << QStringLiteral("Piper speaks %1; Kokoro does not.").arg(input.language);
     }
-    plan.piperQuality = plan.tier == SpeechTier::D ? QStringLiteral("low") : QStringLiteral("medium");
+    plan.piperQuality =
+        plan.tier == SpeechTier::D ? QStringLiteral("low") : QStringLiteral("medium");
     return plan;
 }
 
@@ -172,18 +192,25 @@ LiveModePlan planLiveMode(const SpeechPlan& speech, const AudioSetup& audio,
                             *budget->batteryPercent < kLowBatteryPercent;
     if (speech.tier == SpeechTier::D || lowBattery) {
         plan.mode = LiveModePlan::Mode::PushToTalk;
-        plan.reasons << (lowBattery ? QStringLiteral("Listening all the time would drain the low battery.")
-                                    : QStringLiteral("This machine transcribes too slowly to listen all the time."));
+        plan.reasons << (lowBattery
+                             ? QStringLiteral("Listening all the time would drain the low battery.")
+                             : QStringLiteral(
+                                   "This machine transcribes too slowly to listen all the time."));
         return plan;
     }
     if (audio.headset || audio.echoCancellation) {
         plan.mode = LiveModePlan::Mode::Full;
-        plan.reasons << (audio.headset ? QStringLiteral("With headphones Sentinel does not hear itself, so you can interrupt it.")
-                                       : QStringLiteral("Echo cancellation keeps Sentinel from hearing itself, so you can interrupt it."));
+        plan.reasons
+            << (audio.headset
+                    ? QStringLiteral(
+                          "With headphones Sentinel does not hear itself, so you can interrupt it.")
+                    : QStringLiteral("Echo cancellation keeps Sentinel from hearing itself, so you "
+                                     "can interrupt it."));
         return plan;
     }
     plan.mode = LiveModePlan::Mode::Half;
-    plan.reasons << QStringLiteral("Through speakers the microphone would hear Sentinel, so it pauses while Sentinel speaks.");
+    plan.reasons << QStringLiteral(
+        "Through speakers the microphone would hear Sentinel, so it pauses while Sentinel speaks.");
     return plan;
 }
 

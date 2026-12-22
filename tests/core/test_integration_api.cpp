@@ -48,26 +48,31 @@ private slots:
         ProjectSpace space(root.path());
         QVERIFY(space.ensure());
         const IntegrationApi api(sources(root.path()));
-        const auto result = api.addProjectNote(QStringLiteral("  Paket adı ro-store olacak. "), QStringLiteral("Ro-Store"));
+        const auto result = api.addProjectNote(QStringLiteral("  Paket adı ro-store olacak. "),
+                                               QStringLiteral("Ro-Store"));
         QVERIFY(result.ok);
-        QVERIFY(space.read("Notlar.md").contains(QStringLiteral("Ro-Store) Paket adı ro-store olacak.")));
+        QVERIFY(space.read("Notlar.md")
+                    .contains(QStringLiteral("Ro-Store) Paket adı ro-store olacak.")));
         QVERIFY(space.read("Notlar.md").startsWith(QStringLiteral("# Notlar")));
     }
 
     void noteIsRefusedWithoutAProjectOrWithBadText() {
         QTemporaryDir root;
         const IntegrationApi none(sources(root.path()));
-        QCOMPARE(none.addProjectNote(QStringLiteral("x"), QStringLiteral("app")).error, QStringLiteral("no-project"));
+        QCOMPARE(none.addProjectNote(QStringLiteral("x"), QStringLiteral("app")).error,
+                 QStringLiteral("no-project"));
         // Never creates a project memory the user has not started.
         QVERIFY(!ProjectSpace::present(root.path()));
-        QCOMPARE(IntegrationApi({}).addProjectNote(QStringLiteral("x"), {}).error, QStringLiteral("no-project"));
+        QCOMPARE(IntegrationApi({}).addProjectNote(QStringLiteral("x"), {}).error,
+                 QStringLiteral("no-project"));
         QVERIFY(ProjectSpace(root.path()).ensure());
         const IntegrationApi api(sources(root.path()));
         QCOMPARE(api.addProjectNote(QStringLiteral("   "), {}).error, QStringLiteral("empty"));
         QCOMPARE(api.addProjectNote(QString(IntegrationApi::kMaxNoteChars + 1, 'a'), {}).error,
                  QStringLiteral("too-long"));
         QVERIFY(api.addProjectNote(QStringLiteral("not"), {}).ok);
-        QVERIFY(ProjectSpace(root.path()).read("Notlar.md").contains(QStringLiteral("uygulama) not")));
+        QVERIFY(
+            ProjectSpace(root.path()).read("Notlar.md").contains(QStringLiteral("uygulama) not")));
     }
 };
 

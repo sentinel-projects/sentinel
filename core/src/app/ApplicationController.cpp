@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "sentinel/core/app/ApplicationController.h"
-#include "sentinel/core/sentinel/SentinelContract.h"
-#include "sentinel/core/project/ProjectSpace.h"
 #include "sentinel/core/chat/ChatContentRepresentation.h"
+#include "sentinel/core/project/ProjectSpace.h"
+#include "sentinel/core/sentinel/SentinelContract.h"
 
 #include "sentinel/core/agent/AgentRuntime.h"
 #include "sentinel/core/agent/LlmAgentRuntime.h"
@@ -1023,7 +1023,8 @@ ApplicationController::ApplicationController(
         auto contractContext = [this] {
             auto input = SentinelContract::localDefaults();
             if (modelLibrary_)
-                input.machineSummary = SentinelContract::machineSummary(modelLibrary_->hardwareFacts());
+                input.machineSummary =
+                    SentinelContract::machineSummary(modelLibrary_->hardwareFacts());
             return input;
         };
         if (chatMode_)
@@ -1300,12 +1301,12 @@ int ApplicationController::agentActivityCount() const {
 }
 
 QStringList ApplicationController::lookupToolIds() {
-    return {QStringLiteral("read-file"),     QStringLiteral("list-directory"),
-            QStringLiteral("stat-path"),     QStringLiteral("glob"),
-            QStringLiteral("grep"),          QStringLiteral("web-search"),
-            QStringLiteral("web-fetch"),     QStringLiteral("current-time"),
-            QStringLiteral("system-info"),   QStringLiteral("memory-search"),
-            QStringLiteral("todo-write"),    QStringLiteral("todo-read")};
+    return {QStringLiteral("read-file"),   QStringLiteral("list-directory"),
+            QStringLiteral("stat-path"),   QStringLiteral("glob"),
+            QStringLiteral("grep"),        QStringLiteral("web-search"),
+            QStringLiteral("web-fetch"),   QStringLiteral("current-time"),
+            QStringLiteral("system-info"), QStringLiteral("memory-search"),
+            QStringLiteral("todo-write"),  QStringLiteral("todo-read")};
 }
 
 QString ApplicationController::latestAgentActivitySummary() const {
@@ -3350,11 +3351,12 @@ void ApplicationController::updateWhisperSttProviderConfig() {
             const auto plan = self->currentSpeechPlan();
             return WhisperPlacement{plan.whisperThreads, plan.whisperOnGpu};
         });
-        runtime->setMeasurementSink([latest = lastSpeechMeasurement_,
-                                     mutex = speechMeasurementMutex_](const SpeechMeasurement& measured) {
-            const std::lock_guard lock(*mutex);
-            *latest = measured;
-        });
+        runtime->setMeasurementSink(
+            [latest = lastSpeechMeasurement_,
+             mutex = speechMeasurementMutex_](const SpeechMeasurement& measured) {
+                const std::lock_guard lock(*mutex);
+                *latest = measured;
+            });
         return runtime;
     };
     if (auto* executor = dynamic_cast<RealToolExecutor*>(toolExecutor_.get()))
@@ -3408,19 +3410,21 @@ QJsonObject ApplicationController::speechPlanSummary(const QString& language) co
     const auto speech = currentSpeechPlan(language);
     // Headphone and echo-cancellation detection come with the live loop; until then the
     // plan assumes speakers.
-    const auto live = planLiveMode(speech, AudioSetup{},
-                                   modelLibrary_ ? std::optional(modelLibrary_->resourceBudget().sample())
-                                                 : std::nullopt);
+    const auto live = planLiveMode(
+        speech, AudioSetup{},
+        modelLibrary_ ? std::optional(modelLibrary_->resourceBudget().sample()) : std::nullopt);
     auto summary = speechPlanJson(speech, live);
-    summary.insert(QStringLiteral("installed_whisper_model"), whisperModelSizeFromPath(whisperModelPath_));
+    summary.insert(QStringLiteral("installed_whisper_model"),
+                   whisperModelSizeFromPath(whisperModelPath_));
     {
         const std::lock_guard lock(*speechMeasurementMutex_);
         if (const auto& measured = *lastSpeechMeasurement_)
-            summary.insert(QStringLiteral("measurement"),
-                           QJsonObject{{QStringLiteral("whisper_model"), measured->whisperModel},
-                                       {QStringLiteral("on_gpu"), measured->onGpu},
-                                       {QStringLiteral("audio_ms"), double(measured->audioMs)},
-                                       {QStringLiteral("processing_ms"), double(measured->processingMs)}});
+            summary.insert(
+                QStringLiteral("measurement"),
+                QJsonObject{{QStringLiteral("whisper_model"), measured->whisperModel},
+                            {QStringLiteral("on_gpu"), measured->onGpu},
+                            {QStringLiteral("audio_ms"), double(measured->audioMs)},
+                            {QStringLiteral("processing_ms"), double(measured->processingMs)}});
     }
     summary.insert(QStringLiteral("language"), !language.trimmed().isEmpty()
                                                    ? language.trimmed().left(2).toLower()
@@ -7966,7 +7970,8 @@ QString ApplicationController::selectedWorkspaceRoot() const {
         return {};
     const WorkspaceService workspaces;
     const auto catalog = workspaceSettings_->workspaceCatalogJson();
-    const auto id = workspaces.normalizedWorkspaceId(workspaceSettings_->selectedWorkspaceId(), catalog);
+    const auto id =
+        workspaces.normalizedWorkspaceId(workspaceSettings_->selectedWorkspaceId(), catalog);
     return workspaces.selectedWorkspace(id, catalog).rootPath;
 }
 
@@ -7986,8 +7991,9 @@ void ApplicationController::enterVoiceConversation() {
     if (voiceId == activeConversationId_)
         return;
     const auto previous = activeConversationId_;
-    const bool switched = voiceId.isEmpty() ? !createConversation(voiceConversationTitle()).isEmpty()
-                                            : switchConversation(voiceId);
+    const bool switched = voiceId.isEmpty()
+                              ? !createConversation(voiceConversationTitle()).isEmpty()
+                              : switchConversation(voiceId);
     if (switched)
         voiceReturnConversationId_ = previous;
 }
@@ -9422,8 +9428,7 @@ bool ApplicationController::runAgentRequestWithAttachments(const QString& reques
             return true;
         }
         appendAgentLoopChatMessage(
-            QStringLiteral("⚠️ Bekleyen bir onay var: önce onayla ya da iptal et."),
-            false);
+            QStringLiteral("⚠️ Bekleyen bir onay var: önce onayla ya da iptal et."), false);
         return true;
     }
 
@@ -9801,11 +9806,13 @@ QString ApplicationController::agentApprovalRequestText(const AgentLoopState& st
     targets.removeDuplicates();
     if (state.pendingAuthorizationRequests.size() > 4)
         targets.append(QStringLiteral("+%1").arg(state.pendingAuthorizationRequests.size() - 4));
-    return QStringLiteral("⚠️ Onay gerekiyor (adım %1): %2%3%4. Yanıt: onayla · her zaman onayla · iptal")
+    return QStringLiteral(
+               "⚠️ Onay gerekiyor (adım %1): %2%3%4. Yanıt: onayla · her zaman onayla · iptal")
         .arg(QString::number(state.steps.size() + 1),
              tool.isEmpty() ? QStringLiteral("araç") : tool,
              risk.isEmpty() ? QString{} : QStringLiteral(" (risk %1)").arg(risk),
-             targets.isEmpty() ? QString{} : QStringLiteral(" → ") + targets.join(QStringLiteral(", ")));
+             targets.isEmpty() ? QString{}
+                               : QStringLiteral(" → ") + targets.join(QStringLiteral(", ")));
 }
 
 namespace {
@@ -9845,7 +9852,8 @@ ApplicationController::undoLastAgentRun(const QString& request) {
         const auto& files = report.files;
         QStringList lines;
         if (!files.restored.isEmpty())
-            lines << QStringLiteral("↩️ Eski hâline döndü: %1").arg(shortFileList(files.restored, root));
+            lines << QStringLiteral("↩️ Eski hâline döndü: %1")
+                         .arg(shortFileList(files.restored, root));
         if (!files.removed.isEmpty())
             lines << QStringLiteral("🗑️ Koşunun oluşturduğu dosya silindi: %1")
                          .arg(shortFileList(files.removed, root));
@@ -9855,13 +9863,13 @@ ApplicationController::undoLastAgentRun(const QString& request) {
         if (!files.failed.isEmpty())
             lines << QStringLiteral("⚠️ Geri alınamadı: %1").arg(shortFileList(files.failed, root));
         if (activeAgentRanCommands_)
-            lines << QStringLiteral("Bu koşuda çalışan komutların yaptığı değişiklikler geri alınmaz.");
+            lines << QStringLiteral(
+                "Bu koşuda çalışan komutların yaptığı değişiklikler geri alınmaz.");
         report.summary = lines.join(QStringLiteral("\n"));
         if (files.any() && !root.isEmpty() && ProjectSpace::present(root))
-            ProjectSpace(root).recordRun(QStringLiteral("geri al: %1").arg(activeAgentGoal_),
-                                         files.restored + files.removed, {},
-                                         QStringLiteral("Koşunun dosya değişiklikleri geri alındı"),
-                                         true);
+            ProjectSpace(root).recordRun(
+                QStringLiteral("geri al: %1").arg(activeAgentGoal_), files.restored + files.removed,
+                {}, QStringLiteral("Koşunun dosya değişiklikleri geri alındı"), true);
     }
     if (!request.isEmpty())
         persistActiveConversationMessage(chatSession_->appendUserMessage(request));

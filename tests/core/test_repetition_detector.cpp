@@ -22,9 +22,12 @@ class TestRepetitionDetector final : public QObject {
 private slots:
     void stuckAnswerStopsEarlyAndKeepsOneBlock_data() {
         QTest::addColumn<QString>("block");
-        QTest::newRow("sentence") << QStringLiteral("Bu dosya projenin ana dosyasıdır ve selam verir. ");
+        QTest::newRow("sentence") << QStringLiteral(
+            "Bu dosya projenin ana dosyasıdır ve selam verir. ");
         QTest::newRow("words") << QStringLiteral("evet ");
-        QTest::newRow("paragraph") << QStringLiteral("Önce dosyayı aç, sonra düzenle ve kaydet; ").repeated(3) + QStringLiteral("bitti.\n\n");
+        QTest::newRow("paragraph")
+            << QStringLiteral("Önce dosyayı aç, sonra düzenle ve kaydet; ").repeated(3) +
+                   QStringLiteral("bitti.\n\n");
     }
     void stuckAnswerStopsEarlyAndKeepsOneBlock() {
         QFETCH(QString, block);
@@ -53,7 +56,8 @@ private slots:
         QTest::newRow("separator") << QString(3000, QLatin1Char('-'));
         QTest::newRow("spaces") << QString(3000, QLatin1Char(' '));
         QTest::newRow("numbers") << QStringLiteral("0, ").repeated(800);
-        QTest::newRow("said-three-times") << QStringLiteral("Dikkat: önce yedek al, sonra dosyayı düzenle. ").repeated(3);
+        QTest::newRow("said-three-times")
+            << QStringLiteral("Dikkat: önce yedek al, sonra dosyayı düzenle. ").repeated(3);
     }
     void ordinaryAnswersPass() {
         QFETCH(QString, text);

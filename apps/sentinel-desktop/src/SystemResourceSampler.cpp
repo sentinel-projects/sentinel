@@ -14,7 +14,8 @@ namespace {
 
 constexpr double kGib = 1024.0 * 1024.0 * 1024.0;
 
-void insertNumber(QVariantMap& map, const QString& key, const QJsonValue& value, double scale = 1.0) {
+void insertNumber(QVariantMap& map, const QString& key, const QJsonValue& value,
+                  double scale = 1.0) {
     if (value.isDouble())
         map.insert(key, value.toDouble() / scale);
 }
@@ -79,14 +80,16 @@ QVariantMap SystemResourceSampler::metricsFromBudget(const QJsonObject& budget) 
     QVariantMap metrics;
     const auto cpu = budget.value(QStringLiteral("cpu")).toObject();
     insertNumber(metrics, QStringLiteral("cpuPercent"), cpu.value(QStringLiteral("percent")));
-    insertNumber(metrics, QStringLiteral("cpuTemperatureC"), cpu.value(QStringLiteral("temperature_c")));
+    insertNumber(metrics, QStringLiteral("cpuTemperatureC"),
+                 cpu.value(QStringLiteral("temperature_c")));
 
     const auto memory = budget.value(QStringLiteral("memory")).toObject();
     const auto ramTotal = memory.value(QStringLiteral("total_bytes"));
     const auto ramAvailable = memory.value(QStringLiteral("available_bytes"));
     if (ramTotal.isDouble() && ramAvailable.isDouble()) {
         metrics.insert(QStringLiteral("ramTotalGb"), ramTotal.toDouble() / kGib);
-        metrics.insert(QStringLiteral("ramUsedGb"), (ramTotal.toDouble() - ramAvailable.toDouble()) / kGib);
+        metrics.insert(QStringLiteral("ramUsedGb"),
+                       (ramTotal.toDouble() - ramAvailable.toDouble()) / kGib);
     }
 
     const auto disk = budget.value(QStringLiteral("disk")).toObject();
@@ -94,13 +97,16 @@ QVariantMap SystemResourceSampler::metricsFromBudget(const QJsonObject& budget) 
     const auto diskAvailable = disk.value(QStringLiteral("available_bytes"));
     if (diskTotal.isDouble() && diskAvailable.isDouble()) {
         metrics.insert(QStringLiteral("diskTotalGb"), diskTotal.toDouble() / kGib);
-        metrics.insert(QStringLiteral("diskUsedGb"), (diskTotal.toDouble() - diskAvailable.toDouble()) / kGib);
+        metrics.insert(QStringLiteral("diskUsedGb"),
+                       (diskTotal.toDouble() - diskAvailable.toDouble()) / kGib);
     }
 
     const auto power = budget.value(QStringLiteral("power")).toObject();
     if (power.value(QStringLiteral("on_battery")).isBool())
-        metrics.insert(QStringLiteral("onBattery"), power.value(QStringLiteral("on_battery")).toBool());
-    insertNumber(metrics, QStringLiteral("batteryPercent"), power.value(QStringLiteral("battery_percent")));
+        metrics.insert(QStringLiteral("onBattery"),
+                       power.value(QStringLiteral("on_battery")).toBool());
+    insertNumber(metrics, QStringLiteral("batteryPercent"),
+                 power.value(QStringLiteral("battery_percent")));
 
     // The GPU a model would run on, as the daemon chose it.
     const auto gpus = budget.value(QStringLiteral("gpus")).toArray();
@@ -111,11 +117,16 @@ QVariantMap SystemResourceSampler::metricsFromBudget(const QJsonObject& budget) 
         if (!name.isEmpty())
             metrics.insert(QStringLiteral("gpuName"), name);
         metrics.insert(QStringLiteral("gpuAsleep"), gpu.value(QStringLiteral("asleep")).toBool());
-        metrics.insert(QStringLiteral("gpuSharedMemory"), gpu.value(QStringLiteral("shared_memory")).toBool());
-        insertNumber(metrics, QStringLiteral("gpuPercent"), gpu.value(QStringLiteral("busy_percent")));
-        insertNumber(metrics, QStringLiteral("vramUsedGb"), gpu.value(QStringLiteral("vram_used_bytes")), kGib);
-        insertNumber(metrics, QStringLiteral("vramTotalGb"), gpu.value(QStringLiteral("vram_total_bytes")), kGib);
-        insertNumber(metrics, QStringLiteral("gpuTemperatureC"), gpu.value(QStringLiteral("temperature_c")));
+        metrics.insert(QStringLiteral("gpuSharedMemory"),
+                       gpu.value(QStringLiteral("shared_memory")).toBool());
+        insertNumber(metrics, QStringLiteral("gpuPercent"),
+                     gpu.value(QStringLiteral("busy_percent")));
+        insertNumber(metrics, QStringLiteral("vramUsedGb"),
+                     gpu.value(QStringLiteral("vram_used_bytes")), kGib);
+        insertNumber(metrics, QStringLiteral("vramTotalGb"),
+                     gpu.value(QStringLiteral("vram_total_bytes")), kGib);
+        insertNumber(metrics, QStringLiteral("gpuTemperatureC"),
+                     gpu.value(QStringLiteral("temperature_c")));
     }
     return metrics;
 }

@@ -49,19 +49,23 @@ public:
                         length = line.mid(15).trimmed().toLongLong();
                 if (buffer->size() < end + 4 + length)
                     return;
-                const Request request{buffer->split(' ').value(1),
-                                      QJsonDocument::fromJson(buffer->mid(end + 4, length)).object()};
+                const Request request{
+                    buffer->split(' ').value(1),
+                    QJsonDocument::fromJson(buffer->mid(end + 4, length)).object()};
                 buffer->clear();
                 requests.append(request);
                 const auto [status, bytes] = answer(request);
                 socket->write("HTTP/1.1 " + QByteArray::number(status) +
                               " X\r\nContent-Type: application/json\r\nContent-Length: " +
-                              QByteArray::number(bytes.size()) + "\r\nConnection: close\r\n\r\n" + bytes);
+                              QByteArray::number(bytes.size()) + "\r\nConnection: close\r\n\r\n" +
+                              bytes);
                 socket->disconnectFromHost();
             });
         });
     }
-    QString url() const { return QStringLiteral("http://127.0.0.1:%1").arg(server_.serverPort()); }
+    QString url() const {
+        return QStringLiteral("http://127.0.0.1:%1").arg(server_.serverPort());
+    }
     QList<Request> to(const QByteArray& path) const {
         QList<Request> found;
         for (const auto& request : requests)
@@ -108,20 +112,38 @@ private slots:
             const bool first = server.to(path).size() == 1;
             const QJsonObject arguments{{"path", "/w/README.md"}};
             if (ollama)
-                return {200, json({{"model", "m"}, {"done", true}, {"done_reason", "stop"},
-                                   {"message", first
-                                        ? QJsonObject{{"role", "assistant"}, {"content", ""},
-                                                      {"tool_calls", QJsonArray{QJsonObject{{"function",
-                                                          QJsonObject{{"name", "read-file"}, {"arguments", arguments}}}}}}}
-                                        : QJsonObject{{"role", "assistant"}, {"content", "README: Merhaba proje"}}}})};
-            return {200, json({{"choices", QJsonArray{QJsonObject{
-                       {"finish_reason", first ? "tool_calls" : "stop"},
-                       {"message", first
-                            ? QJsonObject{{"role", "assistant"}, {"content", ""},
-                                          {"tool_calls", QJsonArray{QJsonObject{{"id", "abc"}, {"type", "function"},
-                                              {"function", QJsonObject{{"name", "read-file"},
-                                                  {"arguments", QString::fromUtf8(json(arguments))}}}}}}}
-                            : QJsonObject{{"role", "assistant"}, {"content", "README: Merhaba proje"}}}}}}})};
+                return {200,
+                        json({{"model", "m"},
+                              {"done", true},
+                              {"done_reason", "stop"},
+                              {"message",
+                               first ? QJsonObject{{"role", "assistant"},
+                                                   {"content", ""},
+                                                   {"tool_calls",
+                                                    QJsonArray{QJsonObject{
+                                                        {"function",
+                                                         QJsonObject{{"name", "read-file"},
+                                                                     {"arguments", arguments}}}}}}}
+                                     : QJsonObject{{"role", "assistant"},
+                                                   {"content", "README: Merhaba proje"}}}})};
+            return {200,
+                    json({{"choices",
+                           QJsonArray{QJsonObject{
+                               {"finish_reason", first ? "tool_calls" : "stop"},
+                               {"message",
+                                first ? QJsonObject{{"role", "assistant"},
+                                                    {"content", ""},
+                                                    {"tool_calls",
+                                                     QJsonArray{QJsonObject{
+                                                         {"id", "abc"},
+                                                         {"type", "function"},
+                                                         {"function",
+                                                          QJsonObject{{"name", "read-file"},
+                                                                      {"arguments",
+                                                                       QString::fromUtf8(
+                                                                           json(arguments))}}}}}}}
+                                      : QJsonObject{{"role", "assistant"},
+                                                    {"content", "README: Merhaba proje"}}}}}}})};
         };
         ModelBinding binding;
         binding.providerId = ollama ? QStringLiteral("ollama") : QStringLiteral("lm-studio");
@@ -131,7 +153,8 @@ private slots:
         binding.capabilities.streaming = CapabilitySupport::Supported;
         std::shared_ptr<IChatProvider> provider;
         if (ollama) {
-            auto native = std::make_shared<OllamaChatProvider>(OllamaConfig::fromEndpoint(server.url()), 5000);
+            auto native = std::make_shared<OllamaChatProvider>(
+                OllamaConfig::fromEndpoint(server.url()), 5000);
             native->setSelectedModel(binding.modelId);
             native->setContextTokens(16384);
             provider = native;
@@ -158,7 +181,8 @@ private slots:
         QVERIFY(!sent.first().body.value("tools").toArray().isEmpty());
         const auto messages = sent.last().body.value("messages").toArray();
         QCOMPARE(messages.first().toObject().value("role").toString(), QStringLiteral("system"));
-        QVERIFY(messages.first().toObject().value("content").toString().startsWith(QStringLiteral("You are Sentinel")));
+        QVERIFY(messages.first().toObject().value("content").toString().startsWith(
+            QStringLiteral("You are Sentinel")));
         QJsonObject call, result;
         for (const auto& value : messages) {
             const auto message = value.toObject();
@@ -181,7 +205,8 @@ private slots:
             forced.requireToolCall = true;
             forced.tools = BuiltInToolProvider::descriptors();
             provider->sendRequest(QStringLiteral("oluştur"), forced);
-            QCOMPARE(server.to(path).last().body.value("tool_choice").toString(), QStringLiteral("required"));
+            QCOMPARE(server.to(path).last().body.value("tool_choice").toString(),
+                     QStringLiteral("required"));
             QVERIFY(arguments.isString());
             QCOMPARE(result.value("tool_call_id").toString(), QStringLiteral("abc"));
             QVERIFY(!sent.last().body.contains("options"));
@@ -207,7 +232,9 @@ private slots:
     void ollamaCutReplyIsTruncatedNotAnswered() {
         FakeServer server;
         server.answer = [](const Request&) -> QPair<int, QByteArray> {
-            return {200, R"({"done":true,"done_reason":"length","message":{"role":"assistant","content":"aaa"}})"};
+            return {
+                200,
+                R"({"done":true,"done_reason":"length","message":{"role":"assistant","content":"aaa"}})"};
         };
         OllamaChatProvider provider(OllamaConfig::fromEndpoint(server.url()), 5000);
         provider.setSelectedModel(QStringLiteral("m"));
@@ -222,11 +249,15 @@ private slots:
     void ollamaChatStreamsTheConversation() {
         FakeServer server;
         server.answer = [](const Request&) -> QPair<int, QByteArray> {
-            return {200, QByteArray(
-                             "{\"message\":{\"role\":\"assistant\",\"content\":\"\",\"thinking\":\"hmm\"},\"done\":false}\n"
-                             "{\"message\":{\"role\":\"assistant\",\"content\":\"Mer\"},\"done\":false}\n"
-                             "{\"message\":{\"role\":\"assistant\",\"content\":\"haba\"},\"done\":false}\n"
-                             "{\"message\":{\"role\":\"assistant\",\"content\":\"\"},\"done\":true,\"done_reason\":\"stop\"}\n")};
+            return {
+                200,
+                QByteArray(
+                    "{\"message\":{\"role\":\"assistant\",\"content\":\"\",\"thinking\":\"hmm\"},"
+                    "\"done\":false}\n"
+                    "{\"message\":{\"role\":\"assistant\",\"content\":\"Mer\"},\"done\":false}\n"
+                    "{\"message\":{\"role\":\"assistant\",\"content\":\"haba\"},\"done\":false}\n"
+                    "{\"message\":{\"role\":\"assistant\",\"content\":\"\"},\"done\":true,\"done_"
+                    "reason\":\"stop\"}\n")};
         };
         OllamaChatProvider provider(OllamaConfig::fromEndpoint(server.url()), 5000);
         provider.setSelectedModel(QStringLiteral("m"));
@@ -249,7 +280,8 @@ private slots:
         server.answer = [](const Request&) -> QPair<int, QByteArray> {
             return {200, "{\"response\":\"ok\",\"done\":true,\"done_reason\":\"stop\"}\n"};
         };
-        QVERIFY(provider.sendMessageStreaming(QStringLiteral("x"), [](const QString&) {}, {}, {}).success);
+        QVERIFY(provider.sendMessageStreaming(QStringLiteral("x"), [](const QString&) {}, {}, {})
+                    .success);
         QCOMPARE(server.requests.last().path, QByteArray("/api/generate"));
     }
 
@@ -257,11 +289,19 @@ private slots:
         FakeServer server;
         server.answer = [](const Request& request) -> QPair<int, QByteArray> {
             if (request.path == "/api/tags")
-                return {200, json({{"models", QJsonArray{QJsonObject{{"name", "qwen3:4b"}, {"modified_at", "a"}, {"size", 5}},
-                                                         QJsonObject{{"name", "gemma:2b"}, {"modified_at", "b"}, {"size", 6}}}}})};
+                return {
+                    200,
+                    json({{"models",
+                           QJsonArray{
+                               QJsonObject{{"name", "qwen3:4b"}, {"modified_at", "a"}, {"size", 5}},
+                               QJsonObject{
+                                   {"name", "gemma:2b"}, {"modified_at", "b"}, {"size", 6}}}}})};
             const bool tools = request.body.value("model").toString() == QLatin1String("qwen3:4b");
-            return {200, json({{"capabilities", tools ? QJsonArray{"completion", "tools"} : QJsonArray{"completion", "vision"}},
-                               {"model_info", QJsonObject{{"general.architecture", "x"}, {"x.context_length", tools ? 262144 : 8192}}}})};
+            return {200, json({{"capabilities", tools ? QJsonArray{"completion", "tools"}
+                                                      : QJsonArray{"completion", "vision"}},
+                               {"model_info",
+                                QJsonObject{{"general.architecture", "x"},
+                                            {"x.context_length", tools ? 262144 : 8192}}}})};
         };
         const OllamaHttpRuntimeClient client(OllamaConfig::fromEndpoint(server.url()), 2000);
         const auto first = client.discoverModels();
@@ -269,7 +309,8 @@ private slots:
         QCOMPARE(first.models.size(), 2);
         QCOMPARE(first.models.at(0).capabilities.nativeToolCalling, CapabilitySupport::Supported);
         // The model could take 256K; Sentinel asks for what a small GPU can hold.
-        QCOMPARE(first.models.at(0).capabilities.contextWindow.value_or(0), provider::kOllamaDefaultContextTokens);
+        QCOMPARE(first.models.at(0).capabilities.contextWindow.value_or(0),
+                 provider::kOllamaDefaultContextTokens);
         QCOMPARE(first.models.at(1).capabilities.nativeToolCalling, CapabilitySupport::Unsupported);
         QCOMPARE(first.models.at(1).capabilities.visionInput, CapabilitySupport::Supported);
         QCOMPARE(first.models.at(1).capabilities.contextWindow.value_or(0), 8192);
@@ -277,7 +318,8 @@ private slots:
         QCOMPARE(second.models.at(0).capabilities.nativeToolCalling, CapabilitySupport::Supported);
         QCOMPARE(server.to("/api/show").size(), 2);
         // A server that reports nothing leaves the facts unknown.
-        QCOMPARE(provider::ollamaModelCapabilities({}).nativeToolCalling, CapabilitySupport::Unknown);
+        QCOMPARE(provider::ollamaModelCapabilities({}).nativeToolCalling,
+                 CapabilitySupport::Unknown);
     }
 };
 

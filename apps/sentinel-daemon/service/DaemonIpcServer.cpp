@@ -1,7 +1,7 @@
-#include "sentinel/core/diagnostics/SystemDoctor.h"
 #include "sentinel/core/agent/AgentHistoryCodec.h"
 #include "sentinel/core/app/AgentInspectorService.h"
 #include "sentinel/core/context/ContextBudgetManager.h"
+#include "sentinel/core/diagnostics/SystemDoctor.h"
 #include <QCoreApplication>
 #include <QScopedValueRollback>
 // SPDX-License-Identifier: GPL-3.0-or-later
@@ -1277,8 +1277,9 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
                         .nativeToolCalling == core::CapabilitySupport::Supported;
                 const auto resolved = models->resolve(selection);
                 input.structuredConversation =
-                    resolved.ok() ? resolved.provider && resolved.provider->supportsStructuredConversation()
-                                  : input.nativeToolCalling;
+                    resolved.ok()
+                        ? resolved.provider && resolved.provider->supportsStructuredConversation()
+                        : input.nativeToolCalling;
             }
         }
         reply(core::SystemDoctor::report(input));
@@ -1299,25 +1300,24 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
         const bool available = audio &&
                                audio->sttInfo().readiness == core::AudioRuntimeReadiness::Ready &&
                                (!busy || m_voiceOwner == socket);
-        reply(
-            {{"state", audio ? core::voiceInteractionStateName(audio->state()) : "Unavailable"},
-             {"available", available},
-             {"input_device_id", audio ? audio->devices()->selectedInputId() : QString{}},
-             {"vad_enabled", audio ? audio->devices()->vadEnabled() : true},
-             {"owned", m_voiceOwner == socket},
-             {"transcript", m_voiceOwner == socket && audio && !m_voiceCaptureReserved &&
-                                    audio->state() == core::VoiceInteractionState::Completed &&
-                                    audio->sttRevision() == m_voiceSttRevision
-                                ? audio->transcript().finalText
-                                : QString{}},
-             {"failure", audio ? core::audioFailureName(audio->failure()) : "RuntimeUnavailable"},
-             // Which speech engines and live mode suit this machine now, and why (H3).
-             {"plan", m_controller->speechPlanSummary(payload.value("language").toString())},
-             {"live", audio && audio->live()},
-             // What Sentinel heard in a live turn, for the caption (the dictation
-             // transcript above stays owner- and completion-gated).
-             {"heard", audio && audio->live() ? audio->transcript().finalText : QString{}},
-             {"spoken", audio ? audio->spokenText() : QString{}}});
+        reply({{"state", audio ? core::voiceInteractionStateName(audio->state()) : "Unavailable"},
+               {"available", available},
+               {"input_device_id", audio ? audio->devices()->selectedInputId() : QString{}},
+               {"vad_enabled", audio ? audio->devices()->vadEnabled() : true},
+               {"owned", m_voiceOwner == socket},
+               {"transcript", m_voiceOwner == socket && audio && !m_voiceCaptureReserved &&
+                                      audio->state() == core::VoiceInteractionState::Completed &&
+                                      audio->sttRevision() == m_voiceSttRevision
+                                  ? audio->transcript().finalText
+                                  : QString{}},
+               {"failure", audio ? core::audioFailureName(audio->failure()) : "RuntimeUnavailable"},
+               // Which speech engines and live mode suit this machine now, and why (H3).
+               {"plan", m_controller->speechPlanSummary(payload.value("language").toString())},
+               {"live", audio && audio->live()},
+               // What Sentinel heard in a live turn, for the caption (the dictation
+               // transcript above stays owner- and completion-gated).
+               {"heard", audio && audio->live() ? audio->transcript().finalText : QString{}},
+               {"spoken", audio ? audio->spokenText() : QString{}}});
         return;
     }
     if (name == "voice.action") {
@@ -1885,7 +1885,8 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
     // "geri al" as a message takes back the latest agent run of this conversation. It never
     // reaches a model: no model is needed, and none may guess what to undo.
     const auto typed = payload.value("text").toString();
-    if ((name == "agent.start" || (name == "chat.send" && !m_controller->undoableFiles(sid).isEmpty())) &&
+    if ((name == "agent.start" ||
+         (name == "chat.send" && !m_controller->undoableFiles(sid).isEmpty())) &&
         core::ApplicationController::isUndoRequest(typed)) {
         m_sessionId = sid;
         m_runId = uuid();
@@ -1957,10 +1958,10 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
     // One composer: a chat message to a model that can call tools runs as an agent turn
     // limited to tools that only look things up, so the model decides whether to use them.
     // Models without native tool calls keep the plain chat path.
-    const bool unifiedAgent = name == "chat.send" &&
-                              resolution.binding.capabilities.nativeToolCalling ==
-                                  core::CapabilitySupport::Supported &&
-                              resolution.provider->supportsStructuredConversation();
+    const bool unifiedAgent =
+        name == "chat.send" &&
+        resolution.binding.capabilities.nativeToolCalling == core::CapabilitySupport::Supported &&
+        resolution.provider->supportsStructuredConversation();
     m_kind = name == "agent.start" || unifiedAgent ? "agent" : "chat";
     if (unifiedAgent)
         m_controller->setNextAgentRunToolScope(core::ApplicationController::lookupToolIds());

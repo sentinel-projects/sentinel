@@ -15,7 +15,10 @@ namespace {
 QByteArray sse(const QJsonObject& delta, const QString& finish = {}) {
     QJsonObject choice{{"index", 0}, {"delta", delta}};
     choice.insert("finish_reason", finish.isEmpty() ? QJsonValue() : QJsonValue(finish));
-    return "data: " + QJsonDocument(QJsonObject{{"choices", QJsonArray{choice}}}).toJson(QJsonDocument::Compact) + "\n\n";
+    return "data: " +
+           QJsonDocument(QJsonObject{{"choices", QJsonArray{choice}}})
+               .toJson(QJsonDocument::Compact) +
+           "\n\n";
 }
 QByteArray callPart(int index, const char* id, const char* name, const char* arguments) {
     QJsonObject function{{"arguments", QString::fromUtf8(arguments)}};
@@ -35,10 +38,11 @@ class TestStreamedChatCollector final : public QObject {
 private slots:
     // Cut at every possible byte, the pieces add up to the unstreamed body.
     void toolCallsAreReassembledFromAnyPieces() {
-        const auto stream = sse({{"role", "assistant"}, {"content", "Bakıyorum. "}}) +
-                            callPart(0, "a1", "read-file", "{\"path\":") + callPart(0, "", "", "\"/w/ş.py\"}") +
-                            callPart(1, "a2", "run-command", "{\"command\":\"ls\"}") + sse({}, "tool_calls") +
-                            "data: {\"choices\":[],\"usage\":{\"completion_tokens\":7}}\n\ndata: [DONE]\n\n";
+        const auto stream =
+            sse({{"role", "assistant"}, {"content", "Bakıyorum. "}}) +
+            callPart(0, "a1", "read-file", "{\"path\":") + callPart(0, "", "", "\"/w/ş.py\"}") +
+            callPart(1, "a2", "run-command", "{\"command\":\"ls\"}") + sse({}, "tool_calls") +
+            "data: {\"choices\":[],\"usage\":{\"completion_tokens\":7}}\n\ndata: [DONE]\n\n";
         for (const int step : {1, 3, 7, 4096}) {
             StreamedChatCollector collector;
             for (qsizetype at = 0; at < stream.size(); at += step)
@@ -49,9 +53,11 @@ private slots:
             QCOMPARE(parsed.toolCalls.size(), 2);
             QCOMPARE(parsed.toolCalls.at(0).callId, QStringLiteral("a1"));
             QCOMPARE(parsed.toolCalls.at(0).name, QStringLiteral("read-file"));
-            QCOMPARE(parsed.toolCalls.at(0).arguments.toString(), QStringLiteral("{\"path\":\"/w/ş.py\"}"));
+            QCOMPARE(parsed.toolCalls.at(0).arguments.toString(),
+                     QStringLiteral("{\"path\":\"/w/ş.py\"}"));
             QCOMPARE(parsed.toolCalls.at(1).name, QStringLiteral("run-command"));
-            QCOMPARE(collector.body().value("usage").toObject().value("completion_tokens").toInt(), 7);
+            QCOMPARE(collector.body().value("usage").toObject().value("completion_tokens").toInt(),
+                     7);
         }
     }
 
@@ -60,7 +66,8 @@ private slots:
             StreamedChatCollector collector;
             int sent = 0;
             while (!collector.looping() && sent < 1000) {
-                collector.feed(sse({{QLatin1String(field), QStringLiteral("Dosyayı inceleyelim ve düzeltelim. ")}}));
+                collector.feed(sse({{QLatin1String(field),
+                                     QStringLiteral("Dosyayı inceleyelim ve düzeltelim. ")}}));
                 ++sent;
             }
             QVERIFY2(sent < 60, field);
@@ -75,7 +82,8 @@ private slots:
         cut.feed(callPart(0, "a1", "write-file", "{\"path\":\"/w/a.py\",\"content\":\"yar"));
         QVERIFY(cut.body().isEmpty());
         StreamedChatCollector failed;
-        failed.feed(sse({{"content", "x"}}) + "data: {\"error\":{\"message\":\"boom\"}}\n\ndata: [DONE]\n\n");
+        failed.feed(sse({{"content", "x"}}) +
+                    "data: {\"error\":{\"message\":\"boom\"}}\n\ndata: [DONE]\n\n");
         QVERIFY(failed.body().isEmpty());
         StreamedChatCollector nothing;
         QVERIFY(nothing.body().isEmpty());
@@ -83,10 +91,12 @@ private slots:
 
     void plainJsonAnswerStillWorks() {
         StreamedChatCollector collector;
-        const QByteArray body = "{\n\"choices\":[{\"message\":{\"content\":\"tamam\"},\n\"finish_reason\":\"stop\"}]}";
+        const QByteArray body =
+            "{\n\"choices\":[{\"message\":{\"content\":\"tamam\"},\n\"finish_reason\":\"stop\"}]}";
         collector.feed(body.left(20));
         collector.feed(body.mid(20));
-        QCOMPARE(normalizeOpenAiCompatibleNativeResponse(collector.body()).text, QStringLiteral("tamam"));
+        QCOMPARE(normalizeOpenAiCompatibleNativeResponse(collector.body()).text,
+                 QStringLiteral("tamam"));
     }
 };
 

@@ -31,8 +31,8 @@ const QString autoMarker = QStringLiteral("(Sentinel'in otomatik özeti");
 
 const QStringList& skippedFolders() {
     static const QStringList folders{
-        QStringLiteral(".git"),         QStringLiteral(".sentinel"),  QStringLiteral("build"),
-        QStringLiteral("node_modules"), QStringLiteral("target"),     QStringLiteral("dist"),
+        QStringLiteral(".git"),         QStringLiteral(".sentinel"),   QStringLiteral("build"),
+        QStringLiteral("node_modules"), QStringLiteral("target"),      QStringLiteral("dist"),
         QStringLiteral("out"),          QStringLiteral("__pycache__"), QStringLiteral(".venv"),
         QStringLiteral("venv"),         QStringLiteral("third_party"), QStringLiteral(".cache")};
     return folders;
@@ -74,16 +74,19 @@ QString symbolsLine(const QString& path, const QString& suffix) {
     static const QRegularExpression cpp(
         QStringLiteral(R"(^\s*(?:class|struct)\s+([A-Za-z_]\w*)\s*(?:final\s*)?[:{])"),
         QRegularExpression::MultilineOption);
-    static const QRegularExpression python(QStringLiteral(R"(^(?:class|def|async def)\s+([A-Za-z_]\w*))"),
-                                           QRegularExpression::MultilineOption);
+    static const QRegularExpression python(
+        QStringLiteral(R"(^(?:class|def|async def)\s+([A-Za-z_]\w*))"),
+        QRegularExpression::MultilineOption);
     static const QRegularExpression rust(
         QStringLiteral(R"(^\s*pub\s+(?:fn|struct|enum|trait|mod)\s+([A-Za-z_]\w*))"),
         QRegularExpression::MultilineOption);
     static const QRegularExpression script(
-        QStringLiteral(R"(^\s*(?:export\s+)?(?:default\s+)?(?:class|function|interface)\s+([A-Za-z_]\w*))"),
+        QStringLiteral(
+            R"(^\s*(?:export\s+)?(?:default\s+)?(?:class|function|interface)\s+([A-Za-z_]\w*))"),
         QRegularExpression::MultilineOption);
-    static const QRegularExpression go(QStringLiteral(R"(^(?:func|type)\s+(?:\([^)]*\)\s*)?([A-Za-z_]\w*))"),
-                                       QRegularExpression::MultilineOption);
+    static const QRegularExpression go(
+        QStringLiteral(R"(^(?:func|type)\s+(?:\([^)]*\)\s*)?([A-Za-z_]\w*))"),
+        QRegularExpression::MultilineOption);
     const QRegularExpression* pattern = nullptr;
     if (QStringList{"h", "hpp", "hh", "cpp", "cc", "cxx"}.contains(suffix))
         pattern = &cpp;
@@ -108,7 +111,9 @@ QString symbolsLine(const QString& path, const QString& suffix) {
     for (auto it = pattern->globalMatch(text); it.hasNext();) {
         const auto match = it.next();
         const auto name = match.captured(1);
-        auto& list = pattern == &cpp && match.captured(0).contains(QLatin1String("class ")) ? classes : others;
+        auto& list = pattern == &cpp && match.captured(0).contains(QLatin1String("class "))
+                         ? classes
+                         : others;
         if (!classes.contains(name) && !others.contains(name))
             list << name;
     }
@@ -179,7 +184,9 @@ QString ProjectSpace::contextSummary(int maxChars) const {
         return {};
     const auto clip = [](const QString& text, int chars) {
         const auto trimmed = text.trimmed();
-        return trimmed.size() <= chars ? trimmed : trimmed.left(std::max(0, chars - 3)) + QStringLiteral("...");
+        return trimmed.size() <= chars
+                   ? trimmed
+                   : trimmed.left(std::max(0, chars - 3)) + QStringLiteral("...");
     };
     // Shares of the budget: summary half, todos a fifth, decisions and notes the rest.
     QStringList parts;
@@ -217,7 +224,8 @@ bool ProjectSpace::writeWithBackup(const QString& name, const QByteArray& conten
         if (!QFile::copy(target, copy))
             return false;
         // Keep the last ten versions of each file.
-        auto older = QDir(backups).entryList({name + QStringLiteral(".*")}, QDir::Files, QDir::Name);
+        auto older =
+            QDir(backups).entryList({name + QStringLiteral(".*")}, QDir::Files, QDir::Name);
         while (older.size() > 10)
             QFile::remove(QDir(backups).filePath(older.takeFirst()));
     }
@@ -247,8 +255,8 @@ bool ProjectSpace::writeSummary(const QString& text) const {
 
 bool ProjectSpace::hasWrittenSummary() const {
     const auto summary = read(QLatin1String(kSummary));
-    return !summary.trimmed().isEmpty() && !summary.contains(QStringLiteral("(Henüz yazılmadı.)")) &&
-           !summary.contains(autoMarker);
+    return !summary.trimmed().isEmpty() &&
+           !summary.contains(QStringLiteral("(Henüz yazılmadı.)")) && !summary.contains(autoMarker);
 }
 
 bool ProjectSpace::addTodo(const QString& text) const {
@@ -289,7 +297,8 @@ bool ProjectSpace::addDecision(const QString& decision, const QString& reason) c
         text += QLatin1Char('\n');
     text += QStringLiteral("\n## %1 — %2\n%3\n")
                 .arg(QDate::currentDate().toString(Qt::ISODate), decision.simplified(),
-                     reason.trimmed().isEmpty() ? QStringLiteral("(gerekçe yazılmadı)") : reason.trimmed());
+                     reason.trimmed().isEmpty() ? QStringLiteral("(gerekçe yazılmadı)")
+                                                : reason.trimmed());
     return writeWithBackup(QLatin1String(kDecisions), text.toUtf8());
 }
 
@@ -315,19 +324,22 @@ bool ProjectSpace::recordRun(const QString& goal, const QStringList& changedFile
     for (const auto& file : changedFiles)
         files << QDir(root_).relativeFilePath(file);
     files.removeDuplicates();
-    const auto line = QStringLiteral("- %1 — İstek: %2 | Değişen: %3 | %4: %5")
-                          .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH:mm")),
-                               oneLine(goal, 140),
-                               files.isEmpty() ? QStringLiteral("yok") : files.mid(0, 8).join(QStringLiteral(", ")),
-                               verified ? QStringLiteral("Sonuç") : QStringLiteral("Cevap (araçla doğrulanmadı)"),
-                               oneLine(answer, 200));
+    const auto line =
+        QStringLiteral("- %1 — İstek: %2 | Değişen: %3 | %4: %5")
+            .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH:mm")),
+                 oneLine(goal, 140),
+                 files.isEmpty() ? QStringLiteral("yok")
+                                 : files.mid(0, 8).join(QStringLiteral(", ")),
+                 verified ? QStringLiteral("Sonuç") : QStringLiteral("Cevap (araçla doğrulanmadı)"),
+                 oneLine(answer, 200));
     auto entries = read(QLatin1String(kLog)).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
     if (entries.isEmpty() || !entries.first().startsWith(QLatin1String("# ")))
         entries.prepend(QStringLiteral("# Oturum günlüğü"));
     entries.append(line);
     while (entries.size() > 201)
         entries.removeAt(1);
-    ok &= writeWithBackup(QLatin1String(kLog), (entries.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8());
+    ok &= writeWithBackup(QLatin1String(kLog),
+                          (entries.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8());
     // Small models rarely write the summary. Until someone does, Sentinel keeps an automatic
     // one (marked as such) from the project facts and the latest run; a written summary is
     // never touched.
@@ -349,7 +361,8 @@ bool ProjectSpace::recordRun(const QString& goal, const QStringList& changedFile
                 .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH:mm")),
                      oneLine(goal, 140),
                      files.isEmpty() ? QString{}
-                                     : QStringLiteral(" (değişen: %1)").arg(files.mid(0, 5).join(QStringLiteral(", "))));
+                                     : QStringLiteral(" (değişen: %1)")
+                                           .arg(files.mid(0, 5).join(QStringLiteral(", "))));
         ok &= writeWithBackup(QLatin1String(kSummary), text.toUtf8());
     }
     return ok;
@@ -364,7 +377,8 @@ QJsonObject ProjectSpace::detectProject(const QString& root) {
     if (dir.exists(QStringLiteral("CMakeLists.txt"))) {
         languages.append(QStringLiteral("C++"));
         if (dir.exists(QStringLiteral("CMakePresets.json"))) {
-            build.append(QStringLiteral("cmake --preset <preset> && cmake --build --preset <preset>"));
+            build.append(
+                QStringLiteral("cmake --preset <preset> && cmake --build --preset <preset>"));
             test.append(QStringLiteral("ctest --preset <preset> --output-on-failure"));
         } else {
             build.append(QStringLiteral("cmake -S . -B build && cmake --build build"));
@@ -381,7 +395,10 @@ QJsonObject ProjectSpace::detectProject(const QString& root) {
         QFile file(dir.filePath(QStringLiteral("package.json")));
         QJsonObject scripts;
         if (file.size() < kMaxFileBytes && file.open(QIODevice::ReadOnly))
-            scripts = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("scripts")).toObject();
+            scripts = QJsonDocument::fromJson(file.readAll())
+                          .object()
+                          .value(QStringLiteral("scripts"))
+                          .toObject();
         if (scripts.contains(QStringLiteral("build")))
             build.append(QStringLiteral("npm run build"));
         if (scripts.contains(QStringLiteral("test")))
@@ -402,7 +419,8 @@ QJsonObject ProjectSpace::detectProject(const QString& root) {
     if (!languages.contains(QStringLiteral("Python")) &&
         !dir.entryList({QStringLiteral("*.py")}, QDir::Files).isEmpty()) {
         languages.append(QStringLiteral("Python"));
-        const auto tests = dir.entryList({QStringLiteral("test_*.py"), QStringLiteral("*_test.py")}, QDir::Files);
+        const auto tests =
+            dir.entryList({QStringLiteral("test_*.py"), QStringLiteral("*_test.py")}, QDir::Files);
         for (const auto& file : tests.mid(0, 5))
             test.append(QStringLiteral("python3 %1").arg(file));
     }
@@ -463,7 +481,8 @@ QString ProjectSpace::regenerateMap() const {
             truncated = true;
             break;
         }
-        const auto top = segments.size() > 1 ? segments.first() + QLatin1Char('/') : QStringLiteral("(root)");
+        const auto top =
+            segments.size() > 1 ? segments.first() + QLatin1Char('/') : QStringLiteral("(root)");
         ++filesPerFolder[top];
         const auto suffix = QFileInfo(path).suffix().toLower();
         ++filesPerSuffix[suffix.isEmpty() ? QStringLiteral("(none)") : suffix];
@@ -499,11 +518,13 @@ QString ProjectSpace::regenerateMap() const {
         << QStringLiteral("- Dil: %1").arg(join(project.value("languages").toArray()))
         << QStringLiteral("- Derleme: %1").arg(join(project.value("build").toArray()))
         << QStringLiteral("- Test: %1").arg(join(project.value("test").toArray()))
-        << QStringLiteral("- Giriş noktaları: %1").arg(join(project.value("entry_points").toArray()));
+        << QStringLiteral("- Giriş noktaları: %1")
+               .arg(join(project.value("entry_points").toArray()));
     // Files without symbols (README.md, scripts) would otherwise look absent.
     const auto names = smallFileList(root_, 300);
     if (!names.isEmpty())
-        out << QString{} << QStringLiteral("## Dosyalar") << QStringLiteral("- ") + names.join(QStringLiteral("\n- "));
+        out << QString{} << QStringLiteral("## Dosyalar")
+            << QStringLiteral("- ") + names.join(QStringLiteral("\n- "));
     out << QString{} << QStringLiteral("## Önemli semboller") << symbolLines;
     auto text = out.join(QLatin1Char('\n')) + QLatin1Char('\n');
     if (text.toUtf8().size() > kMaxFileBytes)

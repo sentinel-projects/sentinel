@@ -34,7 +34,14 @@ namespace {
 
 class FixtureProvider final : public IChatProvider {
 public:
-    enum class ReplyMode { FinalOnly, StreamWithEmptyFinal, Failure, EchoPrompt, IgnoresCancellation, RepeatsItself };
+    enum class ReplyMode {
+        FinalOnly,
+        StreamWithEmptyFinal,
+        Failure,
+        EchoPrompt,
+        IgnoresCancellation,
+        RepeatsItself
+    };
 
     explicit FixtureProvider(ReplyMode mode, std::shared_ptr<std::atomic_int> finished = {})
         : mode_(mode), finished_(std::move(finished)) {}
@@ -185,7 +192,8 @@ private slots:
     // chat is ready for the next message.
     void loopingAnswerIsCutAndKept() {
         ModelService models;
-        auto provider = std::make_shared<FixtureProvider>(FixtureProvider::ReplyMode::RepeatsItself);
+        auto provider =
+            std::make_shared<FixtureProvider>(FixtureProvider::ReplyMode::RepeatsItself);
         models.registerProvider("ollama", [provider](const ModelBinding&) { return provider; });
         InMemoryConversationStore store;
         ChatSession session(std::make_unique<SystemClock>());

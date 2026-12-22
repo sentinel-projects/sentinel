@@ -29,7 +29,9 @@ struct SpeechMeasurement {
     qint64 audioMs = 0;
     qint64 processingMs = 0;
     // processing / audio; below 1 is faster than real time.
-    double realTimeFactor() const { return audioMs > 0 ? double(processingMs) / double(audioMs) : 0.0; }
+    double realTimeFactor() const {
+        return audioMs > 0 ? double(processingMs) / double(audioMs) : 0.0;
+    }
 };
 
 struct SpeechPlanInput {

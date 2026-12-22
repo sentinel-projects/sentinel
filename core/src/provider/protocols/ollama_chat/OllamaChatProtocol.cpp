@@ -39,11 +39,12 @@ OllamaChatRequest buildOllamaChatRequest(const QString& model, const QString& me
                 toolNames.insert(call.value(QStringLiteral("id")).toString(), name);
                 calls.append(QJsonObject{
                     {QStringLiteral("function"),
-                     QJsonObject{{QStringLiteral("name"), name},
-                                 {QStringLiteral("arguments"),
-                                  QJsonDocument::fromJson(
-                                      function.value(QStringLiteral("arguments")).toString().toUtf8())
-                                      .object()}}}});
+                     QJsonObject{
+                         {QStringLiteral("name"), name},
+                         {QStringLiteral("arguments"),
+                          QJsonDocument::fromJson(
+                              function.value(QStringLiteral("arguments")).toString().toUtf8())
+                              .object()}}}});
             }
             entry.insert(QStringLiteral("tool_calls"), calls);
             if (!entry.contains(QStringLiteral("content")))
@@ -71,7 +72,8 @@ OllamaChatRequest buildOllamaChatRequest(const QString& model, const QString& me
     // Only the off switch is sent: turning thinking on is an error for a model without it.
     if (options.reasoning == ReasoningControl::Disabled)
         body.insert(QStringLiteral("think"), false);
-    auto settings = ollamaOptionFields(ReasoningControl::Default, options.maxOutputTokens, contextTokens);
+    auto settings =
+        ollamaOptionFields(ReasoningControl::Default, options.maxOutputTokens, contextTokens);
     if (options.temperature)
         settings.insert(QStringLiteral("temperature"), *options.temperature);
     if (options.topP)

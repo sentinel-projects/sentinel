@@ -136,7 +136,8 @@ bool DaemonService::initialize(const QString& socketPath) {
         sources.projectRoot = [settings] {
             const core::WorkspaceService workspaces;
             const auto catalog = settings->workspaceCatalogJson();
-            const auto id = workspaces.normalizedWorkspaceId(settings->selectedWorkspaceId(), catalog);
+            const auto id =
+                workspaces.normalizedWorkspaceId(settings->selectedWorkspaceId(), catalog);
             return workspaces.selectedWorkspace(id, catalog).rootPath;
         };
         auto* integration = new DbusIntegration(core::IntegrationApi(std::move(sources)), this);

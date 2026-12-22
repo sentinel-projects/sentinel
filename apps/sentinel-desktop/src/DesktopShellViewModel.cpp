@@ -261,8 +261,9 @@ DesktopShellViewModel::DesktopShellViewModel(DesktopRuntimeClient& client,
         }
         refreshLiveConversation();
         const auto voice = client.voiceState();
-        const bool recording = !client.liveActive() &&
-                               (systemDictation_.active() || voice.value("state").toString() == "Listening");
+        const bool recording =
+            !client.liveActive() &&
+            (systemDictation_.active() || voice.value("state").toString() == "Listening");
         if (voiceRecordingActive_ != recording) { voiceRecordingActive_ = recording; emit voiceRecordingActiveChanged(); }
         const auto transcript = voice.value("transcript").toString();
         if (!transcript.isEmpty() && transcript != lastVoiceTranscript_) {
@@ -2409,12 +2410,14 @@ void DesktopShellViewModel::refreshLiveConversation() {
             if (state == QLatin1String("Speaking")) {
                 phase = QStringLiteral("speaking");
                 caption = voice.value("spoken").toString();
-            } else if (state == QLatin1String("Transcribing") || state == QLatin1String("Thinking") ||
+            } else if (state == QLatin1String("Transcribing") ||
+                       state == QLatin1String("Thinking") ||
                        state == QLatin1String("Synthesizing")) {
                 phase = QStringLiteral("thinking");
                 caption = voice.value("heard").toString();
             } else {
-                phase = client->liveMicrophoneOpen() ? QStringLiteral("listening") : QStringLiteral("idle");
+                phase = client->liveMicrophoneOpen() ? QStringLiteral("listening")
+                                                     : QStringLiteral("idle");
             }
         }
         const auto failure = voice.value("failure").toString();
@@ -5305,7 +5308,8 @@ bool DesktopShellViewModel::openProjectFolder(const QString& rootPath) {
         if (workspace.id == selectedWorkspaceId())
             return true;
         const bool persisted = settings_.persistWorkspaceState(catalog, workspace.id);
-        workspaceLastActionStatus_ = persisted ? QStringLiteral("Opened") : settings_.storageErrorCode();
+        workspaceLastActionStatus_ =
+            persisted ? QStringLiteral("Opened") : settings_.storageErrorCode();
         workspaceLastActionSummary_ =
             persisted ? QStringLiteral("Opened project: %1").arg(path) : workspaceLastActionStatus_;
         emit workspaceChanged();
@@ -5313,16 +5317,15 @@ bool DesktopShellViewModel::openProjectFolder(const QString& rootPath) {
     }
     const auto name = folder.fileName().trimmed().isEmpty() ? QStringLiteral("Project")
                                                             : folder.fileName().trimmed();
-    const auto created =
-        workspaceService_.createWorkspace(catalog, name, QStringLiteral("Coding"));
+    const auto created = workspaceService_.createWorkspace(catalog, name, QStringLiteral("Coding"));
     if (!created.success) {
         workspaceLastActionStatus_ = created.status;
         workspaceLastActionSummary_ = created.summary;
         emit workspaceChanged();
         return false;
     }
-    const auto rooted = workspaceService_.setWorkspaceRoot(created.catalogJson,
-                                                           created.selectedWorkspaceId, path);
+    const auto rooted =
+        workspaceService_.setWorkspaceRoot(created.catalogJson, created.selectedWorkspaceId, path);
     if (!rooted.success ||
         !settings_.persistWorkspaceState(rooted.catalogJson, created.selectedWorkspaceId)) {
         workspaceLastActionStatus_ = rooted.success ? settings_.storageErrorCode() : rooted.status;
@@ -6372,13 +6375,19 @@ bool DesktopShellViewModel::sendComposerMessage(const QString& message, bool age
     if (auto* remote = controller_.remote()) {
         QVariantList values;
         for (const auto& path : paths) values.append(path);
-        accepted = paths.isEmpty() ? (agent ? runAgentRequest(message) : controller_.sendMessage(message))
-            : remote->dispatch(agent ? "runAgentRequestWithAttachments" : "sendMessageWithAttachments", {message, QVariant(values)}).toBool();
+        accepted = paths.isEmpty()
+                       ? (agent ? runAgentRequest(message) : controller_.sendMessage(message))
+                       : remote
+                             ->dispatch(agent ? "runAgentRequestWithAttachments"
+                                              : "sendMessageWithAttachments",
+                                        {message, QVariant(values)})
+                             .toBool();
     } else {
         const auto loaded = core::loadChatAttachments(paths);
         if (!loaded.ok()) { attachmentError_ = loaded.error; emit attachmentChanged(); return false; }
-        accepted = agent ? controller_.local()->runAgentRequestWithAttachments(message, loaded.attachments)
-            : controller_.local()->sendMessageWithAttachments(message, loaded.attachments);
+        accepted =
+            agent ? controller_.local()->runAgentRequestWithAttachments(message, loaded.attachments)
+                  : controller_.local()->sendMessageWithAttachments(message, loaded.attachments);
     }
     if (accepted && controller_.isRemote() && !paths.isEmpty()) attachmentSendPending_ = true;
     else if (accepted) clearAttachments();

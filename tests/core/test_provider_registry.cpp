@@ -175,8 +175,8 @@ private slots:
             QCOMPARE(caps.provenance.streaming, ModelMetadataSource::ProviderDefault);
             // llama.cpp is started with --jinja and LM Studio serves OpenAI tool calls, so
             // their adapter declares native tool calls.
-            const bool native = id == "claude" || id == "gemini" || id == "llama-cpp-server" ||
-                                id == "lm-studio";
+            const bool native =
+                id == "claude" || id == "gemini" || id == "llama-cpp-server" || id == "lm-studio";
             QCOMPARE(caps.nativeToolCalling,
                      native ? CapabilitySupport::Supported : CapabilitySupport::Unsupported);
             QCOMPARE(caps.structuredOutput,

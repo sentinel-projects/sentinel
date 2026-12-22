@@ -75,7 +75,8 @@ private slots:
         QVERIFY(text.contains("Açık iş"));
         QVERIFY(text.contains("Karar"));
         QVERIFY(text.contains("Notlar.md"));
-        QVERIFY(ProjectSpace(QDir::tempPath() + "/no-such-project-xyz").contextSummary(500).isEmpty());
+        QVERIFY(
+            ProjectSpace(QDir::tempPath() + "/no-such-project-xyz").contextSummary(500).isEmpty());
     }
 
     void corruptOrHugeFilesReadAsEmpty() {
@@ -114,7 +115,8 @@ private slots:
         QTemporaryDir root;
         put(root.filePath("CMakeLists.txt"), "project(x)\n");
         put(root.filePath("src/main.cpp"), "int main() {}\n");
-        put(root.filePath("src/engine.h"), "namespace app {\nstruct Part {\n};\nclass Engine final {\n};\n}\n");
+        put(root.filePath("src/engine.h"),
+            "namespace app {\nstruct Part {\n};\nclass Engine final {\n};\n}\n");
         put(root.filePath("tools/run.py"), "def go():\n    pass\nclass Runner:\n    pass\n");
         put(root.filePath("build/generated.cpp"), "class Skipped {};\n");
         put(root.filePath(".git/HEAD"), "ref\n");
@@ -139,9 +141,10 @@ private slots:
         put(root.filePath("test_calc.py"), "print(1)\n");
         ProjectSpace space(root.path());
         QVERIFY(space.ensure());
-        QVERIFY(space.recordRun("calc düzelt", {root.filePath("calc.py")},
-                                {{"Düzelt", "completed"}, {"Belge", "pending"}, {"Vazgeç", "cancelled"}},
-                                "Düzeltildi."));
+        QVERIFY(space.recordRun(
+            "calc düzelt", {root.filePath("calc.py")},
+            {{"Düzelt", "completed"}, {"Belge", "pending"}, {"Vazgeç", "cancelled"}},
+            "Düzeltildi."));
         auto summary = space.read("ozet.md");
         QVERIFY(summary.contains("otomatik özeti"));
         QVERIFY(summary.contains("python3 test_calc.py"));
@@ -168,7 +171,8 @@ private slots:
         put(root.filePath("build/out.o"), "x");
         put(root.filePath(".git/HEAD"), "x");
         put(root.filePath(".sentinel/ozet.md"), "x");
-        QCOMPARE(ProjectSpace::smallFileList(root.path(), 10), QStringList({"README.md", "src/a.py"}));
+        QCOMPARE(ProjectSpace::smallFileList(root.path(), 10),
+                 QStringList({"README.md", "src/a.py"}));
         QVERIFY(ProjectSpace::smallFileList(root.path(), 1).isEmpty());
         QVERIFY(ProjectSpace::smallFileList({}, 10).isEmpty());
         // Files without symbols are in the map too.
@@ -183,7 +187,9 @@ private slots:
         const auto project = ProjectSpace::detectProject(root.path());
         QVERIFY(project.value("languages").toArray().contains(QStringLiteral("Python")));
         QVERIFY(project.value("test").toArray().contains(QStringLiteral("python3 test_selam.py")));
-        QVERIFY(project.value("languages").toArray().contains(QStringLiteral("Rust (single files, rustc)")));
+        QVERIFY(project.value("languages")
+                    .toArray()
+                    .contains(QStringLiteral("Rust (single files, rustc)")));
     }
 };
 

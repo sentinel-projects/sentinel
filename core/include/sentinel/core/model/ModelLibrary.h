@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include "sentinel/core/model/ModelService.h"
 #include "sentinel/core/model/HardwareCapabilityService.h"
+#include "sentinel/core/model/ModelService.h"
 #include "sentinel/core/resource/ResourceBudget.h"
 
 #include <memory>

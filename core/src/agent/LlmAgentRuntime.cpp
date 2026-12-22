@@ -6,6 +6,7 @@
 #include "sentinel/core/agent/AgentInferencePolicy.h"
 #include "sentinel/core/agent/ClaimGroundingResolver.h"
 #include "sentinel/core/agent/ObservationPolicy.h"
+#include "sentinel/core/project/ProjectSpace.h"
 #include "sentinel/core/provider/ProviderCapabilityNormalizer.h"
 #include "sentinel/core/provider/protocols/openai_compatible/OpenAiCompatibleProtocol.h"
 #include "sentinel/core/runtime/IToolRegistry.h"
@@ -13,7 +14,6 @@
 #include "sentinel/core/runtime/ToolArgumentValidator.h"
 #include "sentinel/core/security/AuthorizationResolver.h"
 #include "sentinel/core/sentinel/SentinelContract.h"
-#include "sentinel/core/project/ProjectSpace.h"
 
 #include <QDateTime>
 #include <QDebug>
@@ -261,10 +261,11 @@ bool worthAPlan(const QString& goal) {
 constexpr int kMaxUndoneTaskAsks = 6;
 
 QList<ToolDescriptor> lookupTools(const QList<ToolDescriptor>& tools) {
-    static const QStringList looking{
-        QStringLiteral("read-file"),   QStringLiteral("list-directory"), QStringLiteral("glob"),
-        QStringLiteral("grep"),        QStringLiteral("stat-path"),      QStringLiteral("system-info"),
-        QStringLiteral("web-search"),  QStringLiteral("memory-search"),  QStringLiteral("git-status")};
+    static const QStringList looking{QStringLiteral("read-file"),  QStringLiteral("list-directory"),
+                                     QStringLiteral("glob"),       QStringLiteral("grep"),
+                                     QStringLiteral("stat-path"),  QStringLiteral("system-info"),
+                                     QStringLiteral("web-search"), QStringLiteral("memory-search"),
+                                     QStringLiteral("git-status")};
     QList<ToolDescriptor> found;
     for (const auto& tool : tools)
         if (looking.contains(tool.id))
@@ -325,16 +326,19 @@ MissingAction missingAction(const QString& goal, const QList<AgentStepRecord>& h
         static const QRegularExpression fileName(
             QStringLiteral("(?<![\\w./-])[\\w-]+(?:/[\\w-]+)*\\.[A-Za-z][A-Za-z0-9]{0,5}\\b"),
             QRegularExpression::UseUnicodePropertiesOption);
-        const auto offered = offer([](const QString& id) { return id == QLatin1String("write-file"); });
+        const auto offered =
+            offer([](const QString& id) { return id == QLatin1String("write-file"); });
         for (auto it = fileName.globalMatch(goal); !offered.isEmpty() && it.hasNext();) {
             const auto name = it.next().captured(0);
             if (!QFileInfo::exists(QDir(root).filePath(name)))
-                return {QStringLiteral("work on %1, which does not exist yet: create it").arg(name), offered};
+                return {QStringLiteral("work on %1, which does not exist yet: create it").arg(name),
+                        offered};
         }
     }
     // Never run, or changed since the last run: the result is not known.
     if (text.contains(runImperative()) && (!ran || lastChange > lastRun)) {
-        const auto offered = offer([](const QString& id) { return id == QLatin1String("run-command"); });
+        const auto offered =
+            offer([](const QString& id) { return id == QLatin1String("run-command"); });
         if (!offered.isEmpty())
             return {ran ? QStringLiteral("run it again after your last change")
                         : QStringLiteral("run something"),
@@ -438,7 +442,8 @@ QString stepDigest(const ChatProviderReply::ToolCall& call, const QString& resul
         if (target.isEmpty())
             target = call.arguments.value(QLatin1String(key)).toString().simplified().left(160);
     // Results start with "tool=<id> status=<status>\n<observation>".
-    const auto status = result.section(QStringLiteral("status="), 1, 1).section(QLatin1Char('\n'), 0, 0);
+    const auto status =
+        result.section(QStringLiteral("status="), 1, 1).section(QLatin1Char('\n'), 0, 0);
     const auto observation = result.section(QLatin1Char('\n'), 1).simplified();
     return QStringLiteral("%1 %2: %3%4")
         .arg(call.toolId, target, status.isEmpty() ? QStringLiteral("done") : status,
@@ -449,25 +454,26 @@ QString stepDigest(const ChatProviderReply::ToolCall& call, const QString& resul
 // text, e.g. "```xml\n{{\"name\": \"read-file\", \"arguments\": {...}}}\n```", which the
 // server does not parse. A reply that is nothing but one such object naming an available tool
 // is taken as that call; any other text stays an answer.
-std::optional<ChatProviderReply::ToolCall> textToolCall(const QString& message,
-                                                       const QList<ToolDescriptor>& tools,
-                                                       int sequence) {
+std::optional<ChatProviderReply::ToolCall>
+textToolCall(const QString& message, const QList<ToolDescriptor>& tools, int sequence) {
     QString text = message.trimmed();
     static const QRegularExpression fence(QStringLiteral(R"(^```[A-Za-z]*\s*([\s\S]*?)\s*```$)"));
     if (const auto match = fence.match(text); match.hasMatch())
         text = match.captured(1).trimmed();
-    static const QRegularExpression tag(QStringLiteral(R"(^<tool_call>\s*([\s\S]*?)\s*</tool_call>$)"));
+    static const QRegularExpression tag(
+        QStringLiteral(R"(^<tool_call>\s*([\s\S]*?)\s*</tool_call>$)"));
     if (const auto match = tag.match(text); match.hasMatch())
         text = match.captured(1).trimmed();
     // <function name="read-file" arguments='{"path": "..."}' />
     static const QRegularExpression element(QStringLiteral(
         R"re(^<function\s+name="([\w.-]+)"\s+arguments='([\s\S]*)'\s*/?>(?:\s*</function>)?$)re"));
     if (const auto match = element.match(text); match.hasMatch())
-        text = QString::fromUtf8(QJsonDocument(QJsonObject{
-                                     {QStringLiteral("name"), match.captured(1)},
-                                     {QStringLiteral("arguments"), match.captured(2)}})
-                                     .toJson(QJsonDocument::Compact));
-    if (!text.startsWith(QLatin1Char('{')) || !text.endsWith(QLatin1Char('}')) || text.size() > 20000)
+        text = QString::fromUtf8(
+            QJsonDocument(QJsonObject{{QStringLiteral("name"), match.captured(1)},
+                                      {QStringLiteral("arguments"), match.captured(2)}})
+                .toJson(QJsonDocument::Compact));
+    if (!text.startsWith(QLatin1Char('{')) || !text.endsWith(QLatin1Char('}')) ||
+        text.size() > 20000)
         return std::nullopt;
     QJsonObject object;
     for (int strip = 0; strip < 3; ++strip) {
@@ -487,10 +493,11 @@ std::optional<ChatProviderReply::ToolCall> textToolCall(const QString& message,
     if (arguments.isString())
         arguments = QJsonDocument::fromJson(arguments.toString().toUtf8()).object();
     if (name.isEmpty() || !arguments.isObject() || object.size() > 2 ||
-        std::none_of(tools.cbegin(), tools.cend(), [&](const auto& tool) { return tool.id == name; }))
+        std::none_of(tools.cbegin(), tools.cend(),
+                     [&](const auto& tool) { return tool.id == name; }))
         return std::nullopt;
-    return ChatProviderReply::ToolCall{QStringLiteral("text-call-%1").arg(sequence), name,
-                                       arguments.toObject(), {}};
+    return ChatProviderReply::ToolCall{
+        QStringLiteral("text-call-%1").arg(sequence), name, arguments.toObject(), {}};
 }
 
 int estimatedTokens(qsizetype bytes) {
@@ -537,7 +544,8 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
             const ProjectSpace space(workspaceRoot_);
             const QFileInfo map(space.filePath(QLatin1String(ProjectSpace::kMap)));
             if (history.isEmpty() && toolRounds_.isEmpty() &&
-                (!map.exists() || map.lastModified().secsTo(QDateTime::currentDateTime()) > 6 * 3600))
+                (!map.exists() ||
+                 map.lastModified().secsTo(QDateTime::currentDateTime()) > 6 * 3600))
                 space.regenerateMap();
             contract.mode = SentinelInteractionMode::Project;
             contract.projectSummary = ProjectSpace(workspaceRoot_).contextSummary(2400);
@@ -595,8 +603,9 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
             "(the step completed, the next one in_progress) before you continue. When "
             "everything is done, mark all steps completed, then answer.");
     if (turkish && !toolRounds_.isEmpty())
-        options.continuationNote += (options.continuationNote.isEmpty() ? QString() : QStringLiteral(" "))
-                                    + QStringLiteral("Write your answer in Turkish.");
+        options.continuationNote +=
+            (options.continuationNote.isEmpty() ? QString() : QStringLiteral(" ")) +
+            QStringLiteral("Write your answer in Turkish.");
 
     // Fit the request into the model's window: the oldest tool output shrinks first, then
     // the oldest conversation turns go. The task, the instructions and the latest tool
@@ -751,7 +760,8 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
         }
         lastDecisionUsedLlm_ = true;
         if (reply.toolCalls.isEmpty() && reply.success)
-            if (auto call = textToolCall(reply.message, options.tools, int(toolRounds_.size()) * 10 + attempt)) {
+            if (auto call = textToolCall(reply.message, options.tools,
+                                         int(toolRounds_.size()) * 10 + attempt)) {
                 reply.toolCalls = {*call};
                 reply.message.clear();
             }
@@ -782,22 +792,25 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
                 auto missing = missingAction(goal, history, allTools, workspaceRoot_);
                 // "Klasördeki dosyaları listeleyeceğim." as the whole answer. Only tools that look.
                 static const QRegularExpression promise(
-                    QStringLiteral("\\w+(eceğim|acağım|eceğiz|acağız|elim|alım)\\b|\\b(I will|I'll|let me)\\b"),
+                    QStringLiteral("\\w+(eceğim|acağım|eceğiz|acağız|elim|alım)\\b|\\b(I "
+                                   "will|I'll|let me)\\b"),
                     QRegularExpression::CaseInsensitiveOption |
                         QRegularExpression::UseUnicodePropertiesOption);
                 if (missing.what.isEmpty() && history.isEmpty() && undoneTaskAsks_ == 0 &&
-                    !lookupTools(allTools).isEmpty() && answer.size() < 600 && answer.contains(promise))
+                    !lookupTools(allTools).isEmpty() && answer.size() < 600 &&
+                    answer.contains(promise))
                     missing = {QStringLiteral("get an answer: you said you would look"),
                                lookupTools(allTools)};
                 if (!missing.what.isEmpty()) {
                     ++undoneTaskAsks_;
-                    planRequested_ = true; // the call it now makes must not be held for a plan
+                    planRequested_ = true;      // the call it now makes must not be held for a plan
                     unbackedClaimAsked_ = true; // the same correction; not asked twice
                     options.requireToolCall = true;
                     options.tools = withExistingPaths(missing.tools, workspaceRoot_);
                     options.continuationNote =
-                        QStringLiteral("The user asked you to %1 and no tool has done it yet. Do not "
-                                       "describe it: call the tool for the next step now.")
+                        QStringLiteral(
+                            "The user asked you to %1 and no tool has done it yet. Do not "
+                            "describe it: call the tool for the next step now.")
                             .arg(missing.what);
                     continue;
                 }
@@ -809,13 +822,16 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
             {
                 static const QRegularExpression changeClaim(
                     // Negated forms ("çalıştırılmadı", "not tested") are not claims.
-                    QStringLiteral("oluşturd|oluşturul(?!ma)|ekledi[mk]|eklendi|eklenmiş|yazdı[mk]|"
-                                   "güncelled|güncellen(?!me)|düzeltti|düzeltil(?!me)|değiştird|"
-                                   "(?<!not )(?<!n't )\\b(created|added|wrote|updated|fixed|modified)\\b"),
+                    QStringLiteral(
+                        "oluşturd|oluşturul(?!ma)|ekledi[mk]|eklendi|eklenmiş|yazdı[mk]|"
+                        "güncelled|güncellen(?!me)|düzeltti|düzeltil(?!me)|değiştird|"
+                        "(?<!not )(?<!n't )\\b(created|added|wrote|updated|fixed|modified)\\b"),
                     QRegularExpression::CaseInsensitiveOption);
                 static const QRegularExpression runClaim(
-                    QStringLiteral("çalıştırd|çalıştırıl(?!ma)|test etti|test edil(?!me)|testler geçti|"
-                                   "başarıyla geçti|(?<!not )(?<!n't )(?<!never )\\b(ran|tested|tests? passed)\\b"),
+                    QStringLiteral(
+                        "çalıştırd|çalıştırıl(?!ma)|test etti|test edil(?!me)|testler geçti|"
+                        "başarıyla geçti|(?<!not )(?<!n't )(?<!never )\\b(ran|tested|tests? "
+                        "passed)\\b"),
                     QRegularExpression::CaseInsensitiveOption);
                 static const QStringList changingTools{
                     QStringLiteral("write-file"), QStringLiteral("edit-file"),
@@ -824,8 +840,9 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
                 // "Tests passed" also needs a test result in a command's output: a test file
                 // that calls nothing exits 0 with no output (seen with Qwen3-4B).
                 static const QRegularExpression testClaim(
-                    QStringLiteral("test etti|test edil(?!me)|testler geçti|test geçti|"
-                                   "başarıyla geçti|(?<!not )(?<!n't )\\b(tested|tests? passed)\\b"),
+                    QStringLiteral(
+                        "test etti|test edil(?!me)|testler geçti|test geçti|"
+                        "başarıyla geçti|(?<!not )(?<!n't )\\b(tested|tests? passed)\\b"),
                     QRegularExpression::CaseInsensitiveOption);
                 static const QRegularExpression testOutput(
                     QStringLiteral("\\bRan \\d+ tests?\\b|\\b\\d+ (passed|tests? passed)\\b|"
@@ -837,13 +854,15 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
                 bool testResultSeen = false;
                 for (const auto& record : history) {
                     changed |= record.succeeded && changingTools.contains(record.toolId);
-                    const bool command = record.succeeded && record.toolId == QLatin1String("run-command");
+                    const bool command =
+                        record.succeeded && record.toolId == QLatin1String("run-command");
                     ran |= command;
                     testResultSeen |= command && record.observation.contains(testOutput);
                 }
                 const bool unbackedChange = answer.contains(changeClaim) && !changed;
                 const bool unbackedRun = answer.contains(runClaim) && !ran;
-                const bool unbackedTest = !unbackedRun && ran && answer.contains(testClaim) && !testResultSeen;
+                const bool unbackedTest =
+                    !unbackedRun && ran && answer.contains(testClaim) && !testResultSeen;
                 if (unbackedChange || unbackedRun || unbackedTest) {
                     if (!unbackedClaimAsked_) {
                         unbackedClaimAsked_ = true;
@@ -859,8 +878,9 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
                                       "Your answer says you %1, but no tool in this run did that. "
                                       "Do it now with the tools, or tell the user plainly that it "
                                       "was not done.")
-                                      .arg(unbackedChange ? QStringLiteral("changed or created files")
-                                                          : QStringLiteral("ran or tested something"));
+                                      .arg(unbackedChange
+                                               ? QStringLiteral("changed or created files")
+                                               : QStringLiteral("ran or tested something"));
                         continue;
                     }
                     answer = (turkish ? QStringLiteral("(Denenmedi: bu koşuda bu söylenenleri "
@@ -873,9 +893,10 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
             // The last command failed and the answer does not say so (seen with Qwen3-1.7B: a
             // failed test, then "created and tested"). Asked once, with the command's error.
             if (!failedCommandAsked_) {
-                const auto last = std::find_if(history.crbegin(), history.crend(), [](const auto& record) {
-                    return record.toolId == QLatin1String("run-command");
-                });
+                const auto last =
+                    std::find_if(history.crbegin(), history.crend(), [](const auto& record) {
+                        return record.toolId == QLatin1String("run-command");
+                    });
                 static const QRegularExpression admits(
                     QStringLiteral("hata|başarısız|geçmedi|çalışmadı|çalıştırılamadı|bulunamadı|"
                                    "olmadı|reddedildi|assert|error|fail|denied|not found|could not|"
@@ -890,8 +911,9 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
                                  asksForChange(goal)
                                      ? QStringLiteral("Fix the cause and run it again, or tell the "
                                                       "user plainly that it failed and why.")
-                                     : QStringLiteral("Tell the user plainly that it failed and why. "
-                                                      "Do not change any file."));
+                                     : QStringLiteral(
+                                           "Tell the user plainly that it failed and why. "
+                                           "Do not change any file."));
                     continue;
                 }
             }
@@ -900,7 +922,7 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
             if (!projectClosingAsked_ && !workspaceRoot_.isEmpty() &&
                 ProjectSpace::present(workspaceRoot_)) {
                 static const QStringList changingTools{
-                    QStringLiteral("write-file"),  QStringLiteral("edit-file"),
+                    QStringLiteral("write-file"), QStringLiteral("edit-file"),
                     QStringLiteral("apply-patch"), QStringLiteral("delete-file"),
                     QStringLiteral("move-file")};
                 bool changed = false;
@@ -918,10 +940,11 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
                     }
                 // Todos and the run log are kept without the model; only a project nobody has
                 // described yet, after real work, is worth another round.
-                const auto worked = std::count_if(history.cbegin(), history.cend(), [](const auto& record) {
-                    return record.succeeded && (isChangingTool(record.toolId) ||
-                                                record.toolId == QLatin1String("run-command"));
-                });
+                const auto worked =
+                    std::count_if(history.cbegin(), history.cend(), [](const auto& record) {
+                        return record.succeeded && (isChangingTool(record.toolId) ||
+                                                    record.toolId == QLatin1String("run-command"));
+                    });
                 if (changed && !updatedMemory && worked >= 3 &&
                     !ProjectSpace(workspaceRoot_).hasWrittenSummary()) {
                     projectClosingAsked_ = true;
@@ -1042,12 +1065,14 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
             QStringLiteral("write-file"),  QStringLiteral("edit-file"),
             QStringLiteral("apply-patch"), QStringLiteral("delete-file"),
             QStringLiteral("move-file"),   QStringLiteral("run-command")};
-        const bool planAvailable =
-            std::any_of(tools.cbegin(), tools.cend(),
-                        [](const auto& tool) { return tool.id == QLatin1String("todo-write"); });
-        if (valid && planAvailable && roundsSinceChecklist_ < 0 && !planRequested_ && worthAPlan(goal) &&
-            std::any_of(decision.toolBatch.cbegin(), decision.toolBatch.cend(),
-                        [&](const auto& call) { return changing.contains(call.toolId); })) {
+        const bool planAvailable = std::any_of(tools.cbegin(), tools.cend(), [](const auto& tool) {
+            return tool.id == QLatin1String("todo-write");
+        });
+        if (valid && planAvailable && roundsSinceChecklist_ < 0 && !planRequested_ &&
+            worthAPlan(goal) &&
+            std::any_of(
+                decision.toolBatch.cbegin(), decision.toolBatch.cend(),
+                [&](const auto& call) { return changing.contains(call.toolId); })) {
             planRequested_ = true;
             options.continuationNote = QStringLiteral(
                 "Before changing anything, call todo-write with your plan for this task: one "
@@ -1073,11 +1098,11 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
     AgentStepDecision failure;
     failure.kind = AgentStepDecision::Kind::GiveUp;
     failure.failure = AgentStepFailure::CompletionIndeterminate;
-    failure.reason = repairReason.isEmpty()
-                         ? QStringLiteral("The model did not settle on an answer or a valid "
-                                          "tool call.")
-                         : QStringLiteral("The model kept sending invalid tool calls: %1")
-                               .arg(repairReason);
+    failure.reason =
+        repairReason.isEmpty()
+            ? QStringLiteral("The model did not settle on an answer or a valid "
+                             "tool call.")
+            : QStringLiteral("The model kept sending invalid tool calls: %1").arg(repairReason);
     return failure;
 }
 
@@ -1097,9 +1122,9 @@ QString LlmAgentRuntime::contractInstruction(const QString& goal) const {
 void LlmAgentRuntime::recordProjectRun(const QString& goal, const QString& answer) const {
     if (workspaceRoot_.isEmpty() || !ProjectSpace::present(workspaceRoot_))
         return;
-    static const QStringList changingTools{QStringLiteral("write-file"), QStringLiteral("edit-file"),
-                                           QStringLiteral("delete-file"), QStringLiteral("move-file"),
-                                           QStringLiteral("apply-patch")};
+    static const QStringList changingTools{
+        QStringLiteral("write-file"), QStringLiteral("edit-file"), QStringLiteral("delete-file"),
+        QStringLiteral("move-file"), QStringLiteral("apply-patch")};
     QStringList changed;
     QList<ProjectSpace::ChecklistItem> checklist;
     for (const auto& round : toolRounds_)
@@ -1264,14 +1289,17 @@ AgentStepDecision LlmAgentRuntime::nextStep(const QString& goal,
                     if (call.toolId != QLatin1String("todo-write"))
                         continue;
                     const auto todos = call.arguments.value(QStringLiteral("todos"));
-                    const auto items = todos.isArray()
-                                           ? todos.toArray()
-                                           : QJsonDocument::fromJson(todos.toString().toUtf8()).array();
-                    checklistOpen_ = std::any_of(items.cbegin(), items.cend(), [](const auto& item) {
-                        const auto status = item.toObject().value(QStringLiteral("status")).toString();
-                        return status == QLatin1String("pending") ||
-                               status == QLatin1String("in_progress");
-                    });
+                    const auto items =
+                        todos.isArray()
+                            ? todos.toArray()
+                            : QJsonDocument::fromJson(todos.toString().toUtf8()).array();
+                    checklistOpen_ =
+                        std::any_of(items.cbegin(), items.cend(), [](const auto& item) {
+                            const auto status =
+                                item.toObject().value(QStringLiteral("status")).toString();
+                            return status == QLatin1String("pending") ||
+                                   status == QLatin1String("in_progress");
+                        });
                 }
                 if (wroteChecklist)
                     roundsSinceChecklist_ = 0;

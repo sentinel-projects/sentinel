@@ -609,7 +609,8 @@ SandboxLaunch PlatformProcessSandbox::prepare(const SandboxExecutionPlan& plan,
         // Only device nodes that exist; their parents come from the sandbox's /dev.
         QStringList devices;
         const QDir dev(QStringLiteral("/dev"));
-        for (const auto& name : dev.entryList({QStringLiteral("nvidia*")}, QDir::System | QDir::Files))
+        for (const auto& name :
+             dev.entryList({QStringLiteral("nvidia*")}, QDir::System | QDir::Files))
             devices << dev.filePath(name);
         for (const auto* path : {"/dev/dri", "/dev/kfd"})
             if (QFileInfo::exists(QString::fromLatin1(path)))

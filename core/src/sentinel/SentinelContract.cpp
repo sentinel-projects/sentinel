@@ -132,7 +132,8 @@ QString SentinelContract::build(const SentinelContractInput& input, int tokenBud
         QStringList names;
         for (const auto& entry : input.capabilities)
             names << entry.section(QLatin1Char(':'), 0, 0).trimmed();
-        capabilities = QStringLiteral("Tools open in this session: ") + names.join(QStringLiteral(", "));
+        capabilities =
+            QStringLiteral("Tools open in this session: ") + names.join(QStringLiteral(", "));
         text = assemble();
         if (estimateTokens(text) <= tokenBudget)
             return text;
@@ -157,15 +158,18 @@ QString SentinelContract::build(const SentinelContractInput& input, int tokenBud
 QString SentinelContract::machineSummary(const HardwareFacts& facts) {
     QStringList parts;
     if (!facts.operatingSystem.isEmpty() || !facts.cpuArchitecture.isEmpty())
-        parts << QStringLiteral("%1 %2").arg(facts.operatingSystem, facts.cpuArchitecture).trimmed();
+        parts
+            << QStringLiteral("%1 %2").arg(facts.operatingSystem, facts.cpuArchitecture).trimmed();
     if (facts.logicalCpuCount > 0)
         parts << QStringLiteral("%1 CPU threads").arg(facts.logicalCpuCount);
     if (facts.systemRamBytes)
-        parts << QStringLiteral("%1 GB RAM").arg(double(*facts.systemRamBytes) / (1024.0 * 1024 * 1024), 0, 'f', 1);
+        parts << QStringLiteral("%1 GB RAM")
+                     .arg(double(*facts.systemRamBytes) / (1024.0 * 1024 * 1024), 0, 'f', 1);
     for (const auto& gpu : facts.gpus) {
         QString line = gpu.name.isEmpty() ? QStringLiteral("GPU") : gpu.name;
         if (gpu.reportedVramBytes)
-            line += QStringLiteral(" (%1 GB)").arg(double(*gpu.reportedVramBytes) / (1024.0 * 1024 * 1024), 0, 'f', 1);
+            line += QStringLiteral(" (%1 GB)")
+                        .arg(double(*gpu.reportedVramBytes) / (1024.0 * 1024 * 1024), 0, 'f', 1);
         if (!gpu.backend.isEmpty())
             line += QStringLiteral(" via %1").arg(gpu.backend);
         parts << line;

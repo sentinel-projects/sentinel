@@ -114,7 +114,7 @@ ChatProviderReply OllamaChatProvider::sendRequest(const QString& message,
 }
 
 ChatProviderReply OllamaChatProvider::sendChat(const QString& message,
-                                              const ChatRequestOptions& options) {
+                                               const ChatRequestOptions& options) {
     if (message.trimmed().isEmpty())
         return failureReply(QStringLiteral("Prompt is blank."),
                             ChatProviderErrorCategory::RequestRejected);
@@ -146,7 +146,8 @@ ChatProviderReply OllamaChatProvider::sendChat(const QString& message,
         const bool toolsRejected = options.nativeToolCalling && result.httpStatus == 400;
         return withTransport(failureReply(
             toolsRejected ? QStringLiteral("Ollama rejected the tool request; model '%1' may not "
-                                           "support tools.").arg(model)
+                                           "support tools.")
+                                .arg(model)
                           : result.error,
             toolsRejected ? ChatProviderErrorCategory::CapabilityUnsupported : result.category,
             toolsRejected ? ChatProviderReply::Error::CapabilityRejected

@@ -12,7 +12,8 @@ namespace sentinel::core {
 int RepetitionDetector::repeatingBlock(const QString& text) {
     const auto size = text.size();
     for (int block = 1; block <= kMaxBlock; ++block) {
-        const qsizetype span = std::max<qsizetype>(kMinRepeatedChars, qsizetype(block) * kMinRepeats);
+        const qsizetype span =
+            std::max<qsizetype>(kMinRepeatedChars, qsizetype(block) * kMinRepeats);
         if (span > size)
             break;
         // Periodic when every character equals the one a block earlier.

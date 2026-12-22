@@ -30,7 +30,8 @@ struct OllamaChatResponse {
     QString error; // a tool call that names no offered tool
     bool outputLimit = false;
 };
-OllamaChatResponse parseOllamaChatResponse(const QJsonObject& body, const QList<ToolDescriptor>& tools);
+OllamaChatResponse parseOllamaChatResponse(const QJsonObject& body,
+                                           const QList<ToolDescriptor>& tools);
 
 // The largest context Sentinel asks Ollama for by default: what the agent needs, without
 // filling a small GPU with an unused 128K cache. A user override may be larger.

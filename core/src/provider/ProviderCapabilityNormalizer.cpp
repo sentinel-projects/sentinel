@@ -107,9 +107,12 @@ NormalizedResponseOutcome normalizeOllamaOutcome(const QJsonObject& body) {
     // provider exposes a reasoning block it is charged against the completion
     // budget and reported separately from the visible answer.
     // /api/generate answers in `response`, /api/chat in `message.content`.
-    outcome.hasVisibleText =
-        !body.value(QStringLiteral("response")).toString().isEmpty() ||
-        !body.value(QStringLiteral("message")).toObject().value(QStringLiteral("content")).toString().isEmpty();
+    outcome.hasVisibleText = !body.value(QStringLiteral("response")).toString().isEmpty() ||
+                             !body.value(QStringLiteral("message"))
+                                  .toObject()
+                                  .value(QStringLiteral("content"))
+                                  .toString()
+                                  .isEmpty();
     outcome.promptTokens = nonNegativeInt(body.value(QStringLiteral("prompt_eval_count")));
     outcome.outputTokens = nonNegativeInt(body.value(QStringLiteral("eval_count")));
     // Ollama has no separate reasoning counter; `thinking` text is part of the

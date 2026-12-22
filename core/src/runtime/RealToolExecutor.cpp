@@ -2,12 +2,12 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "sentinel/core/project/ProjectSpace.h"
 #include "sentinel/core/runtime/RealToolExecutor.h"
 #include "sentinel/core/app/SafeMode.h"
 #include "sentinel/core/chat/IChatHistoryStore.h"
 #include "sentinel/core/editor/FuzzyEditor.h"
 #include "sentinel/core/mcp/McpService.h"
+#include "sentinel/core/project/ProjectSpace.h"
 #include "sentinel/core/runtime/BuiltInToolProvider.h"
 #include "sentinel/core/runtime/FileSystemPatch.h"
 #include "sentinel/core/runtime/ToolArgumentValidator.h"
@@ -1760,7 +1760,8 @@ namespace {
 // The line above the match is written again and the file ends up with it twice. When
 // newString starts with exactly the lines that already stand above a unique match, those
 // lines are meant to be replaced too.
-QString withRepeatedContext(const QString& content, const QString& oldText, const QString& newText) {
+QString withRepeatedContext(const QString& content, const QString& oldText,
+                            const QString& newText) {
     const auto at = content.indexOf(oldText);
     if (at < 0 || content.indexOf(oldText, at + 1) >= 0)
         return oldText;
@@ -1771,7 +1772,8 @@ QString withRepeatedContext(const QString& content, const QString& oldText, cons
     const auto above = content.left(lineStart - 1).split(QLatin1Char('\n'));
     const auto fresh = newText.split(QLatin1Char('\n'));
     static const QRegularExpression word(QStringLiteral("\\w{3,}"));
-    for (int lines = int(std::min<qsizetype>({above.size(), fresh.size() - 1, 8})); lines > 0; --lines) {
+    for (int lines = int(std::min<qsizetype>({above.size(), fresh.size() - 1, 8})); lines > 0;
+         --lines) {
         const auto context = above.mid(above.size() - lines);
         // "}" or a blank line may well be wanted twice; a line with a word in it is not.
         if (context != fresh.mid(0, lines) || !context.first().contains(word) ||
@@ -1840,7 +1842,8 @@ ToolExecutionResult RealToolExecutor::executeEditFile(const PlannedToolInvocatio
     }
     FuzzyEditRequest request;
     request.filePath = path.value->canonicalPath;
-    request.oldString = withRepeatedContext(QString::fromUtf8(read.value->content), oldText, newText);
+    request.oldString =
+        withRepeatedContext(QString::fromUtf8(read.value->content), oldText, newText);
     request.newString = newText;
     request.replaceAll =
         getArgument(invocation, QStringLiteral("replaceAll")) == QLatin1String("true");
@@ -2084,16 +2087,17 @@ ToolExecutionResult RealToolExecutor::executeGrep(const PlannedToolInvocation& i
                   "Search stopped before the full scope was inspected. %1 match(es) found.\n%2")
                   .arg(count)
                   .arg(output.join(QLatin1Char('\n')))
-        : output.isEmpty() ? QStringLiteral("grep: No matches found for '%1' under '%2'.")
-                                     .arg(pattern, path.value->canonicalPath) +
-                                 // The map names classes and, in a small project, files. Models
-                                 // took a miss there for "the file does not exist".
-                                 (path.value->canonicalPath.endsWith(QLatin1String("/.sentinel/harita.md"))
-                                      ? QStringLiteral(" The map is not complete: this does not mean it is "
-                                                       "absent. Read the file directly or grep the project "
-                                                       "folder.")
-                                      : QString{})
-                           : output.join(QLatin1Char('\n'));
+        : output.isEmpty()
+            ? QStringLiteral("grep: No matches found for '%1' under '%2'.")
+                      .arg(pattern, path.value->canonicalPath) +
+                  // The map names classes and, in a small project, files. Models
+                  // took a miss there for "the file does not exist".
+                  (path.value->canonicalPath.endsWith(QLatin1String("/.sentinel/harita.md"))
+                       ? QStringLiteral(" The map is not complete: this does not mean it is "
+                                        "absent. Read the file directly or grep the project "
+                                        "folder.")
+                       : QString{})
+            : output.join(QLatin1Char('\n'));
     return {cancelled ? ToolExecutionStatus::Cancelled : ToolExecutionStatus::Succeeded, summary,
             std::make_shared<StructuredObservation>(
                 StructuredObservation{StructuredObservationKind::TextSearch, data})};
@@ -2634,8 +2638,8 @@ ToolExecutionResult RealToolExecutor::executeTodoWrite(const PlannedToolInvocati
     return executeTodoRead(invocation, unusedDirectory);
 }
 
-ToolExecutionResult
-RealToolExecutor::executeProjectRecord(const PlannedToolInvocation& invocation, QString& cwd) const {
+ToolExecutionResult RealToolExecutor::executeProjectRecord(const PlannedToolInvocation& invocation,
+                                                           QString& cwd) const {
     const auto kind = getArgument(invocation, QStringLiteral("kind")).trimmed();
     const auto text = getArgument(invocation, QStringLiteral("text")).trimmed();
     const QHash<QString, QString> files{
@@ -2652,8 +2656,8 @@ RealToolExecutor::executeProjectRecord(const PlannedToolInvocation& invocation, 
                 QStringLiteral("project-record: the open folder has no .sentinel project memory.")};
     const ProjectSpace space(cwd);
     // The same path checks as every file write: a linked .sentinel cannot lead elsewhere.
-    const auto target = fileSystemService_.resolve(space.filePath(files.value(kind)), cwd,
-                                                   FileSystemAccess::Write);
+    const auto target =
+        fileSystemService_.resolve(space.filePath(files.value(kind)), cwd, FileSystemAccess::Write);
     if (!target.ok())
         return fileToolFailure(QStringLiteral("project-record"), target);
     if (target.value->canonicalPath !=
@@ -2670,8 +2674,9 @@ RealToolExecutor::executeProjectRecord(const PlannedToolInvocation& invocation, 
     if (!written)
         return {ToolExecutionStatus::Failed,
                 QStringLiteral("project-record: the entry could not be written.")};
-    return {ToolExecutionStatus::Succeeded,
-            QStringLiteral("project-record: %1 saved in .sentinel/%2.").arg(kind, files.value(kind))};
+    return {
+        ToolExecutionStatus::Succeeded,
+        QStringLiteral("project-record: %1 saved in .sentinel/%2.").arg(kind, files.value(kind))};
 }
 
 ToolExecutionResult RealToolExecutor::executeTodoRead(const PlannedToolInvocation& invocation,

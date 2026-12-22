@@ -626,7 +626,8 @@ class DesktopShellViewModel final : public QObject {
     Q_PROPERTY(
         bool voiceRecordingActive READ voiceRecordingActive NOTIFY voiceRecordingActiveChanged)
     // Spoken conversation (VoiceLiveOverlay): idle | listening | thinking | speaking.
-    Q_PROPERTY(bool liveConversationActive READ liveConversationActive NOTIFY liveConversationChanged)
+    Q_PROPERTY(
+        bool liveConversationActive READ liveConversationActive NOTIFY liveConversationChanged)
     Q_PROPERTY(QString livePhase READ livePhase NOTIFY liveConversationChanged)
     Q_PROPERTY(QString liveCaption READ liveCaption NOTIFY liveConversationChanged)
     Q_PROPERTY(QString liveMode READ liveMode NOTIFY liveConversationChanged)
@@ -2820,12 +2821,24 @@ public:
     Q_INVOKABLE bool startLiveConversation();
     Q_INVOKABLE void stopLiveConversation();
     Q_INVOKABLE void setLiveMicrophoneOpen(bool open);
-    bool liveConversationActive() const { return live_.value("active").toBool(); }
-    QString livePhase() const { return live_.value("phase", QStringLiteral("idle")).toString(); }
-    QString liveCaption() const { return live_.value("caption").toString(); }
-    QString liveMode() const { return live_.value("mode", QStringLiteral("half")).toString(); }
-    bool liveMicrophoneOpen() const { return live_.value("micOpen").toBool(); }
-    QString liveFailure() const { return live_.value("failure").toString(); }
+    bool liveConversationActive() const {
+        return live_.value("active").toBool();
+    }
+    QString livePhase() const {
+        return live_.value("phase", QStringLiteral("idle")).toString();
+    }
+    QString liveCaption() const {
+        return live_.value("caption").toString();
+    }
+    QString liveMode() const {
+        return live_.value("mode", QStringLiteral("half")).toString();
+    }
+    bool liveMicrophoneOpen() const {
+        return live_.value("micOpen").toBool();
+    }
+    QString liveFailure() const {
+        return live_.value("failure").toString();
+    }
     Q_INVOKABLE void stopVoiceCapture();
     Q_INVOKABLE void transcribeAudioFile(const QString& path);
     QString selectedCloudProvider() const;

@@ -7,13 +7,13 @@
 #include "sentinel/core/app/AppMetadata.h"
 
 #include <QDateTime>
-#include <cstdio>
 #include <QDir>
 #include <QJsonArray>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QTemporaryDir>
+#include <cstdio>
 #include <memory>
 
 namespace sentinel::core {
@@ -99,11 +99,11 @@ QString SystemDoctor::installHint(const QString& program) {
 }
 
 QJsonObject SystemDoctor::report(const SystemDoctorInput& input) {
-    QJsonObject system{{"os", QSysInfo::prettyProductName()},
-                       {"kernel", QSysInfo::kernelType() + QLatin1Char(' ') +
-                                      QSysInfo::kernelVersion()},
-                       {"architecture", QSysInfo::currentCpuArchitecture()},
-                       {"sentinel_version", AppMetadata::version()}};
+    QJsonObject system{
+        {"os", QSysInfo::prettyProductName()},
+        {"kernel", QSysInfo::kernelType() + QLatin1Char(' ') + QSysInfo::kernelVersion()},
+        {"architecture", QSysInfo::currentCpuArchitecture()},
+        {"sentinel_version", AppMetadata::version()}};
     QJsonArray programs;
     QJsonArray problems;
     for (const auto& program : expectedPrograms()) {
@@ -159,8 +159,8 @@ QJsonObject SystemDoctor::report(const SystemDoctorInput& input) {
             {"sandbox", sandbox},
             {"provider", provider},
             {"path", input.pathVariable},
-            {"recent_errors", QJsonArray::fromStringList(input.recentErrors.mid(
-                                  std::max<qsizetype>(0, input.recentErrors.size() - kMaxErrorLines)))},
+            {"recent_errors", QJsonArray::fromStringList(input.recentErrors.mid(std::max<qsizetype>(
+                                  0, input.recentErrors.size() - kMaxErrorLines)))},
             {"problems", problems},
             {"healthy", problems.isEmpty()}};
 }
@@ -171,14 +171,16 @@ SystemDoctorInput SystemDoctor::localInput() {
         return QStandardPaths::findExecutable(program);
     };
     // The sandbox wants a private temporary folder inside the system one, as tools get.
-    auto scratch = std::make_shared<QTemporaryDir>(QDir::tempPath() + QStringLiteral("/sentinel-doctor-XXXXXX"));
+    auto scratch = std::make_shared<QTemporaryDir>(QDir::tempPath() +
+                                                   QStringLiteral("/sentinel-doctor-XXXXXX"));
     input.prepareSandboxProbe = [scratch] {
         SandboxExecutionPlan plan;
         plan.workingDirectory = scratch->path();
         plan.temporaryDirectory = scratch->path();
         const auto program = QStandardPaths::findExecutable(QStringLiteral("true"));
-        return PlatformProcessSandbox{}.prepare(plan, program.isEmpty() ? QStringLiteral("/usr/bin/true") : program,
-                                                {}, QProcessEnvironment::systemEnvironment());
+        return PlatformProcessSandbox{}.prepare(
+            plan, program.isEmpty() ? QStringLiteral("/usr/bin/true") : program, {},
+            QProcessEnvironment::systemEnvironment());
     };
     input.runSandboxProbe = [scratch](const SandboxLaunch& launch, QString* detail) {
         QProcess process;
@@ -196,9 +198,11 @@ SystemDoctorInput SystemDoctor::localInput() {
         }
         const bool ok = process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
         if (!ok)
-            *detail = QStringLiteral("exit %1: %2")
-                          .arg(process.exitCode())
-                          .arg(QString::fromLocal8Bit(process.readAllStandardError()).trimmed().left(300));
+            *detail =
+                QStringLiteral("exit %1: %2")
+                    .arg(process.exitCode())
+                    .arg(
+                        QString::fromLocal8Bit(process.readAllStandardError()).trimmed().left(300));
         return ok;
     };
     input.recentErrors = RecentErrorLog::instance().lines();

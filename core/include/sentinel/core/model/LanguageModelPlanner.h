@@ -53,6 +53,7 @@ struct LanguageModelPlan {
 LanguageModelPlan planLanguageModel(const LanguageModelPlanInput& input);
 
 // Short status text, e.g. "28 of 36 layers on the GPU, 16K context".
-QString languageModelPlanSummary(const LanguageModelPlan& plan, const std::optional<GgufModelShape>& shape);
+QString languageModelPlanSummary(const LanguageModelPlan& plan,
+                                 const std::optional<GgufModelShape>& shape);
 
 } // namespace sentinel::core

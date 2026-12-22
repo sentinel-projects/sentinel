@@ -26,9 +26,13 @@ class SystemResourceSampler : public QObject {
 public:
     explicit SystemResourceSampler(DaemonClient* client, QObject* parent = nullptr);
 
-    bool active() const { return m_timer.isActive(); }
+    bool active() const {
+        return m_timer.isActive();
+    }
     void setActive(bool active);
-    QVariantMap metrics() const { return m_metrics; }
+    QVariantMap metrics() const {
+        return m_metrics;
+    }
 
     Q_INVOKABLE void sampleNow();
 

@@ -3,15 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "sentinel/core/runtime/LocalInference.h"
-#include "sentinel/core/provider/protocols/ollama_chat/OllamaChatProtocol.h"
-#include "sentinel/core/provider/protocols/openai_compatible/StreamedChatCollector.h"
 #include "sentinel/core/chat/ChatImageContent.h"
 #include "sentinel/core/interfaces/IChatProvider.h"
 #include "sentinel/core/network/NetworkPolicyService.h"
 #include "sentinel/core/provider/ProviderCapabilityNormalizer.h"
 #include "sentinel/core/provider/protocols/anthropic_messages/AnthropicMessagesProtocol.h"
 #include "sentinel/core/provider/protocols/gemini_generate_content/GeminiGenerateContentProtocol.h"
+#include "sentinel/core/provider/protocols/ollama_chat/OllamaChatProtocol.h"
 #include "sentinel/core/provider/protocols/openai_compatible/OpenAiCompatibleProtocol.h"
+#include "sentinel/core/provider/protocols/openai_compatible/StreamedChatCollector.h"
 #include "sentinel/core/runtime/ProviderRequestRuntime.h"
 
 #include <QElapsedTimer>
@@ -127,7 +127,8 @@ JsonReply postJsonOnce(const QUrl& url, const QJsonObject& body, int timeoutMs,
                                                             consume, &trace, operation);
         if (stream && stream->looping() && !transport.cancelled && !transport.timedOut) {
             reply->deleteLater();
-            return JsonReply{true, false, QJsonDocument(stream->body()), {}, QNetworkReply::NoError, 200};
+            return JsonReply{true, false, QJsonDocument(stream->body()), {}, QNetworkReply::NoError,
+                             200};
         }
         if (transport.cancelled) {
             reply->deleteLater();
@@ -198,11 +199,10 @@ JsonReply postJsonOnce(const QUrl& url, const QJsonObject& body, int timeoutMs,
         reply->deleteLater();
         if (stream)
             stream->feed(rest);
-        const auto payload =
-            !stream ? rest
-            : stream->body().isEmpty()
-                ? QByteArray{}
-                : QJsonDocument(stream->body()).toJson(QJsonDocument::Compact);
+        const auto payload = !stream ? rest
+                             : stream->body().isEmpty()
+                                 ? QByteArray{}
+                                 : QJsonDocument(stream->body()).toJson(QJsonDocument::Compact);
 
         QJsonParseError parseError;
         const auto document = QJsonDocument::fromJson(payload, &parseError);
@@ -994,12 +994,13 @@ OllamaLocalInferenceClient::NativeResult OllamaLocalInferenceClient::postNative(
     result.retrySummary = reply.retrySummary;
     result.requestId = reply.requestId;
     if (!reply.ok) {
-        result.error = safeNetworkFailureSummary(
-            reply, QStringLiteral("Ollama request"), timeoutMs_);
-        result.category = reply.category != ChatProviderErrorCategory::None
-                              ? reply.category
-                              : ProviderRequestRuntime::classify(reply.httpStatus, reply.networkError,
-                                                                 reply.timedOut, reply.cancelled);
+        result.error =
+            safeNetworkFailureSummary(reply, QStringLiteral("Ollama request"), timeoutMs_);
+        result.category =
+            reply.category != ChatProviderErrorCategory::None
+                ? reply.category
+                : ProviderRequestRuntime::classify(reply.httpStatus, reply.networkError,
+                                                   reply.timedOut, reply.cancelled);
     }
     return result;
 }
@@ -1123,9 +1124,10 @@ LocalInferenceStreamResult OllamaLocalInferenceStreamClient::startStream(
         conversation.maxOutputTokens = request.options.maxTokens;
         conversation.temperature = request.options.temperature;
         conversation.topP = request.options.topP;
-        body = provider::buildOllamaChatRequest(result.model, request.prompt.trimmed(), conversation,
-                                                request.options.loadedContextTokens, true)
-                   .body;
+        body =
+            provider::buildOllamaChatRequest(result.model, request.prompt.trimmed(), conversation,
+                                             request.options.loadedContextTokens, true)
+                .body;
     } else {
         body.insert(QStringLiteral("model"), result.model);
         body.insert(QStringLiteral("prompt"), request.prompt.trimmed());
@@ -1137,8 +1139,9 @@ LocalInferenceStreamResult OllamaLocalInferenceStreamClient::startStream(
         }
         body.insert(QStringLiteral("stream"), true);
 
-        auto options = provider::ollamaOptionFields(
-            request.options.reasoning, request.options.maxTokens, request.options.loadedContextTokens);
+        auto options =
+            provider::ollamaOptionFields(request.options.reasoning, request.options.maxTokens,
+                                         request.options.loadedContextTokens);
         options.insert(QStringLiteral("temperature"), request.options.temperature);
         options.insert(QStringLiteral("top_p"), request.options.topP);
         body.insert(QStringLiteral("options"), options);
@@ -1146,7 +1149,8 @@ LocalInferenceStreamResult OllamaLocalInferenceStreamClient::startStream(
 
     const auto manager = config_.networkFactory ? config_.networkFactory->createManager()
                                                 : std::make_unique<QNetworkAccessManager>();
-    QNetworkRequest networkRequest{endpointUrl(chat ? QStringLiteral("/api/chat") : QStringLiteral("/api/generate"))};
+    QNetworkRequest networkRequest{
+        endpointUrl(chat ? QStringLiteral("/api/chat") : QStringLiteral("/api/generate"))};
     networkRequest.setHeader(QNetworkRequest::ContentTypeHeader,
                              QStringLiteral("application/json"));
     networkRequest.setAttribute(QNetworkRequest::RedirectPolicyAttribute,

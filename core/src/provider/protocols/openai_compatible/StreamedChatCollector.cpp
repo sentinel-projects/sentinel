@@ -89,20 +89,18 @@ QJsonObject StreamedChatCollector::body() const {
     if (!calls_.isEmpty() && !looping_) {
         QJsonArray calls;
         for (const auto& call : calls_)
-            calls.append(QJsonObject{
-                {QStringLiteral("id"), call.id},
-                {QStringLiteral("type"), QStringLiteral("function")},
-                {QStringLiteral("function"),
-                 QJsonObject{{QStringLiteral("name"), call.name},
-                             {QStringLiteral("arguments"), call.arguments}}}});
+            calls.append(QJsonObject{{QStringLiteral("id"), call.id},
+                                     {QStringLiteral("type"), QStringLiteral("function")},
+                                     {QStringLiteral("function"),
+                                      QJsonObject{{QStringLiteral("name"), call.name},
+                                                  {QStringLiteral("arguments"), call.arguments}}}});
         message.insert(QStringLiteral("tool_calls"), calls);
     }
     QJsonObject body{{QStringLiteral("choices"),
-                      QJsonArray{QJsonObject{
-                          {QStringLiteral("index"), 0},
-                          {QStringLiteral("message"), message},
-                          {QStringLiteral("finish_reason"),
-                           looping_ ? QStringLiteral("length") : finish_}}}}};
+                      QJsonArray{QJsonObject{{QStringLiteral("index"), 0},
+                                             {QStringLiteral("message"), message},
+                                             {QStringLiteral("finish_reason"),
+                                              looping_ ? QStringLiteral("length") : finish_}}}}};
     if (!usage_.isEmpty())
         body.insert(QStringLiteral("usage"), usage_);
     return body;

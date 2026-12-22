@@ -323,8 +323,8 @@ bool ApplicationBootstrapper::setupQmlEngine(QApplication& app) {
             &QuickPanelController::openLink);
     m_engine.rootContext()->setContextProperty(QStringLiteral("nativeDesktop"), native);
     m_engine.rootContext()->setContextProperty(QStringLiteral("quickPanelController"), quickPanel);
-    m_engine.rootContext()->setContextProperty(QStringLiteral("systemResources"),
-                                               new SystemResourceSampler(m_daemonClient.get(), this));
+    m_engine.rootContext()->setContextProperty(
+        QStringLiteral("systemResources"), new SystemResourceSampler(m_daemonClient.get(), this));
     m_engine.rootContext()->setContextProperty(QStringLiteral("shellViewModel"),
                                                m_shellViewModel.get());
     m_engine.rootContext()->setContextProperty(QStringLiteral("agentInspectorViewModel"),

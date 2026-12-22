@@ -181,10 +181,12 @@ QList<GpuDeviceFacts> probeLinuxGpus(const LinuxProbeRoots& roots, INvidiaManage
             for (const auto& line : info.split(QLatin1Char('\n')))
                 if (line.startsWith(QLatin1String("Model:")))
                     gpu.name = line.mid(6).trimmed();
-            const bool asleep = readTrimmed(device.filePath(QStringLiteral("power/runtime_status"))) ==
-                                QLatin1String("suspended");
+            const bool asleep =
+                readTrimmed(device.filePath(QStringLiteral("power/runtime_status"))) ==
+                QLatin1String("suspended");
             if (nvidia && !asleep) {
-                if (const auto reading = nvidia->read(gpu.pciAddress); reading && reading->vramTotalBytes)
+                if (const auto reading = nvidia->read(gpu.pciAddress);
+                    reading && reading->vramTotalBytes)
                     gpu.reportedVramBytes = reading->vramTotalBytes;
             }
         }

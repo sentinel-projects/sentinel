@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include "sentinel/core/runtime/FileChangeJournal.h"
 #include "sentinel/core/app/StorageAdmission.h"
+#include "sentinel/core/runtime/FileChangeJournal.h"
 
 #include "sentinel/core/chat/ChatModeService.h"
 
@@ -15,8 +15,8 @@
 #include "sentinel/core/agent/AgentRuntimeContext.h"
 #include "sentinel/core/agent/AgentTaskRuntime.h"
 #include "sentinel/core/agent/IAgentRegistry.h"
-#include "sentinel/core/agent/IAgentRuntime.h"
 #include "sentinel/core/agent/IAgentRunStore.h"
+#include "sentinel/core/agent/IAgentRuntime.h"
 #include "sentinel/core/agent/IAgentStepPlanner.h"
 #include "sentinel/core/app/ContextAssembly.h"
 #include "sentinel/core/app/ITaskPlanner.h"
@@ -58,11 +58,11 @@
 #include "sentinel/core/security/ISandboxPolicy.h"
 #include "sentinel/core/security/ProviderCredentials.h"
 #include "sentinel/core/voice/PiperTts.h"
+#include "sentinel/core/voice/SpeechAssetCatalogAdapter.h"
+#include "sentinel/core/voice/UnifiedAudioService.h"
 #include "sentinel/core/voice/Voice.h"
 #include "sentinel/core/voice/WhisperTranscription.h"
 #include <mutex>
-#include "sentinel/core/voice/UnifiedAudioService.h"
-#include "sentinel/core/voice/SpeechAssetCatalogAdapter.h"
 
 #include <QHash>
 #include <QObject>

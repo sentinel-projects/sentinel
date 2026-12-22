@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "LocalModelRuntime.h"
-#include "sentinel/core/model/LanguageModelPlanner.h"
 #include "sentinel/core/app/ApplicationController.h"
+#include "sentinel/core/model/LanguageModelPlanner.h"
 #include "sentinel/core/model/ModelLibrary.h"
 #include "sentinel/core/network/NetworkPolicyService.h"
 #include <QCoreApplication>
@@ -409,19 +409,14 @@ void LocalModelRuntime::launch(const QUrl& endpoint, const QString& file, const 
     core::ProcessRequest request;
     request.program = binary;
     // --n-gpu-layers is always explicit: llama.cpp's own default differs between versions.
-    request.arguments = {"--model",        file,
-                         "--alias",        alias,
-                         "--host",         endpoint.host(),
-                         "--port",         QString::number(endpoint.port(8080)),
-                         "--ctx-size",     QString::number(contextSize),
-                         "--n-gpu-layers", gpuLayers < 0 ? QStringLiteral("999") : QString::number(gpuLayers),
-                         "--parallel",     "1",
-                         // An 8-bit key/value cache holds twice the context in the same
-                         // memory with no visible quality loss; it needs flash attention.
-                         "--flash-attn",   "on",
-                         "--cache-type-k", "q8_0",
-                         "--cache-type-v", "q8_0",
-                         "--jinja"};
+    request.arguments = {
+        "--model", file, "--alias", alias, "--host", endpoint.host(), "--port",
+        QString::number(endpoint.port(8080)), "--ctx-size", QString::number(contextSize),
+        "--n-gpu-layers", gpuLayers < 0 ? QStringLiteral("999") : QString::number(gpuLayers),
+        "--parallel", "1",
+        // An 8-bit key/value cache holds twice the context in the same
+        // memory with no visible quality loss; it needs flash attention.
+        "--flash-attn", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0", "--jinja"};
     request.timeoutMs = 0;
     // Explicit provider activation authorizes this fixed local runtime command, never a
     // model tool.
@@ -435,11 +430,13 @@ void LocalModelRuntime::launch(const QUrl& endpoint, const QString& file, const 
     launchAlias_ = alias;
     launchEndpoint_ = endpoint;
     launchContextSize_ = contextSize;
-    setReadiness(core::RuntimeReadinessState::Unknown,
-                 summary.isEmpty()
-                     ? (gpuOffload ? QStringLiteral("Starting llama.cpp with GPU offload; loading the selected model…")
-                                   : QStringLiteral("Starting llama.cpp; loading the selected model…"))
-                     : QStringLiteral("Starting llama.cpp %1; loading the selected model…").arg(summary));
+    setReadiness(
+        core::RuntimeReadinessState::Unknown,
+        summary.isEmpty()
+            ? (gpuOffload ? QStringLiteral(
+                                "Starting llama.cpp with GPU offload; loading the selected model…")
+                          : QStringLiteral("Starting llama.cpp; loading the selected model…"))
+            : QStringLiteral("Starting llama.cpp %1; loading the selected model…").arg(summary));
     const auto generation = ++launchGeneration_;
     processId_ = dependencies_.start(request, [this,
                                                generation](const core::ProcessRecord& record) {
@@ -461,8 +458,7 @@ void LocalModelRuntime::launch(const QUrl& endpoint, const QString& file, const 
                 // Deferred: the callback may run inside start() before processId_ is set.
                 QTimer::singleShot(0, this, [this] {
                     if (!shuttingDown_ && processId_.isEmpty())
-                        launch(launchEndpoint_, launchFile_, launchAlias_, 0,
-                               launchContextSize_);
+                        launch(launchEndpoint_, launchFile_, launchAlias_, 0, launchContextSize_);
                 });
                 return;
             }

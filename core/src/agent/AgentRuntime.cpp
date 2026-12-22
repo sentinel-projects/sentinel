@@ -61,9 +61,9 @@ QJsonArray checklistFor(const PlannedToolInvocation& invocation) {
             const auto content = item.value(QStringLiteral("content")).toString().trimmed();
             if (content.isEmpty())
                 continue;
-            items.append(QJsonObject{{QStringLiteral("content"), content.left(200)},
-                                     {QStringLiteral("status"),
-                                      item.value(QStringLiteral("status")).toString()}});
+            items.append(QJsonObject{
+                {QStringLiteral("content"), content.left(200)},
+                {QStringLiteral("status"), item.value(QStringLiteral("status")).toString()}});
             if (items.size() == 50)
                 break;
         }

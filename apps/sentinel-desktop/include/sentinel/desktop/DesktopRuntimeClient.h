@@ -14,7 +14,9 @@ namespace sentinel::desktop {
 class DesktopRuntimeClient final : public QObject {
     Q_OBJECT
 public:
-    void setInterfaceLanguage(const QString& language) { m_interfaceLanguage = language; }
+    void setInterfaceLanguage(const QString& language) {
+        m_interfaceLanguage = language;
+    }
     explicit DesktopRuntimeClient(DaemonClient& transport, QObject* parent = nullptr);
     QString settingsValue(const QString& key, const QString& fallback) const {
         return m_settings.value(key).toString(fallback);
@@ -60,8 +62,12 @@ public:
     bool liveStart();
     void liveStop();
     void setLiveMicrophoneOpen(bool open);
-    bool liveActive() const { return m_live; }
-    bool liveMicrophoneOpen() const { return m_liveMicOpen; }
+    bool liveActive() const {
+        return m_live;
+    }
+    bool liveMicrophoneOpen() const {
+        return m_liveMicOpen;
+    }
     QString liveMode() const;
     bool respondToApproval(bool allow);
     bool respondToQuickApproval(bool allow);

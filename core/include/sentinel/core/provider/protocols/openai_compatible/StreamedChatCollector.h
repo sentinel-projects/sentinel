@@ -19,7 +19,9 @@ class StreamedChatCollector final {
 public:
     void feed(const QByteArray& bytes);
     // The text or the reasoning is stuck; body() then reports finish_reason "length".
-    bool looping() const { return looping_; }
+    bool looping() const {
+        return looping_;
+    }
     // Empty when neither events nor a plain JSON body arrived, or the stream broke off
     // before its end: a partial tool call is never returned as a whole one.
     QJsonObject body() const;

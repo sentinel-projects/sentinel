@@ -26,7 +26,8 @@ GgufModelShape fourBillion() {
     return shape;
 }
 
-GpuDeviceFacts gpuFacts(const QString& address, const QString& vendor, const QStringList& backends) {
+GpuDeviceFacts gpuFacts(const QString& address, const QString& vendor,
+                        const QStringList& backends) {
     GpuDeviceFacts gpu;
     gpu.pciAddress = address;
     gpu.vendorId = vendor;

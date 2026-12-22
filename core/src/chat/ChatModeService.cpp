@@ -5,8 +5,8 @@
 #include "sentinel/core/chat/ChatModeService.h"
 #include "sentinel/core/chat/RepetitionDetector.h"
 
-#include <QRegularExpression>
 #include <QDeadlineTimer>
+#include <QRegularExpression>
 
 #include <QDateTime>
 #include <QJsonDocument>
@@ -300,9 +300,8 @@ QString ChatModeService::contractInstruction(const ModelBinding& binding,
             input.language = QStringLiteral("Turkish");
     }
     // A sixth of the context window at most, so small models keep room for the dialogue.
-    const int budget = binding.contextWindowTokens > 0
-                           ? std::max(160, binding.contextWindowTokens / 6)
-                           : 0;
+    const int budget =
+        binding.contextWindowTokens > 0 ? std::max(160, binding.contextWindowTokens / 6) : 0;
     return SentinelContract::build(input, budget);
 }
 

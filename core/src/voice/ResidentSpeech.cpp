@@ -69,12 +69,13 @@ ResidentTranscription transcribeThroughSocket(const QString& socketPath, const Q
             audio + "\r\n";
     field("response_format", "json");
     // whisper assumes English without a language and then translates; detect instead.
-    field("language", language.trimmed().isEmpty() ? QByteArray("auto") : language.trimmed().toLatin1());
+    field("language",
+          language.trimmed().isEmpty() ? QByteArray("auto") : language.trimmed().toLatin1());
     field("temperature", "0.0");
     body += "--" + boundary + "--\r\n";
     QByteArray request = "POST /inference HTTP/1.1\r\nHost: localhost\r\n"
-                         "Content-Type: multipart/form-data; boundary=" + boundary +
-                         "\r\nContent-Length: " + QByteArray::number(body.size()) +
+                         "Content-Type: multipart/form-data; boundary=" +
+                         boundary + "\r\nContent-Length: " + QByteArray::number(body.size()) +
                          "\r\nConnection: close\r\n\r\n";
     request += body;
 
@@ -154,8 +155,9 @@ bool ResidentWhisper::start(const QString& serverBinary, const QString& modelPat
     if (!directory_->isValid())
         return false;
     const QString socket = directory_->filePath(QStringLiteral("whisper.sock"));
-    QStringList arguments{QStringLiteral("-m"), modelPath, QStringLiteral("--host"), socket,
-                          QStringLiteral("-t"), QString::number(std::max(1, threads))};
+    QStringList arguments{QStringLiteral("-m"),     modelPath,
+                          QStringLiteral("--host"), socket,
+                          QStringLiteral("-t"),     QString::number(std::max(1, threads))};
     if (!useGpu)
         arguments << QStringLiteral("-ng");
     binary_ = serverBinary;
@@ -167,17 +169,18 @@ bool ResidentWhisper::start(const QString& serverBinary, const QString& modelPat
         endpoint_->onGpu = useGpu;
         endpoint_->ready = false;
     }
-    processId_ = executor_.start(
-        residentRequest(serverBinary, arguments, {serverBinary, modelPath}, directory_->path(), useGpu),
-        [this](const ProcessRecord& record) {
-            if (record.state == ProcessState::Exited || record.state == ProcessState::Failed ||
-                record.state == ProcessState::Cancelled) {
-                const std::lock_guard lock(endpoint_->mutex);
-                endpoint_->ready = false;
-                if (record.processId == processId_)
-                    processId_.clear();
-            }
-        });
+    processId_ = executor_.start(residentRequest(serverBinary, arguments, {serverBinary, modelPath},
+                                                 directory_->path(), useGpu),
+                                 [this](const ProcessRecord& record) {
+                                     if (record.state == ProcessState::Exited ||
+                                         record.state == ProcessState::Failed ||
+                                         record.state == ProcessState::Cancelled) {
+                                         const std::lock_guard lock(endpoint_->mutex);
+                                         endpoint_->ready = false;
+                                         if (record.processId == processId_)
+                                             processId_.clear();
+                                     }
+                                 });
     if (processId_.isEmpty())
         return false;
     startedAt_.start();
@@ -237,7 +240,10 @@ int ResidentPiper::voiceSampleRate(const QString& modelPath) {
     if (!config.open(QIODevice::ReadOnly))
         return 0;
     const auto json = QJsonDocument::fromJson(config.read(1024 * 1024)).object();
-    return json.value(QStringLiteral("audio")).toObject().value(QStringLiteral("sample_rate")).toInt();
+    return json.value(QStringLiteral("audio"))
+        .toObject()
+        .value(QStringLiteral("sample_rate"))
+        .toInt();
 }
 
 bool ResidentPiper::start(const QString& binary, const QString& modelPath, const QString& speaker,
@@ -272,7 +278,8 @@ void ResidentPiper::launch() {
         arguments << QStringLiteral("-s") << speaker_.trimmed();
     const auto generation = ++launchGeneration_;
     processId_ = executor_.start(
-        residentRequest(binary_, arguments, {binary_, modelPath_, modelPath_ + QStringLiteral(".json")},
+        residentRequest(binary_, arguments,
+                        {binary_, modelPath_, modelPath_ + QStringLiteral(".json")},
                         directory_->path(), false),
         [this, generation](const ProcessRecord& record) {
             if (generation != launchGeneration_)
@@ -317,7 +324,8 @@ void ResidentPiper::feed() {
     const qsizetype room = sink_->bytesFree();
     if (room <= 0)
         return;
-    const qsizetype written = sinkDevice_->write(backlog_.constData(), std::min(room, backlog_.size()));
+    const qsizetype written =
+        sinkDevice_->write(backlog_.constData(), std::min(room, backlog_.size()));
     if (written > 0)
         backlog_.remove(0, written);
 }

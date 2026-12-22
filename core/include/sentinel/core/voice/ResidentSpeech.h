@@ -65,7 +65,9 @@ public:
     // changed. Returns false when there is no server binary.
     bool start(const QString& serverBinary, const QString& modelPath, int threads, bool useGpu);
     void stop();
-    std::shared_ptr<ResidentWhisperEndpoint> endpoint() const { return endpoint_; }
+    std::shared_ptr<ResidentWhisperEndpoint> endpoint() const {
+        return endpoint_;
+    }
 
 private:
     void pollReady();
@@ -94,13 +96,17 @@ public:
     bool start(const QString& binary, const QString& modelPath, const QString& speaker,
                const QAudioDevice& output);
     void stop();
-    bool running() const { return !processId_.isEmpty(); }
+    bool running() const {
+        return !processId_.isEmpty();
+    }
     // Queues one sentence; it sounds as soon as Piper produces it.
     bool say(const QString& sentence);
     // Stops talking now (the user interrupted): drops what is queued and restarts Piper so
     // the next turn is not preceded by the rest of this one.
     void interrupt();
-    bool speaking() const { return awaiting_ || !backlog_.isEmpty(); }
+    bool speaking() const {
+        return awaiting_ || !backlog_.isEmpty();
+    }
 
 signals:
     // The first sound of what was said since the last finished().

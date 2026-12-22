@@ -11,8 +11,8 @@
 #include <QFileInfo>
 #include <QFutureWatcher>
 #include <QPointer>
-#include <QRegularExpression>
 #include <QProcessEnvironment>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTemporaryFile>
@@ -300,8 +300,8 @@ SpeechProviderInfo WhisperSttRuntime::info() const {
 }
 QString whisperModelSizeFromPath(const QString& path) {
     const QString name = QFileInfo(path).fileName().toLower();
-    for (const auto* size : {"large-v3-turbo", "large-v3", "large-v2", "large", "medium", "small",
-                             "base", "tiny"})
+    for (const auto* size :
+         {"large-v3-turbo", "large-v3", "large-v2", "large", "medium", "small", "base", "tiny"})
         if (name.contains(QLatin1String(size)))
             return QString::fromLatin1(size);
     return {};
@@ -320,10 +320,12 @@ qint64 wavDurationMs(const QString& path) {
     for (int offset = 12; offset + 8 <= header.size();) {
         const QByteArray id = header.mid(offset, 4);
         const auto* raw = reinterpret_cast<const uchar*>(header.constData() + offset + 4);
-        const quint32 size = quint32(raw[0]) | quint32(raw[1]) << 8 | quint32(raw[2]) << 16 | quint32(raw[3]) << 24;
+        const quint32 size =
+            quint32(raw[0]) | quint32(raw[1]) << 8 | quint32(raw[2]) << 16 | quint32(raw[3]) << 24;
         if (id == "fmt " && offset + 20 <= header.size()) {
             const auto* rate = reinterpret_cast<const uchar*>(header.constData() + offset + 16);
-            byteRate = quint32(rate[0]) | quint32(rate[1]) << 8 | quint32(rate[2]) << 16 | quint32(rate[3]) << 24;
+            byteRate = quint32(rate[0]) | quint32(rate[1]) << 8 | quint32(rate[2]) << 16 |
+                       quint32(rate[3]) << 24;
         } else if (id == "data") {
             dataBytes = std::min<qint64>(size, file.size() - (offset + 8));
             break;
@@ -374,8 +376,8 @@ SpeechTranscript WhisperSttRuntime::transcribeFile(const QString& path, const QS
     elapsed.start();
     // The resident server answers in 0.1-0.3 s; the process below first loads the model.
     if (const auto socket = resident_ ? resident_->readySocket() : std::nullopt) {
-        const auto served = transcribeThroughSocket(*socket, path, language,
-                                                    std::clamp(config_.budget.timeoutMs, 1000, 120000));
+        const auto served = transcribeThroughSocket(
+            *socket, path, language, std::clamp(config_.budget.timeoutMs, 1000, 120000));
         if (served.error.isEmpty()) {
             if (cancellation && cancellation->load()) {
                 output.failure = AudioFailure::Cancelled;
@@ -1617,21 +1619,20 @@ bool VoiceSessionService::beginLive() {
     // Resident engines: each is optional; without one, its one-shot process is used.
     const auto placement = residentPlacement_ ? residentPlacement_() : WhisperPlacement{};
     const QString server = ResidentWhisper::serverBesideCli(residentConfig_.whisperCli);
-    if (!server.isEmpty() &&
-        residentWhisper_.start(server, residentConfig_.whisperModel, placement.threads, placement.useGpu)) {
+    if (!server.isEmpty() && residentWhisper_.start(server, residentConfig_.whisperModel,
+                                                    placement.threads, placement.useGpu)) {
         if (auto* whisper = dynamic_cast<WhisperSttRuntime*>(stt_.get()))
             whisper->setResidentEndpoint(residentWhisper_.endpoint());
     }
     if (tts_ && tts_->info().readiness == AudioRuntimeReadiness::Ready &&
         !residentConfig_.piperBinary.isEmpty()) {
-        const auto output = devices_.selectedOutputId().isEmpty()
-                                ? QMediaDevices::defaultAudioOutput()
-                                : [&] {
-                                      for (const auto& device : QMediaDevices::audioOutputs())
-                                          if (QString::fromUtf8(device.id()) == devices_.selectedOutputId())
-                                              return device;
-                                      return QMediaDevices::defaultAudioOutput();
-                                  }();
+        const auto output =
+            devices_.selectedOutputId().isEmpty() ? QMediaDevices::defaultAudioOutput() : [&] {
+                for (const auto& device : QMediaDevices::audioOutputs())
+                    if (QString::fromUtf8(device.id()) == devices_.selectedOutputId())
+                        return device;
+                return QMediaDevices::defaultAudioOutput();
+            }();
         residentPiper_.start(residentConfig_.piperBinary, residentConfig_.piperModel,
                              residentConfig_.piperSpeaker, output);
     }
@@ -1678,18 +1679,19 @@ QStringList VoiceSessionService::spokenSentences(const QString& text) {
     QString plain = text;
     // Code is read, not spoken; links keep their words.
     plain.remove(QRegularExpression(QStringLiteral("```[\\s\\S]*?```")));
-    plain.replace(QRegularExpression(QStringLiteral("\\[([^\\]]*)\\]\\([^)]*\\)")), QStringLiteral("\\1"));
+    plain.replace(QRegularExpression(QStringLiteral("\\[([^\\]]*)\\]\\([^)]*\\)")),
+                  QStringLiteral("\\1"));
     plain.remove(QRegularExpression(QStringLiteral("https?://\\S+")));
     plain.remove(QRegularExpression(QStringLiteral("[*_`#>|~]")));
     plain.replace(QRegularExpression(QStringLiteral("^\\s*([-+]|\\d+[.)])\\s+"),
                                      QRegularExpression::MultilineOption),
                   QString());
     // Emoji and pictographs have no sound.
-    plain.remove(QRegularExpression(QStringLiteral("[\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{FE0F}]")));
+    plain.remove(
+        QRegularExpression(QStringLiteral("[\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{FE0F}]")));
     QStringList pieces;
     // A sentence ends at . ! ? … or a line break; decimals such as 3.5 do not end one.
-    static const QRegularExpression boundary(
-        QStringLiteral("(?<=[.!?\\x{2026}])\\s+|\\n+"));
+    static const QRegularExpression boundary(QStringLiteral("(?<=[.!?\\x{2026}])\\s+|\\n+"));
     for (auto piece : plain.split(boundary, Qt::SkipEmptyParts)) {
         piece = piece.simplified();
         if (piece.isEmpty() || !piece.contains(QRegularExpression(QStringLiteral("\\w"))))

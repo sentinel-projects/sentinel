@@ -989,14 +989,16 @@ private slots:
         executor.failureCategory = ToolFailureCategory::InternalFailure;
         StaticApprovalPolicy approval;
         auto sandbox = permissiveSandbox();
-        AgentLoop loop(planner, executor, approval, sandbox, QStringList{QStringLiteral("edit-file")});
+        AgentLoop loop(planner, executor, approval, sandbox,
+                       QStringList{QStringLiteral("edit-file")});
         const auto state = loop.run(QStringLiteral("Edit the file"));
         QCOMPARE(state.phase, AgentLoopPhase::Stuck);
         QCOMPARE(state.repeatedFailureRepairs, 1);
         QCOMPARE(executor.requests.size(), 1);
-        QVERIFY(std::any_of(planner.feedbacks.cbegin(), planner.feedbacks.cend(), [](const QString& feedback) {
-            return feedback.contains(QStringLiteral("Read its error and fix the cause"));
-        }));
+        QVERIFY(std::any_of(
+            planner.feedbacks.cbegin(), planner.feedbacks.cend(), [](const QString& feedback) {
+                return feedback.contains(QStringLiteral("Read its error and fix the cause"));
+            }));
     }
 
     void repeatedFailedStepGetsOneBoundedRepairWithoutReexecution_data() {

@@ -36,7 +36,9 @@ public:
         return true;
     }
     // Context size to request (num_ctx); 0 keeps the server's own default.
-    void setContextTokens(int tokens) { contextTokens_ = tokens; }
+    void setContextTokens(int tokens) {
+        contextTokens_ = tokens;
+    }
     ChatProviderReply
     sendMessageStreaming(const QString& message, const std::function<void(const QString&)>& onDelta,
                          const std::shared_ptr<std::atomic_bool>& cancellationToken) override;
@@ -54,17 +56,15 @@ public:
 
 private:
     ChatProviderReply sendChat(const QString& message, const ChatRequestOptions& options);
-    ChatProviderReply streamMessage(const QString& message,
-                                    const std::function<void(const QString&)>& onDelta,
-                                    const std::shared_ptr<std::atomic_bool>& cancellationToken,
-                                    const QList<ChatImage>& images, int deadlineMs,
-                                    int maxOutputTokens, bool requireBoundedStreaming,
-                                    ReasoningControl reasoning = ReasoningControl::Default,
-                                    std::shared_ptr<const OperationDeadline> operation = {},
-                                    std::optional<double> temperature = {},
-                                    std::optional<double> topP = {},
-                                    const QString& systemPrompt = {},
-                                    const QList<ChatTurn>& history = {});
+    ChatProviderReply
+    streamMessage(const QString& message, const std::function<void(const QString&)>& onDelta,
+                  const std::shared_ptr<std::atomic_bool>& cancellationToken,
+                  const QList<ChatImage>& images, int deadlineMs, int maxOutputTokens,
+                  bool requireBoundedStreaming,
+                  ReasoningControl reasoning = ReasoningControl::Default,
+                  std::shared_ptr<const OperationDeadline> operation = {},
+                  std::optional<double> temperature = {}, std::optional<double> topP = {},
+                  const QString& systemPrompt = {}, const QList<ChatTurn>& history = {});
     ChatProviderReply sendMessageWithToken(
         const QString& message, const std::shared_ptr<std::atomic_bool>& cancellationToken,
         const QList<ChatImage>& images = {}, int deadlineMs = 0, int maxOutputTokens = 0,

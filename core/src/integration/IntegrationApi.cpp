@@ -36,7 +36,8 @@ IntegrationApi::NoteResult IntegrationApi::addProjectNote(const QString& text,
     if (note.size() > kMaxNoteChars)
         return {false, QStringLiteral("too-long")};
     const auto source = caller.simplified().left(40);
-    if (!ProjectSpace(root).appendNote(note, source.isEmpty() ? QStringLiteral("uygulama") : source))
+    if (!ProjectSpace(root).appendNote(note,
+                                       source.isEmpty() ? QStringLiteral("uygulama") : source))
         return {false, QStringLiteral("write-failed")};
     return {true, {}};
 }

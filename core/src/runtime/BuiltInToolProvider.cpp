@@ -708,18 +708,13 @@ QList<ToolDescriptor> BuiltInToolProvider::descriptors() {
                                                    QStringLiteral("The text to speak."), true},
                        }},
     };
-    const QSet<QString> filesystem{QStringLiteral("stat-path"),
-                                   QStringLiteral("list-directory"),
-                                   QStringLiteral("read-file"),
-                                   QStringLiteral("write-file"),
-                                   QStringLiteral("edit-file"),
-                                   QStringLiteral("delete-file"),
-                                   QStringLiteral("move-file"),
-                                   QStringLiteral("apply-patch"),
-                                   QStringLiteral("grep"),
-                                   QStringLiteral("glob"),
-                                   QStringLiteral("project-record"),
-                                   QStringLiteral("list-code-definitions")};
+    const QSet<QString> filesystem{
+        QStringLiteral("stat-path"),      QStringLiteral("list-directory"),
+        QStringLiteral("read-file"),      QStringLiteral("write-file"),
+        QStringLiteral("edit-file"),      QStringLiteral("delete-file"),
+        QStringLiteral("move-file"),      QStringLiteral("apply-patch"),
+        QStringLiteral("grep"),           QStringLiteral("glob"),
+        QStringLiteral("project-record"), QStringLiteral("list-code-definitions")};
     const QSet<QString> network{QStringLiteral("web-fetch"), QStringLiteral("web-search")};
     const QSet<QString> voice{QStringLiteral("voice-transcribe"), QStringLiteral("voice-speak")};
     const QSet<QString> system{QStringLiteral("run-command"),  QStringLiteral("app-launch"),

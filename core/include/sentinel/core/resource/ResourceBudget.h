@@ -124,7 +124,9 @@ public:
     ~ResourceBudgetSampler();
 
     // Several clients may ask at once; a reading younger than this is returned as is.
-    void setMinimumIntervalMs(int ms) { minimumIntervalMs_ = ms; }
+    void setMinimumIntervalMs(int ms) {
+        minimumIntervalMs_ = ms;
+    }
 
     ResourceBudget sample();
     // A fresh reading right before a model is loaded. A sleeping GPU is read too: the load

@@ -56,15 +56,21 @@ public:
                       const ModelSelection& selection = {}, bool requireLocal = false);
     void setResponseProfileInstructions(QString instructions) { profileInstructions_ = instructions.left(2000); }
     // An instruction for the next request only (for example "this answer will be spoken").
-    void setNextReplyInstruction(QString instruction) { nextReplyInstruction_ = instruction.left(1000); }
+    void setNextReplyInstruction(QString instruction) {
+        nextReplyInstruction_ = instruction.left(1000);
+    }
     // Who the user is and what this machine is, for the Sentinel contract; unset uses
     // SentinelContract::localDefaults(). Model and mode are filled per request.
     void setContractContext(std::function<SentinelContractInput()> provider) {
         contractContext_ = std::move(provider);
     }
     // Written chat or spoken conversation; decides the contract's mode line.
-    void setInteractionMode(SentinelInteractionMode mode) { interactionMode_ = mode; }
-    SentinelInteractionMode interactionMode() const { return interactionMode_; }
+    void setInteractionMode(SentinelInteractionMode mode) {
+        interactionMode_ = mode;
+    }
+    SentinelInteractionMode interactionMode() const {
+        return interactionMode_;
+    }
     // The user's sampling settings for chat requests; unset keeps the provider default.
     void setSampling(std::optional<double> temperature, std::optional<double> topP) {
         temperature_ = temperature;

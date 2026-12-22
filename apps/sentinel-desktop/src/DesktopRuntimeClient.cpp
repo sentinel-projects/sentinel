@@ -318,9 +318,9 @@ bool DesktopRuntimeClient::daemonListening() const {
     if (m_liveSending || !m_livePending.isEmpty())
         return false;
     const auto state = m_voiceState.value("state").toString();
-    return state.isEmpty() || state == QLatin1String("Idle") || state == QLatin1String("Listening") ||
-           state == QLatin1String("Completed") || state == QLatin1String("Cancelled") ||
-           state == QLatin1String("Failed");
+    return state.isEmpty() || state == QLatin1String("Idle") ||
+           state == QLatin1String("Listening") || state == QLatin1String("Completed") ||
+           state == QLatin1String("Cancelled") || state == QLatin1String("Failed");
 }
 void DesktopRuntimeClient::sendLiveSegment(const QByteArray& pcm) {
     m_livePending = pcm;

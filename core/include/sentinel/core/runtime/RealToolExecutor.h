@@ -44,7 +44,9 @@ public:
     void setSttRuntime(std::shared_ptr<ISpeechToTextRuntime> runtime) { sttRuntime_ = std::move(runtime); }
     void setTtsRuntime(std::shared_ptr<ITextToSpeechRuntime> runtime) { ttsRuntime_ = std::move(runtime); }
     const IFileSystemService* fileSystemService() const { return &fileSystemService_; }
-    void setChangeJournal(FileChangeJournal* journal) { fileSystemService_.setChangeJournal(journal); }
+    void setChangeJournal(FileChangeJournal* journal) {
+        fileSystemService_.setChangeJournal(journal);
+    }
     std::optional<AuthorizedPath> authorizeAudioRead(const QString& path, const QString& cwd) const {
         auto result = fileSystemService_.resolve(path, cwd, FileSystemAccess::Read);
         return result.ok() ? result.value : std::nullopt;

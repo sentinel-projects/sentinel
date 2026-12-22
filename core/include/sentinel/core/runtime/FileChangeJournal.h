@@ -24,11 +24,13 @@ public:
     static constexpr qint64 kMaxTotalBytes = 64 * 1024 * 1024;
 
     struct UndoResult {
-        QStringList restored; // content put back, or a file the run deleted recreated
-        QStringList removed;  // files the run created
+        QStringList restored;     // content put back, or a file the run deleted recreated
+        QStringList removed;      // files the run created
         QStringList changedSince; // changed after the run: left alone
-        QStringList failed;   // too large to keep, or the write was refused
-        bool any() const { return !restored.isEmpty() || !removed.isEmpty(); }
+        QStringList failed;       // too large to keep, or the write was refused
+        bool any() const {
+            return !restored.isEmpty() || !removed.isEmpty();
+        }
     };
 
     // Starts recording a run; the previous run can no longer be undone.

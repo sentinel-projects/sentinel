@@ -28,15 +28,18 @@ struct Machine {
 
     Machine() {
         put(proc.filePath("stat"), "cpu  100 0 100 800 0 0 0 0\n");
-        put(proc.filePath("meminfo"), "MemTotal: 16777216 kB\nMemFree: 1000 kB\nMemAvailable: 8388608 kB\n");
+        put(proc.filePath("meminfo"),
+            "MemTotal: 16777216 kB\nMemFree: 1000 kB\nMemAvailable: 8388608 kB\n");
     }
-    QString card(int index, const QByteArray& vendor, const QByteArray& driver, const QByteArray& address) {
+    QString card(int index, const QByteArray& vendor, const QByteArray& driver,
+                 const QByteArray& address) {
         const QString device = sys.filePath(QStringLiteral("class/drm/card%1/device/").arg(index));
         put(device + "vendor", vendor + "\n");
         put(device + "uevent", "DRIVER=" + driver + "\nPCI_SLOT_NAME=" + address + "\n");
         return device;
     }
-    void hwmon(int index, const QByteArray& name, const QByteArray& label, const QByteArray& milli) {
+    void hwmon(int index, const QByteArray& name, const QByteArray& label,
+               const QByteArray& milli) {
         const QString dir = sys.filePath(QStringLiteral("class/hwmon/hwmon%1/").arg(index));
         put(dir + "name", name + "\n");
         put(dir + "temp1_input", milli + "\n");
@@ -86,8 +89,8 @@ private slots:
     }
 
     void memInfoUsesAvailableNotFree() {
-        const auto memory = budget::parseMemInfo(
-            "MemTotal:       16000000 kB\nMemFree:          500000 kB\nMemAvailable:    6000000 kB\n");
+        const auto memory = budget::parseMemInfo("MemTotal:       16000000 kB\nMemFree:          "
+                                                 "500000 kB\nMemAvailable:    6000000 kB\n");
         QVERIFY(memory);
         QCOMPARE(memory->totalBytes, qint64(16000000) * 1024);
         QCOMPARE(memory->availableBytes, qint64(6000000) * 1024);
@@ -112,9 +115,12 @@ private slots:
 
     void powerFollowsTheMainsAdapter() {
         Machine laptop;
-        laptop.supply("BAT1", {{"type", "Battery"}, {"present", "1"}, {"capacity", "64"}, {"status", "Charging"}});
+        laptop.supply(
+            "BAT1",
+            {{"type", "Battery"}, {"present", "1"}, {"capacity", "64"}, {"status", "Charging"}});
         laptop.supply("ACAD", {{"type", "Mains"}, {"online", "1"}});
-        laptop.supply("hidpp_battery_0", {{"type", "Battery"}, {"scope", "Device"}, {"capacity", "5"}});
+        laptop.supply("hidpp_battery_0",
+                      {{"type", "Battery"}, {"scope", "Device"}, {"capacity", "5"}});
         auto power = budget::powerState(laptop.sys.path());
         QVERIFY(power.batteryPresent);
         QCOMPARE(*power.onBattery, false);

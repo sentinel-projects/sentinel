@@ -2,10 +2,10 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "sentinel/core/voice/SpeechPlanner.h"
-#include "sentinel/core/voice/UnifiedAudioService.h"
 #include "sentinel/core/runtime/ProcessSandbox.h"
 #include "sentinel/core/voice/ResidentSpeech.h"
+#include "sentinel/core/voice/SpeechPlanner.h"
+#include "sentinel/core/voice/UnifiedAudioService.h"
 
 #include <QLocalServer>
 #include <QLocalSocket>
@@ -196,11 +196,15 @@ private slots:
 
     void liveModeFollowsTheAudioSetup() {
         const auto plan = planSpeech(laptop(2 * kGiB));
-        QCOMPARE(planLiveMode(plan, AudioSetup{true, false}, std::nullopt).mode, LiveModePlan::Mode::Full);
-        QCOMPARE(planLiveMode(plan, AudioSetup{false, true}, std::nullopt).mode, LiveModePlan::Mode::Full);
-        QCOMPARE(planLiveMode(plan, AudioSetup{false, false}, std::nullopt).mode, LiveModePlan::Mode::Half);
-        QCOMPARE(planLiveMode(planSpeech(processorOnly(2)), AudioSetup{true, true}, std::nullopt).mode,
-                 LiveModePlan::Mode::PushToTalk);
+        QCOMPARE(planLiveMode(plan, AudioSetup{true, false}, std::nullopt).mode,
+                 LiveModePlan::Mode::Full);
+        QCOMPARE(planLiveMode(plan, AudioSetup{false, true}, std::nullopt).mode,
+                 LiveModePlan::Mode::Full);
+        QCOMPARE(planLiveMode(plan, AudioSetup{false, false}, std::nullopt).mode,
+                 LiveModePlan::Mode::Half);
+        QCOMPARE(
+            planLiveMode(planSpeech(processorOnly(2)), AudioSetup{true, true}, std::nullopt).mode,
+            LiveModePlan::Mode::PushToTalk);
 
         const auto json = speechPlanJson(plan, planLiveMode(plan, AudioSetup{}, std::nullopt));
         QCOMPARE(json.value("tier").toString(), QStringLiteral("A"));
@@ -210,7 +214,8 @@ private slots:
 
     void whisperRunsWhereThePlanSays() {
         WhisperSttRuntime runtime(WhisperTranscriptionConfig{});
-        auto arguments = runtime.arguments(QStringLiteral("/a.wav"), QStringLiteral("tr"), WhisperPlacement{7, false});
+        auto arguments = runtime.arguments(QStringLiteral("/a.wav"), QStringLiteral("tr"),
+                                           WhisperPlacement{7, false});
         QVERIFY(arguments.contains(QStringLiteral("-ng")));
         QCOMPARE(arguments.at(arguments.indexOf(QStringLiteral("-t")) + 1), QStringLiteral("7"));
         arguments = runtime.arguments(QStringLiteral("/a.wav"), {}, WhisperPlacement{});
@@ -221,8 +226,10 @@ private slots:
     }
 
     void whisperModelSizeComesFromTheFileName() {
-        QCOMPARE(whisperModelSizeFromPath(QStringLiteral("/m/ggml-large-v3-turbo-q5_0.bin")), QStringLiteral("large-v3-turbo"));
-        QCOMPARE(whisperModelSizeFromPath(QStringLiteral("/m/ggml-small.bin")), QStringLiteral("small"));
+        QCOMPARE(whisperModelSizeFromPath(QStringLiteral("/m/ggml-large-v3-turbo-q5_0.bin")),
+                 QStringLiteral("large-v3-turbo"));
+        QCOMPARE(whisperModelSizeFromPath(QStringLiteral("/m/ggml-small.bin")),
+                 QStringLiteral("small"));
         QCOMPARE(whisperModelSizeFromPath(QStringLiteral("/m/whisper.bin")), QString());
     }
 
@@ -232,10 +239,18 @@ private slots:
         const QString path = dir.filePath(QStringLiteral("a.wav"));
         QByteArray wav("RIFF");
         const QByteArray pcm(48000, '\0'); // 1.5 s
-        auto le32 = [](quint32 v) { QByteArray b(4, '\0'); qToLittleEndian(v, b.data()); return b; };
-        auto le16 = [](quint16 v) { QByteArray b(2, '\0'); qToLittleEndian(v, b.data()); return b; };
-        wav += le32(36 + pcm.size()) + "WAVE" + "fmt " + le32(16) + le16(1) + le16(1) + le32(16000) +
-               le32(32000) + le16(2) + le16(16) + "data" + le32(pcm.size()) + pcm;
+        auto le32 = [](quint32 v) {
+            QByteArray b(4, '\0');
+            qToLittleEndian(v, b.data());
+            return b;
+        };
+        auto le16 = [](quint16 v) {
+            QByteArray b(2, '\0');
+            qToLittleEndian(v, b.data());
+            return b;
+        };
+        wav += le32(36 + pcm.size()) + "WAVE" + "fmt " + le32(16) + le16(1) + le16(1) +
+               le32(16000) + le32(32000) + le16(2) + le16(16) + "data" + le32(pcm.size()) + pcm;
         QFile file(path);
         QVERIFY(file.open(QIODevice::WriteOnly));
         file.write(wav);
@@ -255,7 +270,8 @@ private slots:
         SandboxExecutionPlan plan;
         plan.workingDirectory = workdir.path();
         plan.temporaryDirectory = scratch.path();
-        auto launch = sandbox.prepare(plan, QStringLiteral("/usr/bin/true"), {}, QProcessEnvironment());
+        auto launch =
+            sandbox.prepare(plan, QStringLiteral("/usr/bin/true"), {}, QProcessEnvironment());
         if (launch.result.failureCategory == QLatin1String("BackendUnavailable"))
             QSKIP("bubblewrap is not installed");
         QVERIFY2(launch.permitted, qPrintable(launch.result.failureCategory));
@@ -277,10 +293,10 @@ private slots:
     // A chat answer becomes speakable sentences: no markdown, code, links or emoji, and
     // very short pieces ride along with their neighbour.
     void answersAreSpokenSentenceBySentence() {
-        const auto sentences = VoiceSessionService::spokenSentences(QStringLiteral(
-            "**Merhaba!** Bugün hava 3.5 derece, oldukça soğuk. 😊\n\n"
-            "- Kalın giyin.\n- Şemsiye al.\n\n```bash\nls -la\n```\n"
-            "Ayrıntı için [buraya](https://example.com) bakabilirsin. Tamam."));
+        const auto sentences = VoiceSessionService::spokenSentences(
+            QStringLiteral("**Merhaba!** Bugün hava 3.5 derece, oldukça soğuk. 😊\n\n"
+                           "- Kalın giyin.\n- Şemsiye al.\n\n```bash\nls -la\n```\n"
+                           "Ayrıntı için [buraya](https://example.com) bakabilirsin. Tamam."));
         QCOMPARE(sentences.size(), 3);
         QCOMPARE(sentences.at(0), QStringLiteral("Merhaba! Bugün hava 3.5 derece, oldukça soğuk."));
         QCOMPARE(sentences.at(1), QStringLiteral("Kalın giyin. Şemsiye al."));
@@ -294,7 +310,8 @@ private slots:
         QVERIFY(VoiceSessionService::isNonSpeechTranscript(QStringLiteral("(gülüşmeler) ...")));
         QVERIFY(VoiceSessionService::isNonSpeechTranscript(QStringLiteral("Altyazı M.K.")));
         QVERIFY(VoiceSessionService::isNonSpeechTranscript(QString()));
-        QVERIFY(!VoiceSessionService::isNonSpeechTranscript(QStringLiteral("Naber abi ne yapıyorsun?")));
+        QVERIFY(!VoiceSessionService::isNonSpeechTranscript(
+            QStringLiteral("Naber abi ne yapıyorsun?")));
     }
 
     // The resident whisper-server is spoken to over its Unix socket: a multipart upload
@@ -312,8 +329,9 @@ private slots:
                 if (!received.contains("--\r\n") || !received.endsWith("--\r\n"))
                     return;
                 const QByteArray body = R"({"text":" Merhaba Sentinel.\n"})";
-                client->write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " +
-                              QByteArray::number(body.size()) + "\r\n\r\n" + body);
+                client->write(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " +
+                    QByteArray::number(body.size()) + "\r\n\r\n" + body);
                 client->flush();
                 client->disconnectFromServer();
             });
@@ -323,7 +341,8 @@ private slots:
         QVERIFY(file.open(QIODevice::WriteOnly));
         file.write("RIFF....WAVEdata");
         file.close();
-        auto future = QtConcurrent::run([&] { return transcribeThroughSocket(socketPath, wav, {}, 5000); });
+        auto future =
+            QtConcurrent::run([&] { return transcribeThroughSocket(socketPath, wav, {}, 5000); });
         QTRY_VERIFY_WITH_TIMEOUT(future.isFinished(), 5000);
         const auto result = future.result();
         QVERIFY2(result.error.isEmpty(), qPrintable(result.error));
@@ -332,7 +351,8 @@ private slots:
         QVERIFY(received.contains("name=\"language\"\r\n\r\nauto"));
         QVERIFY(received.contains("name=\"file\"; filename=\"speech.wav\""));
 
-        const auto unreachable = transcribeThroughSocket(dir.filePath(QStringLiteral("none.sock")), wav, {}, 500);
+        const auto unreachable =
+            transcribeThroughSocket(dir.filePath(QStringLiteral("none.sock")), wav, {}, 500);
         QVERIFY(!unreachable.error.isEmpty());
         QVERIFY(unreachable.text.isEmpty());
     }

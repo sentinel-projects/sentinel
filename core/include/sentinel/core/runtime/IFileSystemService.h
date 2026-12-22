@@ -135,7 +135,9 @@ public:
         gate_ = gate;
     }
     // Records files before they change, so an agent run can be undone; null records nothing.
-    void setChangeJournal(FileChangeJournal* journal) { journal_ = journal; }
+    void setChangeJournal(FileChangeJournal* journal) {
+        journal_ = journal;
+    }
     FileSystemResult<AuthorizedPath> resolve(const QString& raw, const QString& cwd,
                                              FileSystemAccess access) const override;
     FileSystemResult<AuthorizedPath> revalidateAuthorized(const AuthorizedPath& path,

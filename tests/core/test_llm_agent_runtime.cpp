@@ -304,7 +304,8 @@ private slots:
                  AgentStepDecision::Kind::FinalAnswer);
         QVERIFY(!provider->prompts.isEmpty());
         const auto prompt = provider->prompts.first();
-        QVERIFY(prompt.startsWith(QStringLiteral("You are Sentinel, the user's private assistant in Ro-ASD")));
+        QVERIFY(prompt.startsWith(
+            QStringLiteral("You are Sentinel, the user's private assistant in Ro-ASD")));
         QVERIFY(prompt.contains(QStringLiteral("\"qwen3:4b\"")));
         QVERIFY(prompt.contains(QStringLiteral("language is Turkish")));
         QVERIFY(prompt.contains(QStringLiteral("Return exactly one JSON decision")));
@@ -1355,25 +1356,32 @@ private slots:
         provider->structuredConversation = true;
         ChatProviderReply edit;
         edit.success = true;
-        edit.toolCalls = {{QStringLiteral("call-0"), QStringLiteral("write-file"),
+        edit.toolCalls = {{QStringLiteral("call-0"),
+                           QStringLiteral("write-file"),
                            QJsonObject{{QStringLiteral("path"), QStringLiteral("/w/a.txt")},
                                        {QStringLiteral("content"), QStringLiteral("x")}},
                            {}}};
         ChatProviderReply plan;
         plan.success = true;
-        plan.toolCalls = {{QStringLiteral("call-1"), QStringLiteral("todo-write"),
-                           QJsonObject{{QStringLiteral("todos"),
-                                        QJsonArray{QJsonObject{{QStringLiteral("content"), QStringLiteral("Fix")},
-                                                   {QStringLiteral("status"), QStringLiteral("in_progress")}}}}},
-                           {}}};
+        plan.toolCalls = {
+            {QStringLiteral("call-1"),
+             QStringLiteral("todo-write"),
+             QJsonObject{{QStringLiteral("todos"),
+                          QJsonArray{QJsonObject{
+                              {QStringLiteral("content"), QStringLiteral("Fix")},
+                              {QStringLiteral("status"), QStringLiteral("in_progress")}}}}},
+             {}}};
         ChatProviderReply early{true, QStringLiteral("Fixed."), {}};
         ChatProviderReply close;
         close.success = true;
-        close.toolCalls = {{QStringLiteral("call-2"), QStringLiteral("todo-write"),
-                            QJsonObject{{QStringLiteral("todos"),
-                                         QJsonArray{QJsonObject{{QStringLiteral("content"), QStringLiteral("Fix")},
-                                                    {QStringLiteral("status"), QStringLiteral("completed")}}}}},
-                            {}}};
+        close.toolCalls = {
+            {QStringLiteral("call-2"),
+             QStringLiteral("todo-write"),
+             QJsonObject{{QStringLiteral("todos"),
+                          QJsonArray{QJsonObject{
+                              {QStringLiteral("content"), QStringLiteral("Fix")},
+                              {QStringLiteral("status"), QStringLiteral("completed")}}}}},
+             {}}};
         ChatProviderReply done{true, QStringLiteral("The checklist is complete."), {}};
         provider->scriptedRequests = {edit, plan, early, close, done};
         LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
@@ -1388,13 +1396,15 @@ private slots:
         QCOMPARE(first.kind, AgentStepDecision::Kind::ToolCall);
         QCOMPARE(first.toolId, QStringLiteral("todo-write"));
         QVERIFY(provider->requestOptions.first().continuationNote.isEmpty());
-        QVERIFY(provider->requestOptions.at(1).continuationNote.contains(QStringLiteral("todo-write")));
+        QVERIFY(
+            provider->requestOptions.at(1).continuationNote.contains(QStringLiteral("todo-write")));
         auto record = sampleRecord();
         record.toolId = QStringLiteral("todo-write");
         record.succeeded = true;
         // An answer while the plan is open is held once for the closing list.
         QCOMPARE(runtime.nextStep(goal, {record}).kind, AgentStepDecision::Kind::ToolCall);
-        QVERIFY(provider->requestOptions.at(3).continuationNote.contains(QStringLiteral("open steps")));
+        QVERIFY(
+            provider->requestOptions.at(3).continuationNote.contains(QStringLiteral("open steps")));
         auto closing = record;
         closing.index = 2;
         const auto answer = runtime.nextStep(goal, {record, closing});
@@ -1422,11 +1432,14 @@ private slots:
         const auto todo = [](const QString& id, const QString& status) {
             ChatProviderReply reply;
             reply.success = true;
-            reply.toolCalls = {{id, QStringLiteral("todo-write"),
-                                QJsonObject{{QStringLiteral("todos"),
-                                             QJsonArray{QJsonObject{{QStringLiteral("content"), QStringLiteral("calc.py düzelt")},
-                                                                    {QStringLiteral("status"), status}}}}},
-                                {}}};
+            reply.toolCalls = {
+                {id,
+                 QStringLiteral("todo-write"),
+                 QJsonObject{{QStringLiteral("todos"),
+                              QJsonArray{QJsonObject{
+                                  {QStringLiteral("content"), QStringLiteral("calc.py düzelt")},
+                                  {QStringLiteral("status"), status}}}}},
+                 {}}};
             return reply;
         };
         ChatProviderReply edit;
@@ -1435,7 +1448,8 @@ private slots:
         for (const auto* name : {"calc.py", "test_calc.py", "README.md"}) {
             QFile file(root.filePath(QLatin1String(name)));
             QVERIFY(file.open(QIODevice::WriteOnly));
-            edit.toolCalls.append({QStringLiteral("call-%1").arg(QLatin1String(name)), QStringLiteral("write-file"),
+            edit.toolCalls.append({QStringLiteral("call-%1").arg(QLatin1String(name)),
+                                   QStringLiteral("write-file"),
                                    QJsonObject{{QStringLiteral("path"), file.fileName()},
                                                {QStringLiteral("content"), QStringLiteral("x")}},
                                    {}});
@@ -1443,7 +1457,7 @@ private slots:
         ChatProviderReply early{true, QStringLiteral("Düzelttim."), {}};
         ChatProviderReply done{true, QStringLiteral("calc.py düzeltildi."), {}};
         provider->scriptedRequests = {todo("call-1", "in_progress"), edit, early,
-                                      todo("call-2", "completed"), done, done};
+                                      todo("call-2", "completed"),   done, done};
         LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
         ModelBinding binding;
         binding.capabilities.contextWindow = 32768;
@@ -1452,10 +1466,13 @@ private slots:
         runtime.setModelLedContext({}, root.path(), {});
         const QString goal = QStringLiteral("calc.py'deki hatayı düzelt");
         QCOMPARE(runtime.nextStep(goal, {}).toolId, QStringLiteral("todo-write"));
-        QVERIFY(provider->requestOptions.first().systemPrompt.contains(QStringLiteral("Mode: project")));
-        QCOMPARE(provider->requestOptions.first().systemPrompt.contains(QStringLiteral("Hesap makinesi projesi.")),
+        QVERIFY(provider->requestOptions.first().systemPrompt.contains(
+            QStringLiteral("Mode: project")));
+        QCOMPARE(provider->requestOptions.first().systemPrompt.contains(
+                     QStringLiteral("Hesap makinesi projesi.")),
                  described);
-        QVERIFY(space.read(QStringLiteral("harita.md")).startsWith(QStringLiteral("# Proje haritası")));
+        QVERIFY(
+            space.read(QStringLiteral("harita.md")).startsWith(QStringLiteral("# Proje haritası")));
         auto plan = sampleRecord();
         plan.toolId = QStringLiteral("todo-write");
         plan.succeeded = true;
@@ -1467,7 +1484,8 @@ private slots:
         write2.index = 3;
         write3.index = 4;
         // The early answer is held for the open checklist.
-        QCOMPARE(runtime.nextStep(goal, {plan, write, write2, write3}).toolId, QStringLiteral("todo-write"));
+        QCOMPARE(runtime.nextStep(goal, {plan, write, write2, write3}).toolId,
+                 QStringLiteral("todo-write"));
         auto close = plan;
         close.index = 5;
         // Files changed in a project nobody has described: asked once, then the answer is
@@ -1478,7 +1496,8 @@ private slots:
         if (!described)
             QVERIFY(provider->requestOptions.at(5).continuationNote.contains(
                 QStringLiteral("update the project's memory")));
-        QVERIFY(space.read(QStringLiteral("yapilacaklar.md")).contains(QStringLiteral("- [x] calc.py düzelt")));
+        QVERIFY(space.read(QStringLiteral("yapilacaklar.md"))
+                    .contains(QStringLiteral("- [x] calc.py düzelt")));
         const auto log = space.read(QStringLiteral("gunluk.md"));
         QVERIFY(log.startsWith(QStringLiteral("# Oturum günlüğü")));
         QVERIFY(log.contains(QStringLiteral("İstek: calc.py'deki hatayı düzelt")));
@@ -1486,7 +1505,8 @@ private slots:
         QVERIFY(log.contains(QStringLiteral("calc.py düzeltildi.")));
         // A written summary is kept as it is (no automatic summary over it).
         if (described)
-            QCOMPARE(space.read(QStringLiteral("ozet.md")), QStringLiteral("Hesap makinesi projesi.\n"));
+            QCOMPARE(space.read(QStringLiteral("ozet.md")),
+                     QStringLiteral("Hesap makinesi projesi.\n"));
     }
 
     // A project question answered with file names before any lookup is sent back once.
@@ -1498,9 +1518,11 @@ private slots:
         ChatProviderReply guess{true, QStringLiteral("It is in voice/voice_controller.js."), {}};
         ChatProviderReply lookup;
         lookup.success = true;
-        lookup.toolCalls = {{QStringLiteral("call-g"), QStringLiteral("grep"),
+        lookup.toolCalls = {{QStringLiteral("call-g"),
+                             QStringLiteral("grep"),
                              QJsonObject{{QStringLiteral("pattern"), QStringLiteral("beginLive")},
-                                         {QStringLiteral("path"), root.filePath(QStringLiteral(".sentinel/harita.md"))}},
+                                         {QStringLiteral("path"),
+                                          root.filePath(QStringLiteral(".sentinel/harita.md"))}},
                              {}}};
         provider->scriptedRequests = {guess, lookup};
         LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
@@ -1512,7 +1534,8 @@ private slots:
         const auto step = runtime.nextStep(QStringLiteral("Where is the live voice started?"), {});
         QCOMPARE(step.kind, AgentStepDecision::Kind::ToolCall);
         QCOMPARE(step.toolId, QStringLiteral("grep"));
-        QVERIFY(provider->requestOptions.at(1).continuationNote.contains(QStringLiteral("without looking")));
+        QVERIFY(provider->requestOptions.at(1).continuationNote.contains(
+            QStringLiteral("without looking")));
     }
 
     // Outside a project the same answer is taken as it is (plain questions stay fast).
@@ -1534,7 +1557,8 @@ private slots:
     void modelLedClaimWithoutToolEvidenceIsChallengedThenMarked() {
         auto provider = std::make_shared<FakeChatProvider>();
         provider->structuredConversation = true;
-        ChatProviderReply claim{true, QStringLiteral("hesap.py dosyasını oluşturdum ve test ettim."), {}};
+        ChatProviderReply claim{
+            true, QStringLiteral("hesap.py dosyasını oluşturdum ve test ettim."), {}};
         provider->scriptedRequests = {claim, claim};
         LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
         ModelBinding binding;
@@ -1544,7 +1568,8 @@ private slots:
         const auto answer = runtime.nextStep(QStringLiteral("hesap.py hazır mı?"), {});
         QCOMPARE(answer.kind, AgentStepDecision::Kind::FinalAnswer);
         QCOMPARE(provider->requestOptions.size(), 2);
-        QVERIFY(provider->requestOptions.at(1).continuationNote.contains(QStringLiteral("no tool in this run")));
+        QVERIFY(provider->requestOptions.at(1).continuationNote.contains(
+            QStringLiteral("no tool in this run")));
         QVERIFY(answer.answer.startsWith(QStringLiteral("(Denenmedi:")));
         QVERIFY(answer.answer.endsWith(claim.message));
     }
@@ -1555,17 +1580,23 @@ private slots:
         provider->structuredConversation = true;
         ChatProviderReply run;
         run.success = true;
-        run.toolCalls = {{QStringLiteral("call-r"), QStringLiteral("run-command"),
-                          QJsonObject{{QStringLiteral("command"), QStringLiteral("python3 test.py")}}, {}}};
+        run.toolCalls = {
+            {QStringLiteral("call-r"),
+             QStringLiteral("run-command"),
+             QJsonObject{{QStringLiteral("command"), QStringLiteral("python3 test.py")}},
+             {}}};
         ChatProviderReply done{true, QStringLiteral("Testi çalıştırdım, geçti."), {}};
         // Commands need the plan first; a finished one-step plan keeps this test about claims.
         ChatProviderReply plan;
         plan.success = true;
-        plan.toolCalls = {{QStringLiteral("call-p"), QStringLiteral("todo-write"),
-                           QJsonObject{{QStringLiteral("todos"),
-                                        QJsonArray{QJsonObject{{QStringLiteral("content"), QStringLiteral("Test")},
-                                                               {QStringLiteral("status"), QStringLiteral("completed")}}}}},
-                           {}}};
+        plan.toolCalls = {
+            {QStringLiteral("call-p"),
+             QStringLiteral("todo-write"),
+             QJsonObject{{QStringLiteral("todos"),
+                          QJsonArray{QJsonObject{
+                              {QStringLiteral("content"), QStringLiteral("Test")},
+                              {QStringLiteral("status"), QStringLiteral("completed")}}}}},
+             {}}};
         provider->scriptedRequests = {plan, run, done};
         LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
         ModelBinding binding;
@@ -1608,7 +1639,8 @@ private slots:
             runtime.bindModel(binding, provider);
             const auto step = runtime.nextStep(QStringLiteral("Bir şey anlat"), {});
             QCOMPARE(provider->requestOptions.size(), 2);
-            QVERIFY(provider->requestOptions.at(1).continuationNote.contains(QStringLiteral("output limit")));
+            QVERIFY(provider->requestOptions.at(1).continuationNote.contains(
+                QStringLiteral("output limit")));
             if (recovers) {
                 QCOMPARE(step.kind, AgentStepDecision::Kind::FinalAnswer);
                 QCOMPARE(step.answer, fine.message);
@@ -1627,21 +1659,32 @@ private slots:
         QTest::addColumn<QString>("message");
         QTest::addColumn<bool>("call");
         QTest::newRow("fenced-double-braces")
-            << QStringLiteral("```xml\n{{\"name\": \"read-file\", \"arguments\": {\"path\": \"/w/README.md\"}}}\n```") << true;
+            << QStringLiteral("```xml\n{{\"name\": \"read-file\", \"arguments\": {\"path\": "
+                              "\"/w/README.md\"}}}\n```")
+            << true;
         QTest::newRow("tool-call-tag")
-            << QStringLiteral("<tool_call>\n{\"name\": \"read-file\", \"arguments\": {\"path\": \"/w/README.md\"}}\n</tool_call>") << true;
+            << QStringLiteral("<tool_call>\n{\"name\": \"read-file\", \"arguments\": {\"path\": "
+                              "\"/w/README.md\"}}\n</tool_call>")
+            << true;
         QTest::newRow("string-arguments")
-            << QStringLiteral("{\"name\": \"read-file\", \"arguments\": \"{\\\"path\\\": \\\"/w/README.md\\\"}\"}") << true;
+            << QStringLiteral("{\"name\": \"read-file\", \"arguments\": \"{\\\"path\\\": "
+                              "\\\"/w/README.md\\\"}\"}")
+            << true;
         QTest::newRow("function-element")
-            << QStringLiteral("<function name=\"read-file\" arguments='{\"path\": \"/w/README.md\"}' />") << true;
+            << QStringLiteral(
+                   "<function name=\"read-file\" arguments='{\"path\": \"/w/README.md\"}' />")
+            << true;
         QTest::newRow("json-fence-multiline")
-            << QStringLiteral("```json\n{\n  \"name\": \"read-file\",\n  \"arguments\": {\n    \"path\": \"/w/README.md\"\n  }\n}\n```") << true;
+            << QStringLiteral("```json\n{\n  \"name\": \"read-file\",\n  \"arguments\": {\n    "
+                              "\"path\": \"/w/README.md\"\n  }\n}\n```")
+            << true;
         QTest::newRow("unknown-tool")
             << QStringLiteral("{\"name\": \"format-disk\", \"arguments\": {}}") << false;
         QTest::newRow("prose-around-json")
-            << QStringLiteral("Şunu çağırırdım: {\"name\": \"read-file\", \"arguments\": {\"path\": \"x\"}}") << false;
-        QTest::newRow("other-json-answer")
-            << QStringLiteral("{\"sonuc\": 5}") << false;
+            << QStringLiteral(
+                   "Şunu çağırırdım: {\"name\": \"read-file\", \"arguments\": {\"path\": \"x\"}}")
+            << false;
+        QTest::newRow("other-json-answer") << QStringLiteral("{\"sonuc\": 5}") << false;
     }
     void modelLedTextToolCallIsRecovered() {
         QFETCH(QString, message);
@@ -1673,18 +1716,23 @@ private slots:
         provider->structuredConversation = true;
         ChatProviderReply plan;
         plan.success = true;
-        plan.toolCalls = {{QStringLiteral("call-p"), QStringLiteral("todo-write"),
-                           QJsonObject{{QStringLiteral("todos"),
-                                        QJsonArray{QJsonObject{{QStringLiteral("content"), QStringLiteral("Yaz")},
-                                                               {QStringLiteral("status"), QStringLiteral("completed")}}}}},
-                           {}}};
+        plan.toolCalls = {
+            {QStringLiteral("call-p"),
+             QStringLiteral("todo-write"),
+             QJsonObject{{QStringLiteral("todos"),
+                          QJsonArray{QJsonObject{
+                              {QStringLiteral("content"), QStringLiteral("Yaz")},
+                              {QStringLiteral("status"), QStringLiteral("completed")}}}}},
+             {}}};
         ChatProviderReply write;
         write.success = true;
         for (const auto* name : {"a.py", "b.py", "c.py"})
-            write.toolCalls.append({QStringLiteral("call-%1").arg(QLatin1String(name)), QStringLiteral("write-file"),
-                                    QJsonObject{{QStringLiteral("path"), root.filePath(QLatin1String(name))},
-                                                {QStringLiteral("content"), QStringLiteral("x")}},
-                                    {}});
+            write.toolCalls.append(
+                {QStringLiteral("call-%1").arg(QLatin1String(name)),
+                 QStringLiteral("write-file"),
+                 QJsonObject{{QStringLiteral("path"), root.filePath(QLatin1String(name))},
+                             {QStringLiteral("content"), QStringLiteral("x")}},
+                 {}});
         ChatProviderReply claim{true, QStringLiteral("a.py dosyasını yazdım ve test ettim."), {}};
         ChatProviderReply plain{true, QStringLiteral("a.py yazıldı; test çalıştırılmadı."), {}};
         provider->scriptedRequests = {plan, write, claim, plain, plain};
@@ -1730,15 +1778,21 @@ private slots:
         provider->structuredConversation = true;
         ChatProviderReply plan;
         plan.success = true;
-        plan.toolCalls = {{QStringLiteral("call-p"), QStringLiteral("todo-write"),
-                           QJsonObject{{QStringLiteral("todos"),
-                                        QJsonArray{QJsonObject{{QStringLiteral("content"), QStringLiteral("Test")},
-                                                               {QStringLiteral("status"), QStringLiteral("completed")}}}}},
-                           {}}};
+        plan.toolCalls = {
+            {QStringLiteral("call-p"),
+             QStringLiteral("todo-write"),
+             QJsonObject{{QStringLiteral("todos"),
+                          QJsonArray{QJsonObject{
+                              {QStringLiteral("content"), QStringLiteral("Test")},
+                              {QStringLiteral("status"), QStringLiteral("completed")}}}}},
+             {}}};
         ChatProviderReply run;
         run.success = true;
-        run.toolCalls = {{QStringLiteral("call-r"), QStringLiteral("run-command"),
-                          QJsonObject{{QStringLiteral("command"), QStringLiteral("python3 test_hesap.py")}}, {}}};
+        run.toolCalls = {
+            {QStringLiteral("call-r"),
+             QStringLiteral("run-command"),
+             QJsonObject{{QStringLiteral("command"), QStringLiteral("python3 test_hesap.py")}},
+             {}}};
         ChatProviderReply claim{true, QStringLiteral("Testler başarıyla geçti."), {}};
         provider->scriptedRequests = {plan, run, claim, claim};
         LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
@@ -1762,7 +1816,8 @@ private slots:
             QCOMPARE(answer.answer, claim.message);
             QCOMPARE(provider->requestOptions.size(), 3);
         } else {
-            QVERIFY(provider->requestOptions.at(3).continuationNote.contains(QStringLiteral("no command output")));
+            QVERIFY(provider->requestOptions.at(3).continuationNote.contains(
+                QStringLiteral("no command output")));
             QVERIFY(answer.answer.startsWith(QStringLiteral("(Denenmedi:")));
         }
     }
@@ -1783,23 +1838,28 @@ private slots:
             ChatProviderReply reply;
             reply.success = true;
             const bool write = i % 2 == 1;
-            QJsonObject arguments{{QStringLiteral("path"),
-                                   (write && !sameFile ? QStringLiteral("/w/yeni%1.py")
-                                                       : QStringLiteral("/w/f%1.py")).arg(i / 2)}};
+            QJsonObject arguments{
+                {QStringLiteral("path"),
+                 (write && !sameFile ? QStringLiteral("/w/yeni%1.py") : QStringLiteral("/w/f%1.py"))
+                     .arg(i / 2)}};
             if (write)
                 arguments.insert(QStringLiteral("content"), QString(6000, QLatin1Char('k')));
             reply.toolCalls = {{QStringLiteral("call-%1").arg(i),
                                 write ? QStringLiteral("write-file") : QStringLiteral("read-file"),
-                                arguments, {}}};
+                                arguments,
+                                {}}};
             return reply;
         };
         ChatProviderReply plan;
         plan.success = true;
-        plan.toolCalls = {{QStringLiteral("call-p"), QStringLiteral("todo-write"),
-                           QJsonObject{{QStringLiteral("todos"),
-                                        QJsonArray{QJsonObject{{QStringLiteral("content"), QStringLiteral("Yaz")},
-                                                               {QStringLiteral("status"), QStringLiteral("completed")}}}}},
-                           {}}};
+        plan.toolCalls = {
+            {QStringLiteral("call-p"),
+             QStringLiteral("todo-write"),
+             QJsonObject{{QStringLiteral("todos"),
+                          QJsonArray{QJsonObject{
+                              {QStringLiteral("content"), QStringLiteral("Yaz")},
+                              {QStringLiteral("status"), QStringLiteral("completed")}}}}},
+             {}}};
         provider->scriptedRequests = {plan};
         for (int i = 0; i < 16; ++i)
             provider->scriptedRequests.append(call(i));
@@ -1818,16 +1878,18 @@ private slots:
             record.toolId = step.toolId;
             record.succeeded = true;
             record.observation = step.toolId == QLatin1String("read-file")
-                                     ? QStringLiteral("BAS") + QString(5000, QLatin1Char('o')) + QStringLiteral("SON")
+                                     ? QStringLiteral("BAS") + QString(5000, QLatin1Char('o')) +
+                                           QStringLiteral("SON")
                                      : QStringLiteral("Wrote 6000 bytes.");
             history.append(record);
         }
         const auto& last = provider->requestOptions.last();
         const auto request = provider->prompts.last();
         QVERIFY(request.startsWith(goal));
-        QVERIFY2(request.contains(QStringLiteral("write-file /w/%1.py: Succeeded, Wrote 6000 bytes.")
-                                      .arg(sameFile ? QStringLiteral("f0") : QStringLiteral("yeni0"))),
-                 qPrintable(request));
+        QVERIFY2(
+            request.contains(QStringLiteral("write-file /w/%1.py: Succeeded, Wrote 6000 bytes.")
+                                 .arg(sameFile ? QStringLiteral("f0") : QStringLiteral("yeni0"))),
+            qPrintable(request));
         QVERIFY(last.toolRounds.size() >= 2 && last.toolRounds.size() < 15);
         // The two latest rounds (a read, then a write) are there; the read keeps its end.
         QCOMPARE(last.toolRounds.last().calls.first().toolId, QStringLiteral("write-file"));
@@ -1865,10 +1927,14 @@ private slots:
     void modelLedDescribedActionIsSentBackAsAToolCall_data() {
         QTest::addColumn<QString>("goal");
         QTest::addColumn<bool>("sentBack");
-        QTest::newRow("run") << QStringLiteral("python3 test_calc.py komutunu çalıştır ve sonucu söyle.") << true;
-        QTest::newRow("create") << QStringLiteral("selam.md dosyası oluştur, içine 'Merhaba' yaz.") << true;
+        QTest::newRow("run") << QStringLiteral(
+                                    "python3 test_calc.py komutunu çalıştır ve sonucu söyle.")
+                             << true;
+        QTest::newRow("create") << QStringLiteral("selam.md dosyası oluştur, içine 'Merhaba' yaz.")
+                                << true;
         QTest::newRow("english") << QStringLiteral("Fix the bug in calc.py") << true;
-        QTest::newRow("question") << QStringLiteral("Bu betiği çalıştır mı demeliyim, düzelt mi?") << false;
+        QTest::newRow("question") << QStringLiteral("Bu betiği çalıştır mı demeliyim, düzelt mi?")
+                                  << false;
         QTest::newRow("how") << QStringLiteral("Testi nasıl çalıştırırım, anlat") << false;
         QTest::newRow("past") << QStringLiteral("Dün oluşturduğun dosyayı anlat") << false;
     }
@@ -1895,11 +1961,13 @@ private slots:
             QStringList offered;
             for (const auto& tool : provider->requestOptions.at(1).tools)
                 offered << tool.id;
-            QVERIFY(offered.contains(QTest::currentDataTag() == QByteArray("run") ? QStringLiteral("run-command")
-                                                                                 : QStringLiteral("write-file")));
+            QVERIFY(offered.contains(QTest::currentDataTag() == QByteArray("run")
+                                         ? QStringLiteral("run-command")
+                                         : QStringLiteral("write-file")));
             QVERIFY(!offered.contains(QStringLiteral("todo-write")));
             QVERIFY(!offered.contains(QStringLiteral("project-record")));
-            QVERIFY(provider->requestOptions.at(1).continuationNote.contains(QStringLiteral("no tool has done it")));
+            QVERIFY(provider->requestOptions.at(1).continuationNote.contains(
+                QStringLiteral("no tool has done it")));
         }
     }
 
@@ -1930,10 +1998,12 @@ private slots:
         QCOMPARE(step.kind, AgentStepDecision::Kind::FinalAnswer);
         QCOMPARE(provider->requestOptions.size(), sentBack ? 2 : 1);
         if (sentBack)
-            QVERIFY(provider->requestOptions.at(1).continuationNote.contains(QStringLiteral("add hatali")));
+            QVERIFY(provider->requestOptions.at(1).continuationNote.contains(
+                QStringLiteral("add hatali")));
         // The user asked to run it, not to repair what it found.
         if (sentBack)
-            QVERIFY(provider->requestOptions.at(1).continuationNote.contains(QStringLiteral("Do not change any file")));
+            QVERIFY(provider->requestOptions.at(1).continuationNote.contains(
+                QStringLiteral("Do not change any file")));
     }
 
     // Small models write "/w/ hesap.py"; the file must not get a name starting with a space.
@@ -1947,8 +2017,10 @@ private slots:
             provider->structuredConversation = true;
             ChatProviderReply read;
             read.success = true;
-            read.toolCalls = {{QStringLiteral("c"), QStringLiteral("read-file"),
-                               QJsonObject{{QStringLiteral("path"), path}}, {}}};
+            read.toolCalls = {{QStringLiteral("c"),
+                               QStringLiteral("read-file"),
+                               QJsonObject{{QStringLiteral("path"), path}},
+                               {}}};
             provider->scriptedRequests = {read};
             LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
             ModelBinding binding;
@@ -1958,10 +2030,12 @@ private slots:
             runtime.setModelLedContext({}, root.path(), {});
             return runtime.nextStep(QStringLiteral("oku"), {}).arguments.first().value;
         };
-        QCOMPARE(pathFor(root.path() + QStringLiteral("/ hesap.py")), root.path() + QStringLiteral("/hesap.py"));
+        QCOMPARE(pathFor(root.path() + QStringLiteral("/ hesap.py")),
+                 root.path() + QStringLiteral("/hesap.py"));
         QCOMPARE(pathFor(QStringLiteral(" alt klasör/a.py ")), QStringLiteral("alt klasör/a.py"));
         // A file that really has such a name stays reachable.
-        QCOMPARE(pathFor(root.path() + QStringLiteral("/ kasten.txt")), root.path() + QStringLiteral("/ kasten.txt"));
+        QCOMPARE(pathFor(root.path() + QStringLiteral("/ kasten.txt")),
+                 root.path() + QStringLiteral("/ kasten.txt"));
     }
 
     // A small folder is listed with the task, so "README.md" is read instead of looked up in
@@ -1982,7 +2056,8 @@ private slots:
         runtime.bindModel(binding, provider);
         runtime.setModelLedContext({}, root.path(), {});
         runtime.nextStep(QStringLiteral("Selam"), {});
-        QVERIFY(provider->prompts.first().contains(QStringLiteral("Files in this folder: README.md, calc.py.")));
+        QVERIFY(provider->prompts.first().contains(
+            QStringLiteral("Files in this folder: README.md, calc.py.")));
         QVERIFY(!provider->prompts.first().contains(QStringLiteral("harita.md")));
     }
 
@@ -1993,22 +2068,30 @@ private slots:
         QTest::addColumn<QStringList>("done"); // tool ids; "!" marks a failure
         QTest::addColumn<QString>("asks");
         QTest::addColumn<QString>("offers");
-        QTest::newRow("second-file") << "hesap.py oluştur, test_hesap.py dosyasına testini koy." << QStringList{"write-file"}
-                                     << "work on test_hesap.py" << "write-file";
-        QTest::newRow("run-after-change") << "calc.py içindeki hatayı düzelt ve doğrula" << QStringList{"run-command!", "edit-file"}
-                                          << "run it again" << "run-command";
-        QTest::newRow("repair") << "calc.py içindeki hatayı düzelt ve doğrula" << QStringList{"edit-file", "run-command!"}
-                                << "still fails" << "edit-file";
-        QTest::newRow("finished") << "calc.py içindeki hatayı düzelt ve doğrula" << QStringList{"edit-file", "run-command"}
-                                  << "" << "";
+        QTest::newRow("second-file")
+            << "hesap.py oluştur, test_hesap.py dosyasına testini koy." << QStringList{"write-file"}
+            << "work on test_hesap.py" << "write-file";
+        QTest::newRow("run-after-change")
+            << "calc.py içindeki hatayı düzelt ve doğrula"
+            << QStringList{"run-command!", "edit-file"} << "run it again" << "run-command";
+        QTest::newRow("repair") << "calc.py içindeki hatayı düzelt ve doğrula"
+                                << QStringList{"edit-file", "run-command!"} << "still fails"
+                                << "edit-file";
+        QTest::newRow("finished") << "calc.py içindeki hatayı düzelt ve doğrula"
+                                  << QStringList{"edit-file", "run-command"} << "" << "";
         // Saving a note after the test is not a change that needs the test again.
-        QTest::newRow("noted-after-the-run") << "calc.py içindeki hatayı düzelt ve doğrula"
-                                             << QStringList{"edit-file", "run-command", "project-record"} << "" << "";
-        QTest::newRow("only-recorded") << "Bu kararı projeye ekle" << QStringList{"project-record"} << "" << "";
-        QTest::newRow("deleted-file-stays-away") << "eski.py dosyasını sil" << QStringList{"delete-file"} << "" << "";
+        QTest::newRow("noted-after-the-run")
+            << "calc.py içindeki hatayı düzelt ve doğrula"
+            << QStringList{"edit-file", "run-command", "project-record"} << "" << "";
+        QTest::newRow("only-recorded")
+            << "Bu kararı projeye ekle" << QStringList{"project-record"} << "" << "";
+        QTest::newRow("deleted-file-stays-away")
+            << "eski.py dosyasını sil" << QStringList{"delete-file"} << "" << "";
         // "Klasördeki dosyaları listeleyeceğim." and nothing more: promised, not done.
-        QTest::newRow("promise") << "Bu klasörde hangi dosyalar var?" << QStringList{} << "said you would" << "list-directory";
-        QTest::newRow("only-run-may-fail") << "test_calc.py komutunu çalıştır" << QStringList{"run-command!"} << "" << "";
+        QTest::newRow("promise") << "Bu klasörde hangi dosyalar var?" << QStringList{}
+                                 << "said you would" << "list-directory";
+        QTest::newRow("only-run-may-fail")
+            << "test_calc.py komutunu çalıştır" << QStringList{"run-command!"} << "" << "";
     }
     void modelLedUnfinishedWorkNamesTheNextStep() {
         QFETCH(QString, goal);
@@ -2023,8 +2106,10 @@ private slots:
         auto provider = std::make_shared<FakeChatProvider>();
         provider->structuredConversation = true;
         const bool promise = asks == QLatin1String("said you would");
-        const ChatProviderReply talk{true, promise ? QStringLiteral("Dosyaları listeleyeceğim.")
-                                                   : QStringLiteral("Bir hata var."), {}};
+        const ChatProviderReply talk{true,
+                                     promise ? QStringLiteral("Dosyaları listeleyeceğim.")
+                                             : QStringLiteral("Bir hata var."),
+                                     {}};
         for (int i = 0; i < 9; ++i)
             provider->scriptedRequests.append(talk);
         LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
@@ -2054,10 +2139,16 @@ private slots:
         QVERIFY(tool != forced.tools.cend());
         if (promise) // a question never leads to a forced change
             QVERIFY(std::none_of(forced.tools.cbegin(), forced.tools.cend(), [](const auto& entry) {
-                return entry.id == QLatin1String("write-file") || entry.id == QLatin1String("run-command");
+                return entry.id == QLatin1String("write-file") ||
+                       entry.id == QLatin1String("run-command");
             }));
         if (offers == QLatin1String("edit-file")) {
-            const auto paths = tool->inputSchema.value("properties").toObject().value("path").toObject().value("enum").toArray();
+            const auto paths = tool->inputSchema.value("properties")
+                                   .toObject()
+                                   .value("path")
+                                   .toObject()
+                                   .value("enum")
+                                   .toArray();
             QVERIFY(paths.contains(root.filePath(QStringLiteral("calc.py"))));
             QVERIFY(!paths.contains(root.filePath(QStringLiteral("calcul.py"))));
         }
@@ -2070,8 +2161,10 @@ private slots:
         provider->structuredConversation = true;
         ChatProviderReply read;
         read.success = true;
-        read.toolCalls = {{QStringLiteral("a"), QStringLiteral("read-file"),
-                           QJsonObject{{QStringLiteral("path"), QStringLiteral("/w/a.py")}}, {}}};
+        read.toolCalls = {{QStringLiteral("a"),
+                           QStringLiteral("read-file"),
+                           QJsonObject{{QStringLiteral("path"), QStringLiteral("/w/a.py")}},
+                           {}}};
         auto again = read;
         again.toolCalls.first().callId = QStringLiteral("b");
         ChatProviderReply answer{true, QStringLiteral("a.py boş."), {}};
@@ -2092,7 +2185,8 @@ private slots:
         QCOMPARE(step.answer, answer.message);
         QVERIFY(provider->requestOptions.last().tools.isEmpty());
         QVERIFY(!provider->requestOptions.last().nativeToolCalling);
-        QVERIFY(provider->requestOptions.last().continuationNote.contains(QStringLiteral("already done")));
+        QVERIFY(provider->requestOptions.last().continuationNote.contains(
+            QStringLiteral("already done")));
     }
 
     void modelLedQuestionNeedsNoPlan() {
@@ -2132,12 +2226,14 @@ private slots:
         runtime.setModelLedContext({asked, english}, {}, {});
         // No Turkish letters in this message; the user's previous turn decides.
         runtime.nextStep(QStringLiteral("neden ingilizce cevap veriyorsun"), {});
-        QVERIFY(provider->requestOptions.last().systemPrompt.contains(QStringLiteral("in Turkish")));
+        QVERIFY(
+            provider->requestOptions.last().systemPrompt.contains(QStringLiteral("in Turkish")));
         QVERIFY(provider->prompts.last().endsWith(QStringLiteral("(Yanıtını Türkçe yaz.)")));
 
         runtime.setModelLedContext({}, {}, {});
         runtime.nextStep(QStringLiteral("Which tests should we add?"), {});
-        QVERIFY(!provider->requestOptions.last().systemPrompt.contains(QStringLiteral("in Turkish")));
+        QVERIFY(
+            !provider->requestOptions.last().systemPrompt.contains(QStringLiteral("in Turkish")));
         QVERIFY(!provider->prompts.last().contains(QStringLiteral("Türkçe")));
     }
 

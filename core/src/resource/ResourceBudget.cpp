@@ -71,16 +71,17 @@ int ResourceBudget::computeGpuIndex() const {
 QJsonObject resourceBudgetJson(const ResourceBudget& budget) {
     QJsonArray gpus;
     for (const auto& gpu : budget.gpus)
-        gpus.append(QJsonObject{{QStringLiteral("pci_address"), gpu.pciAddress},
-                                {QStringLiteral("name"), gpu.name},
-                                {QStringLiteral("vendor_id"), gpu.vendorId},
-                                {QStringLiteral("driver"), gpu.driver},
-                                {QStringLiteral("asleep"), gpu.asleep},
-                                {QStringLiteral("shared_memory"), gpu.sharedMemory},
-                                {QStringLiteral("busy_percent"), optionalJson(gpu.busyPercent)},
-                                {QStringLiteral("vram_used_bytes"), optionalJson(gpu.vramUsedBytes)},
-                                {QStringLiteral("vram_total_bytes"), optionalJson(gpu.vramTotalBytes)},
-                                {QStringLiteral("temperature_c"), optionalJson(gpu.temperatureC)}});
+        gpus.append(
+            QJsonObject{{QStringLiteral("pci_address"), gpu.pciAddress},
+                        {QStringLiteral("name"), gpu.name},
+                        {QStringLiteral("vendor_id"), gpu.vendorId},
+                        {QStringLiteral("driver"), gpu.driver},
+                        {QStringLiteral("asleep"), gpu.asleep},
+                        {QStringLiteral("shared_memory"), gpu.sharedMemory},
+                        {QStringLiteral("busy_percent"), optionalJson(gpu.busyPercent)},
+                        {QStringLiteral("vram_used_bytes"), optionalJson(gpu.vramUsedBytes)},
+                        {QStringLiteral("vram_total_bytes"), optionalJson(gpu.vramTotalBytes)},
+                        {QStringLiteral("temperature_c"), optionalJson(gpu.temperatureC)}});
     return {
         {QStringLiteral("cpu"),
          QJsonObject{{QStringLiteral("percent"), optionalJson(budget.cpuPercent)},
@@ -206,7 +207,8 @@ PowerState powerState(const QString& sysRoot) {
                           readSmall(dir + QStringLiteral("/status")).trimmed() == "Discharging";
         } else if (type == "Mains") {
             sawMains = true;
-            mainsOnline = mainsOnline || readSmall(dir + QStringLiteral("/online")).trimmed() == "1";
+            mainsOnline =
+                mainsOnline || readSmall(dir + QStringLiteral("/online")).trimmed() == "1";
         }
     }
     if (state.batteryPresent)
@@ -257,8 +259,15 @@ public:
     }
 
 private:
-    struct Utilization { unsigned int gpu; unsigned int memory; };
-    struct Memory { unsigned long long total; unsigned long long free; unsigned long long used; };
+    struct Utilization {
+        unsigned int gpu;
+        unsigned int memory;
+    };
+    struct Memory {
+        unsigned long long total;
+        unsigned long long free;
+        unsigned long long used;
+    };
 
     template <typename T> bool resolve(T& target, const char* symbol) {
         target = reinterpret_cast<T>(library_.resolve(symbol));
@@ -327,12 +336,14 @@ void ResourceBudgetSampler::enumerateGpus() {
         const QString device = drm + QLatin1Char('/') + card + QStringLiteral("/device");
         Card entry;
         entry.devicePath = device;
-        entry.identity.vendorId = QString::fromLatin1(readSmall(device + QStringLiteral("/vendor")).trimmed()).toLower();
+        entry.identity.vendorId =
+            QString::fromLatin1(readSmall(device + QStringLiteral("/vendor")).trimmed()).toLower();
         if (entry.identity.vendorId.isEmpty())
             continue;
         // In sysfs `device` links to the PCI device directory, named by its address.
         entry.identity.pciAddress = QFileInfo(QFileInfo(device).canonicalFilePath()).fileName();
-        if (entry.identity.pciAddress.isEmpty() || entry.identity.pciAddress == QLatin1String("device"))
+        if (entry.identity.pciAddress.isEmpty() ||
+            entry.identity.pciAddress == QLatin1String("device"))
             entry.identity.pciAddress = ueventValue(device, "PCI_SLOT_NAME=");
         if (entry.identity.pciAddress.isEmpty())
             entry.identity.pciAddress = card;
@@ -345,11 +356,13 @@ void ResourceBudgetSampler::enumerateGpus() {
             entry.identity.driver = ueventValue(device, "DRIVER=");
         const bool intel = entry.identity.vendorId == QLatin1String("0x8086");
         // Intel's integrated GPU always sits at 00:02.0; its memory is system RAM.
-        entry.identity.sharedMemory = intel && entry.identity.pciAddress.endsWith(QLatin1String("00:02.0"));
-        entry.identity.name = entry.identity.vendorId == QLatin1String("0x10de") ? QStringLiteral("NVIDIA")
-                              : entry.identity.vendorId == QLatin1String("0x1002") ? QStringLiteral("AMD")
-                              : intel ? QStringLiteral("Intel")
-                                      : QStringLiteral("GPU");
+        entry.identity.sharedMemory =
+            intel && entry.identity.pciAddress.endsWith(QLatin1String("00:02.0"));
+        entry.identity.name =
+            entry.identity.vendorId == QLatin1String("0x10de")   ? QStringLiteral("NVIDIA")
+            : entry.identity.vendorId == QLatin1String("0x1002") ? QStringLiteral("AMD")
+            : intel                                              ? QStringLiteral("Intel")
+                                                                 : QStringLiteral("GPU");
         cards_->append(entry);
     }
 }
@@ -357,7 +370,8 @@ void ResourceBudgetSampler::enumerateGpus() {
 GpuBudget ResourceBudgetSampler::readGpu(const Card& card, bool wake) {
     GpuBudget gpu = card.identity;
     const QString& device = card.devicePath;
-    gpu.asleep = readSmall(device + QStringLiteral("/power/runtime_status")).trimmed() == "suspended";
+    gpu.asleep =
+        readSmall(device + QStringLiteral("/power/runtime_status")).trimmed() == "suspended";
 
     if (gpu.vendorId == QLatin1String("0x10de")) {
         if ((!gpu.asleep || wake) && nvidia_) {
@@ -395,7 +409,8 @@ GpuBudget ResourceBudgetSampler::readGpu(const Card& card, bool wake) {
         gpu.busyPercent = double(*busy);
     const QString sensors = device + QStringLiteral("/hwmon");
     for (const QString& entry : subdirectories(sensors)) {
-        if (const auto milli = readInteger(sensors + QLatin1Char('/') + entry + QStringLiteral("/temp1_input"))) {
+        if (const auto milli =
+                readInteger(sensors + QLatin1Char('/') + entry + QStringLiteral("/temp1_input"))) {
             gpu.temperatureC = double(*milli) / 1000.0;
             break;
         }
@@ -418,18 +433,21 @@ ResourceBudget ResourceBudgetSampler::sampleForLaunch() {
 ResourceBudget ResourceBudgetSampler::measure(bool wake) {
     ResourceBudget result;
 
-    if (const auto now = budget::parseProcStat(readSmall(roots_.procRoot + QStringLiteral("/stat")))) {
+    if (const auto now =
+            budget::parseProcStat(readSmall(roots_.procRoot + QStringLiteral("/stat")))) {
         if (lastCpu_ && sinceCpu_.isValid() && sinceCpu_.elapsed() <= kCpuReadingMaxAgeMs)
             result.cpuPercent = budget::cpuPercent(*lastCpu_, *now);
         // Keep the previous share when the two readings are too close to differ.
-        if (!result.cpuPercent && last_ && sinceCpu_.isValid() && sinceCpu_.elapsed() <= kCpuReadingMaxAgeMs)
+        if (!result.cpuPercent && last_ && sinceCpu_.isValid() &&
+            sinceCpu_.elapsed() <= kCpuReadingMaxAgeMs)
             result.cpuPercent = last_->cpuPercent;
         lastCpu_ = now;
         sinceCpu_.start();
     }
     result.cpuTemperatureC = budget::cpuTemperature(roots_.sysRoot);
 
-    if (const auto memory = budget::parseMemInfo(readSmall(roots_.procRoot + QStringLiteral("/meminfo")))) {
+    if (const auto memory =
+            budget::parseMemInfo(readSmall(roots_.procRoot + QStringLiteral("/meminfo")))) {
         result.ramTotalBytes = memory->totalBytes;
         result.ramAvailableBytes = memory->availableBytes;
     }

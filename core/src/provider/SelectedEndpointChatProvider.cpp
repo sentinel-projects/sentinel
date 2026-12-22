@@ -656,7 +656,8 @@ public:
                                  parsed.text.left(parsed.text.size() - tail.size()).contains(tail);
             qCWarning(nativeProviderDiagnostics).noquote()
                 << "Output limit reached:" << parsed.text.size() << "visible characters,"
-                << parsed.toolCalls.size() << "tool calls," << (looping ? "repeating its own text." : "no repetition.");
+                << parsed.toolCalls.size() << "tool calls,"
+                << (looping ? "repeating its own text." : "no repetition.");
             auto reply = providerFailure(
                 QStringLiteral(
                     "Native provider output budget exhausted (finish_reason=length). "

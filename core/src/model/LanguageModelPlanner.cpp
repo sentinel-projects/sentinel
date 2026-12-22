@@ -30,7 +30,8 @@ std::optional<qint64> kvBytesPerToken(const std::optional<GgufModelShape>& shape
 // The model's own window, at most 32K; 8K when the header does not say.
 int automaticContextCeiling(const std::optional<GgufModelShape>& shape) {
     if (shape && shape->trainedContextLength && *shape->trainedContextLength > 0)
-        return int(std::min<qint64>(*shape->trainedContextLength, kLanguageModelMaximumAutomaticContext));
+        return int(
+            std::min<qint64>(*shape->trainedContextLength, kLanguageModelMaximumAutomaticContext));
     return kLanguageModelDefaultContext;
 }
 
@@ -46,19 +47,23 @@ LanguageModelPlan staticPlan(const LanguageModelPlanInput& input) {
     const auto fit = input.fit.value_or(ModelCompatibility::Unknown);
     const bool offload = fit != ModelCompatibility::Incompatible &&
                          (fit == ModelCompatibility::Compatible || unknownGpuMemory);
-    plan.placement = offload ? LanguageModelPlan::Placement::Gpu : LanguageModelPlan::Placement::Cpu;
+    plan.placement =
+        offload ? LanguageModelPlan::Placement::Gpu : LanguageModelPlan::Placement::Cpu;
     plan.gpuLayers = offload ? -1 : 0;
-    plan.reasons << (offload ? (fit == ModelCompatibility::Compatible
-                                    ? QStringLiteral("The model fits the GPU.")
-                                    : QStringLiteral("The GPU's free memory is not known; trying the GPU first."))
-                             : QStringLiteral("No GPU the model is known to fit."));
+    plan.reasons << (offload
+                         ? (fit == ModelCompatibility::Compatible
+                                ? QStringLiteral("The model fits the GPU.")
+                                : QStringLiteral(
+                                      "The GPU's free memory is not known; trying the GPU first."))
+                         : QStringLiteral("No GPU the model is known to fit."));
 
     if (input.contextOverride && *input.contextOverride > 0) {
         plan.contextSize = qBound(512, *input.contextOverride, 1048576);
         plan.reasons << QStringLiteral("Context window set by you.");
         return plan;
     }
-    if (input.shape && input.shape->trainedContextLength && *input.shape->trainedContextLength > 0) {
+    if (input.shape && input.shape->trainedContextLength &&
+        *input.shape->trainedContextLength > 0) {
         qint64 context = automaticContextCeiling(input.shape);
         const auto perToken = kvBytesPerToken(input.shape);
         if (perToken && hardware.systemRamBytes && *hardware.systemRamBytes > 0) {
@@ -80,7 +85,8 @@ const GpuDeviceFacts* factsFor(const HardwareFacts& hardware, const GpuBudget& g
 
 // Context for a model on the processor: the largest window whose cache takes at most half
 // of the memory left after the weights, never below 8K (or the model's own smaller window).
-int cpuContext(const LanguageModelPlanInput& input, qint64 weights, std::optional<qint64> perToken) {
+int cpuContext(const LanguageModelPlanInput& input, qint64 weights,
+               std::optional<qint64> perToken) {
     int context = automaticContextCeiling(input.shape);
     const int floor = std::min(context, kLanguageModelDefaultContext);
     const auto available = input.budget->ramAvailableBytes;
@@ -127,13 +133,18 @@ LanguageModelPlan planLanguageModel(const LanguageModelPlanInput& input) {
         plan.placement = LanguageModelPlan::Placement::Cpu;
         plan.gpuLayers = 0;
         plan.contextSize = fixedContext ? ceiling : cpuContext(input, weights, perToken);
-        plan.reasons << (!gpu ? QStringLiteral("This machine has no GPU; the model runs on the processor.")
-                         : gpu->sharedMemory
-                             ? QStringLiteral("The GPU shares system memory, so the processor runs the model.")
-                             : QStringLiteral("No GPU runtime (CUDA, ROCm or Vulkan) is installed for %1.").arg(gpu->name));
+        plan.reasons
+            << (!gpu ? QStringLiteral("This machine has no GPU; the model runs on the processor.")
+                : gpu->sharedMemory
+                    ? QStringLiteral(
+                          "The GPU shares system memory, so the processor runs the model.")
+                    : QStringLiteral("No GPU runtime (CUDA, ROCm or Vulkan) is installed for %1.")
+                          .arg(gpu->name));
         if (budget.ramAvailableBytes && weights > *budget.ramAvailableBytes)
-            plan.reasons << QStringLiteral("The model (%1) is larger than the free memory (%2); it will be slow.")
-                                .arg(gib(weights), gib(*budget.ramAvailableBytes));
+            plan.reasons
+                << QStringLiteral(
+                       "The model (%1) is larger than the free memory (%2); it will be slow.")
+                       .arg(gib(weights), gib(*budget.ramAvailableBytes));
         return plan;
     }
 
@@ -154,7 +165,8 @@ LanguageModelPlan planLanguageModel(const LanguageModelPlanInput& input) {
             plan.gpuLayers = -1;
             plan.contextSize = context;
             plan.gpuBytes = need;
-            plan.reasons << QStringLiteral("The model and a %1 context fit in %2's free memory (%3 of %4).")
+            plan.reasons << QStringLiteral(
+                                "The model and a %1 context fit in %2's free memory (%3 of %4).")
                                 .arg(contextLabel(context), gpu->name, gib(need), gib(free));
             if (fixedContext)
                 plan.reasons << QStringLiteral("Context window set by you.");
@@ -171,7 +183,8 @@ LanguageModelPlan planLanguageModel(const LanguageModelPlanInput& input) {
         const double perLayer = double(total) / blocks;
         const int layers = free > 0 ? std::clamp(int(double(free) / perLayer), 0, blocks) : 0;
         const qint64 onCpu = total - qint64(layers * perLayer);
-        const bool ramShort = budget.ramAvailableBytes && onCpu > qint64(*budget.ramAvailableBytes * 0.9);
+        const bool ramShort =
+            budget.ramAvailableBytes && onCpu > qint64(*budget.ramAvailableBytes * 0.9);
         if (ramShort && attempt == 0 && !fixedContext && context > kLanguageModelDefaultContext) {
             context = std::max(kLanguageModelDefaultContext, context / 2);
             continue;
@@ -180,13 +193,16 @@ LanguageModelPlan planLanguageModel(const LanguageModelPlanInput& input) {
         if (layers <= 0) {
             plan.placement = LanguageModelPlan::Placement::Cpu;
             plan.gpuLayers = 0;
-            plan.reasons << QStringLiteral("%1 has %2 free, too little for even one layer; the processor runs the model.")
+            plan.reasons << QStringLiteral("%1 has %2 free, too little for even one layer; the "
+                                           "processor runs the model.")
                                 .arg(gpu->name, gib(std::max<qint64>(0, free)));
         } else {
             plan.placement = LanguageModelPlan::Placement::Split;
             plan.gpuLayers = layers;
             plan.gpuBytes = qint64(layers * perLayer);
-            plan.reasons << QStringLiteral("The model (%1) does not fit in %2's free memory (%3); %4 of %5 layers run on the GPU, the rest on the processor.")
+            plan.reasons << QStringLiteral(
+                                "The model (%1) does not fit in %2's free memory (%3); %4 of %5 "
+                                "layers run on the GPU, the rest on the processor.")
                                 .arg(gib(weights), gpu->name, gib(std::max<qint64>(0, free)))
                                 .arg(layers)
                                 .arg(blocks);
@@ -194,21 +210,26 @@ LanguageModelPlan planLanguageModel(const LanguageModelPlanInput& input) {
         if (fixedContext)
             plan.reasons << QStringLiteral("Context window set by you.");
         if (ramShort)
-            plan.reasons << QStringLiteral("The part on the processor (%1) is more than the free memory (%2); it will be slow.")
+            plan.reasons << QStringLiteral("The part on the processor (%1) is more than the free "
+                                           "memory (%2); it will be slow.")
                                 .arg(gib(onCpu), gib(*budget.ramAvailableBytes));
         return plan;
     }
     return plan;
 }
 
-QString languageModelPlanSummary(const LanguageModelPlan& plan, const std::optional<GgufModelShape>& shape) {
+QString languageModelPlanSummary(const LanguageModelPlan& plan,
+                                 const std::optional<GgufModelShape>& shape) {
     const QString context = QStringLiteral("%1 context").arg(contextLabel(plan.contextSize));
     switch (plan.placement) {
     case LanguageModelPlan::Placement::Gpu:
         return QStringLiteral("on the GPU, %1").arg(context);
     case LanguageModelPlan::Placement::Split:
         if (shape && shape->blockCount)
-            return QStringLiteral("%1 of %2 layers on the GPU, %3").arg(plan.gpuLayers).arg(*shape->blockCount).arg(context);
+            return QStringLiteral("%1 of %2 layers on the GPU, %3")
+                .arg(plan.gpuLayers)
+                .arg(*shape->blockCount)
+                .arg(context);
         return QStringLiteral("%1 layers on the GPU, %2").arg(plan.gpuLayers).arg(context);
     case LanguageModelPlan::Placement::Cpu:
         break;

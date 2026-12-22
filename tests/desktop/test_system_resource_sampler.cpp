@@ -37,7 +37,8 @@ private slots:
         discrete.vramTotalBytes = qint64(8) << 30;
         budget.gpus = {integrated, discrete};
 
-        const auto metrics = SystemResourceSampler::metricsFromBudget(sentinel::core::resourceBudgetJson(budget));
+        const auto metrics =
+            SystemResourceSampler::metricsFromBudget(sentinel::core::resourceBudgetJson(budget));
         QCOMPARE(metrics.value("cpuPercent").toDouble(), 25.0);
         QVERIFY(!metrics.contains("cpuTemperatureC"));
         QCOMPARE(metrics.value("ramTotalGb").toDouble(), 16.0);
@@ -45,7 +46,8 @@ private slots:
         QCOMPARE(metrics.value("diskUsedGb").toDouble(), 400.0);
         QCOMPARE(metrics.value("onBattery").toBool(), true);
         QCOMPARE(metrics.value("batteryPercent").toDouble(), 40.0);
-        QCOMPARE(metrics.value("gpuName").toString(), QStringLiteral("GeForce RTX 4060 Laptop GPU"));
+        QCOMPARE(metrics.value("gpuName").toString(),
+                 QStringLiteral("GeForce RTX 4060 Laptop GPU"));
         QCOMPARE(metrics.value("gpuPercent").toDouble(), 30.0);
         QCOMPARE(metrics.value("vramUsedGb").toDouble(), 2.0);
         QCOMPARE(metrics.value("vramTotalGb").toDouble(), 8.0);
@@ -56,7 +58,8 @@ private slots:
         sentinel::core::ResourceBudget budget;
         budget.ramTotalBytes = qint64(8) << 30;
         budget.ramAvailableBytes = qint64(4) << 30;
-        const auto metrics = SystemResourceSampler::metricsFromBudget(sentinel::core::resourceBudgetJson(budget));
+        const auto metrics =
+            SystemResourceSampler::metricsFromBudget(sentinel::core::resourceBudgetJson(budget));
         QVERIFY(!metrics.contains("gpuName"));
         QVERIFY(!metrics.contains("gpuPercent"));
         QVERIFY(!metrics.contains("vramTotalGb"));

@@ -605,31 +605,32 @@ private slots:
         QVERIFY(QDir::setCurrent(dir.path()));
         RealToolExecutor executor;
         const auto relative = QStringLiteral(".sentinel/Notlar.md");
-        const auto rewrite = runTool(
-            executor, QStringLiteral("write-file"),
-            {ToolInvocationArgument{QStringLiteral("path"), relative},
-             ToolInvocationArgument{QStringLiteral("content"), QStringLiteral("# Yeni\n")}},
-            QStringList{});
+        const auto rewrite =
+            runTool(executor, QStringLiteral("write-file"),
+                    {ToolInvocationArgument{QStringLiteral("path"), relative},
+                     ToolInvocationArgument{QStringLiteral("content"), QStringLiteral("# Yeni\n")}},
+                    QStringList{});
         const auto edit = runTool(
             executor, QStringLiteral("edit-file"),
             {ToolInvocationArgument{QStringLiteral("path"), relative},
              ToolInvocationArgument{QStringLiteral("oldString"), QStringLiteral("pytest")},
              ToolInvocationArgument{QStringLiteral("newString"), QStringLiteral("unittest")}},
             QStringList{});
-        const auto removed = runTool(executor, QStringLiteral("delete-file"),
-                                     {ToolInvocationArgument{QStringLiteral("path"), relative}},
-                                     QStringList{});
+        const auto removed =
+            runTool(executor, QStringLiteral("delete-file"),
+                    {ToolInvocationArgument{QStringLiteral("path"), relative}}, QStringList{});
         const auto moved = runTool(
             executor, QStringLiteral("move-file"),
             {ToolInvocationArgument{QStringLiteral("source"), relative},
              ToolInvocationArgument{QStringLiteral("destination"), QStringLiteral("eski.md")}},
             QStringList{});
-        const auto appended = runTool(
-            executor, QStringLiteral("write-file"),
-            {ToolInvocationArgument{QStringLiteral("path"), relative},
-             ToolInvocationArgument{QStringLiteral("content"),
-                                    QString::fromUtf8(original) + QStringLiteral("- make ile derlenir\n")}},
-            QStringList{});
+        const auto appended =
+            runTool(executor, QStringLiteral("write-file"),
+                    {ToolInvocationArgument{QStringLiteral("path"), relative},
+                     ToolInvocationArgument{QStringLiteral("content"),
+                                            QString::fromUtf8(original) +
+                                                QStringLiteral("- make ile derlenir\n")}},
+                    QStringList{});
         QVERIFY(QDir::setCurrent(oldCwd));
         for (const auto* result : {&rewrite, &edit, &removed, &moved}) {
             QCOMPARE(result->status, ToolExecutionStatus::Failed);
@@ -678,7 +679,8 @@ private slots:
         QVERIFY(QDir::setCurrent(root));
         const auto restore = qScopeGuard([&] { QDir::setCurrent(oldCwd); });
         RealToolExecutor executor;
-        const auto record = [&](const QString& kind, const QString& text, const QString& reason = {}) {
+        const auto record = [&](const QString& kind, const QString& text,
+                                const QString& reason = {}) {
             QList<ToolInvocationArgument> arguments{{QStringLiteral("kind"), kind},
                                                     {QStringLiteral("text"), text}};
             if (!reason.isEmpty())
@@ -692,7 +694,8 @@ private slots:
         QVERIFY(space.ensure());
         const auto decision = record("decision", "SQLite kullan", "Kurulum gerektirmez");
         QVERIFY2(decision.status == ToolExecutionStatus::Succeeded, qPrintable(decision.summary));
-        QVERIFY(space.read("kararlar.md").contains(QStringLiteral("SQLite kullan\nKurulum gerektirmez")));
+        QVERIFY(space.read("kararlar.md")
+                    .contains(QStringLiteral("SQLite kullan\nKurulum gerektirmez")));
         QCOMPARE(record("summary", "Selamlama betiği.").status, ToolExecutionStatus::Succeeded);
         QCOMPARE(space.read("ozet.md"), QStringLiteral("Selamlama betiği.\n"));
         QCOMPARE(record("todo", "Belge yaz").status, ToolExecutionStatus::Succeeded);
@@ -720,19 +723,24 @@ private slots:
         QTest::addColumn<QString>("oldText");
         QTest::addColumn<QString>("newText");
         QTest::addColumn<QString>("after");
-        QTest::newRow("repeated-def") << "def add(a, b):\n    return a - b\n\nx = 1\n" << "return a - b"
+        QTest::newRow("repeated-def") << "def add(a, b):\n    return a - b\n\nx = 1\n"
+                                      << "return a - b"
                                       << "def add(a, b):\n    return a + b"
                                       << "def add(a, b):\n    return a + b\n\nx = 1\n";
-        QTest::newRow("two-lines") << "a = 1\n# topla\ndef add(a, b):\n    return a - b\n" << "    return a - b"
+        QTest::newRow("two-lines") << "a = 1\n# topla\ndef add(a, b):\n    return a - b\n"
+                                   << "    return a - b"
                                    << "# topla\ndef add(a, b):\n    return a + b"
                                    << "a = 1\n# topla\ndef add(a, b):\n    return a + b\n";
-        QTest::newRow("ordinary") << "def add(a, b):\n    return a - b\n" << "a - b" << "a + b"
+        QTest::newRow("ordinary") << "def add(a, b):\n    return a - b\n"
+                                  << "a - b" << "a + b"
                                   << "def add(a, b):\n    return a + b\n";
-        QTest::newRow("insertion-above") << "def add(a, b):\n    return a - b\n" << "    return a - b"
+        QTest::newRow("insertion-above") << "def add(a, b):\n    return a - b\n"
+                                         << "    return a - b"
                                          << "    a = int(a)\n    return a - b"
                                          << "def add(a, b):\n    a = int(a)\n    return a - b\n";
         // A closing brace above the match may be wanted again.
-        QTest::newRow("brace") << "if (a) {\n}\nend\n" << "end" << "}\nend" << "if (a) {\n}\n}\nend\n";
+        QTest::newRow("brace") << "if (a) {\n}\nend\n"
+                               << "end" << "}\nend" << "if (a) {\n}\n}\nend\n";
     }
     void editFileDoesNotRepeatTheLineAboveTheMatch() {
         QFETCH(QString, before);
@@ -747,11 +755,12 @@ private slots:
         const auto oldCwd = QDir::currentPath();
         QVERIFY(QDir::setCurrent(dir.path()));
         RealToolExecutor executor;
-        const auto result = runTool(executor, QStringLiteral("edit-file"),
-                                    {ToolInvocationArgument{QStringLiteral("path"), QStringLiteral("a.py")},
-                                     ToolInvocationArgument{QStringLiteral("oldString"), oldText},
-                                     ToolInvocationArgument{QStringLiteral("newString"), newText}},
-                                    QStringList{});
+        const auto result =
+            runTool(executor, QStringLiteral("edit-file"),
+                    {ToolInvocationArgument{QStringLiteral("path"), QStringLiteral("a.py")},
+                     ToolInvocationArgument{QStringLiteral("oldString"), oldText},
+                     ToolInvocationArgument{QStringLiteral("newString"), newText}},
+                    QStringList{});
         QVERIFY(QDir::setCurrent(oldCwd));
         QVERIFY2(result.status == ToolExecutionStatus::Succeeded, qPrintable(result.summary));
         QVERIFY(file.open(QIODevice::ReadOnly));

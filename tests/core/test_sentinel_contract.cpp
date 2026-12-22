@@ -78,7 +78,8 @@ private slots:
         // Slightly tight: capability rules shrink to names, everything else stays.
         auto text = SentinelContract::build(input, fullTokens - 5);
         QVERIFY(SentinelContract::estimateTokens(text) <= fullTokens - 5);
-        QVERIFY(text.contains(QStringLiteral("Tools open in this session: read-file, run-command")));
+        QVERIFY(
+            text.contains(QStringLiteral("Tools open in this session: read-file, run-command")));
         QVERIFY(!text.contains(QStringLiteral("read a file before editing")));
         QVERIFY(text.contains(QStringLiteral("32.0 GB RAM")));
 
@@ -103,7 +104,8 @@ private slots:
         input.capabilities.clear();
         input.machineSummary.clear();
         const auto full = SentinelContract::build(input);
-        const auto text = SentinelContract::build(input, SentinelContract::estimateTokens(full) - 50);
+        const auto text =
+            SentinelContract::build(input, SentinelContract::estimateTokens(full) - 50);
         QVERIFY(text.contains(QStringLiteral("Project summary")));
         QVERIFY(text.contains(QStringLiteral("p...")));
     }
@@ -120,7 +122,8 @@ private slots:
         gpu.backend = QStringLiteral("cuda");
         facts.gpus.append(gpu);
         QCOMPARE(SentinelContract::machineSummary(facts),
-                 QStringLiteral("Linux x86_64, 16 CPU threads, 32.0 GB RAM, RTX 4060 (8.0 GB) via cuda"));
+                 QStringLiteral(
+                     "Linux x86_64, 16 CPU threads, 32.0 GB RAM, RTX 4060 (8.0 GB) via cuda"));
         QVERIFY(SentinelContract::machineSummary({}).isEmpty());
     }
 };

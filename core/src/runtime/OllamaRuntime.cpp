@@ -6,9 +6,6 @@
 #include "sentinel/core/provider/protocols/ollama_chat/OllamaChatProtocol.h"
 #include "sentinel/core/runtime/LocalInference.h"
 
-#include <QHash>
-#include <QMutex>
-#include "sentinel/core/runtime/OllamaRuntime.h"
 #include "sentinel/core/model/ModelCategory.h"
 #include "sentinel/core/network/NetworkPolicyService.h"
 #include "sentinel/core/provider/protocols/anthropic_messages/AnthropicMessagesProtocol.h"
@@ -16,7 +13,10 @@
 #include "sentinel/core/provider/protocols/openai_compatible/OpenAiCompatibleProtocol.h"
 #include "sentinel/core/runtime/LocalInference.h"
 #include "sentinel/core/runtime/LocalInferenceTransport.h"
+#include "sentinel/core/runtime/OllamaRuntime.h"
 #include "sentinel/core/runtime/ProviderRequestRuntime.h"
+#include <QHash>
+#include <QMutex>
 
 #include <QDateTime>
 #include <QDir>
@@ -489,9 +489,9 @@ void describeOllamaModels(const OllamaConfig& config, int timeoutMs,
         }
         if (!answering || (cancellationToken && cancellationToken->load()))
             continue;
-        const auto shown = client.postNative(QStringLiteral("/api/show"),
-                                             {{QStringLiteral("model"), model.name}},
-                                             cancellationToken);
+        const auto shown =
+            client.postNative(QStringLiteral("/api/show"), {{QStringLiteral("model"), model.name}},
+                              cancellationToken);
         answering = shown.ok;
         if (!shown.ok)
             continue;

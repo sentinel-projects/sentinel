@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "sentinel/core/project/ProjectSpace.h"
 #include "../support/DeterministicChatFixture.h"
 #include "../support/ShortSocketPath.h"
 #include "sentinel/core/agent/AgentRuntime.h"
@@ -9,6 +8,7 @@
 #include "sentinel/core/memory/InMemorySettingsStore.h"
 #include "sentinel/core/memory/InMemoryStore.h"
 #include "sentinel/core/model/ModelOperationService.h"
+#include "sentinel/core/project/ProjectSpace.h"
 #include "sentinel/core/runtime/RealToolExecutor.h"
 #include "sentinel/core/security/StaticSandboxPolicy.h"
 #include "service/DaemonIpcServer.h"
@@ -102,10 +102,10 @@ public:
             step.kind = core::AgentStepDecision::Kind::ToolCall;
             step.toolId = step.toolName = QStringLiteral("write-file");
             step.riskLevel = core::ToolRiskLevel::Medium;
-            step.arguments = {{QStringLiteral("path"),
-                               root_ + (history.isEmpty() ? QStringLiteral("/selam.py")
-                                                          : QStringLiteral("/yeni.py"))},
-                              {QStringLiteral("content"), QStringLiteral("if ad == \":\n")}};
+            step.arguments = {
+                {QStringLiteral("path"), root_ + (history.isEmpty() ? QStringLiteral("/selam.py")
+                                                                    : QStringLiteral("/yeni.py"))},
+                {QStringLiteral("content"), QStringLiteral("if ad == \":\n")}};
         } else {
             step.kind = core::AgentStepDecision::Kind::GiveUp;
             step.reason = QStringLiteral("fixture gave up");
@@ -1222,7 +1222,8 @@ private slots:
         QVERIFY(!notice.contains(QStringLiteral("Approval Required")));
         bool persisted = false;
         for (const auto& message : h.controller->chatHistory())
-            persisted |= message.content == notice && message.roleUsed != QLatin1String("agent-notice");
+            persisted |=
+                message.content == notice && message.roleUsed != QLatin1String("agent-notice");
         QVERIFY(!persisted);
         QVERIFY(h.controller->cancelAgentRun());
     }
@@ -1243,10 +1244,13 @@ private slots:
         QVERIFY(core::ProjectSpace(project.path()).ensure());
         QLocalSocket s;
         hello(s, h.path);
-        const auto workspace = request(s, "workspace.create", {{"name", "Log"}, {"template", "Coding"}})["payload"]
-                                   .toObject()
-                                   .value("workspace_id");
-        QCOMPARE(request(s, "workspace.root", {{"workspace_id", workspace}, {"path", project.path()}})["type"].toString(),
+        const auto workspace =
+            request(s, "workspace.create", {{"name", "Log"}, {"template", "Coding"}})["payload"]
+                .toObject()
+                .value("workspace_id");
+        QCOMPARE(request(s, "workspace.root",
+                         {{"workspace_id", workspace}, {"path", project.path()}})["type"]
+                     .toString(),
                  QString("response"));
         request(s, "workspace.select", {{"workspace_id", workspace}});
         QCOMPARE(QFileInfo(h.controller->selectedWorkspaceRoot()).canonicalFilePath(),
@@ -1257,10 +1261,13 @@ private slots:
         request(s, "agent.start", {{"session_id", id}, {"text", "perform action"}});
         QTRY_VERIFY_WITH_TIMEOUT(h.controller->agentAwaitingApproval(), 5000);
         QVERIFY(h.controller->cancelAgentRun());
-        QTRY_VERIFY_WITH_TIMEOUT(
-            core::ProjectSpace(project.path()).read(QStringLiteral("gunluk.md")).contains(QStringLiteral("Sonuç: İptal edildi")),
-            5000);
-        QVERIFY(core::ProjectSpace(project.path()).read(QStringLiteral("gunluk.md")).contains(QStringLiteral("İstek: perform action")));
+        QTRY_VERIFY_WITH_TIMEOUT(core::ProjectSpace(project.path())
+                                     .read(QStringLiteral("gunluk.md"))
+                                     .contains(QStringLiteral("Sonuç: İptal edildi")),
+                                 5000);
+        QVERIFY(core::ProjectSpace(project.path())
+                    .read(QStringLiteral("gunluk.md"))
+                    .contains(QStringLiteral("İstek: perform action")));
     }
 
     // A spoken conversation keeps its own transcript ("Sesli konuşma"), reused across live
@@ -1320,16 +1327,22 @@ private slots:
         QVERIFY(h.server->startServer(h.path));
         QLocalSocket s;
         hello(s, h.path);
-        const auto workspace = request(s, "workspace.create", {{"name", "Undo"}, {"template", "Coding"}})["payload"]
-                                   .toObject().value("workspace_id");
+        const auto workspace =
+            request(s, "workspace.create", {{"name", "Undo"}, {"template", "Coding"}})["payload"]
+                .toObject()
+                .value("workspace_id");
         request(s, "workspace.root", {{"workspace_id", workspace}, {"path", root}});
         request(s, "workspace.select", {{"workspace_id", workspace}});
         const auto id = request(s, "session.create", {{"title", "undo"}})["payload"]
-                            .toObject()["session_id"].toString();
+                            .toObject()["session_id"]
+                            .toString();
         // Nothing to undo yet: said plainly, no run is started for it.
-        QVERIFY(request(s, "agent.undo", {{"session_id", id}})["payload"].toObject()["summary"]
-                    .toString().contains(QStringLiteral("yok")));
-        QCOMPARE(request(s, "agent.start", {{"session_id", id}, {"text", "perform action"}})["type"].toString(),
+        QVERIFY(request(s, "agent.undo", {{"session_id", id}})["payload"]
+                    .toObject()["summary"]
+                    .toString()
+                    .contains(QStringLiteral("yok")));
+        QCOMPARE(request(s, "agent.start", {{"session_id", id}, {"text", "perform action"}})["type"]
+                     .toString(),
                  QString("response"));
         QElapsedTimer timer;
         timer.start();
@@ -1355,13 +1368,17 @@ private slots:
         QLocalSocket undoSocket, afterSocket;
         hello(undoSocket, h.path);
         hello(afterSocket, h.path);
-        const auto reply = typed ? request(undoSocket, "agent.start", {{"session_id", id}, {"text", "Geri al"}})
-                                 : request(undoSocket, "agent.undo", {{"session_id", id}});
+        const auto reply =
+            typed ? request(undoSocket, "agent.start", {{"session_id", id}, {"text", "Geri al"}})
+                  : request(undoSocket, "agent.undo", {{"session_id", id}});
         QVERIFY2(reply["type"].toString() == QString("response"), QJsonDocument(reply).toJson());
         QCOMPARE(read(), QByteArray("saglam\n"));
         QVERIFY(!QFile::exists(root + QStringLiteral("/yeni.py")));
-        QVERIFY(h.controller->chatHistory().last().content.contains(QStringLiteral("Eski hâline döndü: selam.py")));
-        QVERIFY(core::ProjectSpace(root).read(QStringLiteral("gunluk.md")).contains(QStringLiteral("geri alındı")));
+        QVERIFY(h.controller->chatHistory().last().content.contains(
+            QStringLiteral("Eski hâline döndü: selam.py")));
+        QVERIFY(core::ProjectSpace(root)
+                    .read(QStringLiteral("gunluk.md"))
+                    .contains(QStringLiteral("geri alındı")));
         // The daemon is free again and there is nothing left to undo.
         const auto again = request(afterSocket, "agent.undo", {{"session_id", id}});
         QCOMPARE(again["type"].toString(), QString("response"));
