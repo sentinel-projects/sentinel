@@ -7,6 +7,8 @@
 - Ollama models with tool support now run the agent with native tool calls (`/api/chat`).
 - Agent runs check that the asked-for work was done before accepting an answer, continue
   long tasks by summarizing old steps, and stop replies that repeat themselves.
+- Fixed a memory archive export that could wait forever, and a desktop that stopped
+  refreshing after one failed read of the daemon's state.
 - Added autonomous multi-step agent execution: `AgentLoop` runs a ReAct-style
   plan-execute-observe cycle with LLM-driven step planning (`LlmAgentRuntime`),
   context handoff between steps, self-correction after tool failures, an
