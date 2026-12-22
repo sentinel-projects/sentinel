@@ -50,8 +50,13 @@ public:
     QString contextSummary(int maxChars) const;
 
     // `author` names who added it ("Sentinel", or the application that asked).
+    // Relative paths of the project's files when there are at most `max`; empty when there
+    // are more (use the map then). Build output, .git and .sentinel are left out.
+    static QStringList smallFileList(const QString& root, int max);
     bool appendNote(const QString& text, const QString& author = QStringLiteral("Sentinel")) const;
     bool writeSummary(const QString& text) const;
+    // False while ozet.md is the empty template or Sentinel's automatic text.
+    bool hasWrittenSummary() const;
     bool addTodo(const QString& text) const;
     // Marks the first open item containing `text` done (or open again).
     bool markTodo(const QString& text, bool done) const;

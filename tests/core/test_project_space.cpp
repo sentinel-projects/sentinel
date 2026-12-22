@@ -161,6 +161,20 @@ private slots:
         QCOMPARE(space.read("gunluk.md").count("\n- "), 2);
     }
 
+    void smallFoldersAreListedLargeOnesAreNot() {
+        QTemporaryDir root;
+        put(root.filePath("README.md"), "x");
+        put(root.filePath("src/a.py"), "x");
+        put(root.filePath("build/out.o"), "x");
+        put(root.filePath(".git/HEAD"), "x");
+        put(root.filePath(".sentinel/ozet.md"), "x");
+        QCOMPARE(ProjectSpace::smallFileList(root.path(), 10), QStringList({"README.md", "src/a.py"}));
+        QVERIFY(ProjectSpace::smallFileList(root.path(), 1).isEmpty());
+        QVERIFY(ProjectSpace::smallFileList({}, 10).isEmpty());
+        // Files without symbols are in the map too.
+        QVERIFY(ProjectSpace(root.path()).regenerateMap().contains("- README.md"));
+    }
+
     void looseScriptsAreDetected() {
         QTemporaryDir root;
         put(root.filePath("selam.py"), "def selam(ad):\n    return ad\n");

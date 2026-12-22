@@ -519,6 +519,7 @@ add_library(sentinel_core STATIC
     src/provider/ProviderErrorClassifier.cpp
     src/provider/protocols/openai_compatible/OpenAiCompatibleProtocol.cpp
     src/provider/protocols/ollama_chat/OllamaChatProtocol.cpp
+    src/provider/protocols/openai_compatible/StreamedChatCollector.cpp
     src/provider/protocols/anthropic_messages/AnthropicMessagesProtocol.cpp
     src/provider/protocols/gemini_generate_content/GeminiGenerateContentProtocol.cpp
     src/doomloop/DoomLoopDetector.cpp

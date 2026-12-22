@@ -93,6 +93,10 @@ for existing unit tests only.
 Provider and workspace selection/configuration remain daemon-owned. `workspace.files`
 uses authorized registered read-only tools; `workspace.changes` returns bounded Applied
 diffs from an in-memory Agent baseline, without rollback or durable Git attribution.
+`agent.undo` takes back the file changes of the session's latest Agent run (see
+[Agent Runtime](../concepts/AGENT_RUNTIME.md#undoing-a-run)) and returns the restored,
+removed, since-changed and failed paths. `daemon.doctor` reports programs, sandbox,
+provider and recent errors for remote triage.
 `tool.running`, tool timing metadata, approval decisions and subagent state project
 existing runtime events. See the [CLI](../user/CLI.md) and [TUI](../user/TUI.md) guides.
 

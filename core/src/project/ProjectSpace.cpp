@@ -27,6 +27,8 @@ constexpr int kMaxMapSymbols = 4000;
 constexpr int kMaxSymbolsPerFile = 24;
 constexpr qint64 kMaxScannedSourceBytes = 512 * 1024;
 
+const QString autoMarker = QStringLiteral("(Sentinel'in otomatik özeti");
+
 const QStringList& skippedFolders() {
     static const QStringList folders{
         QStringLiteral(".git"),         QStringLiteral(".sentinel"),  QStringLiteral("build"),
@@ -34,6 +36,14 @@ const QStringList& skippedFolders() {
         QStringLiteral("out"),          QStringLiteral("__pycache__"), QStringLiteral(".venv"),
         QStringLiteral("venv"),         QStringLiteral("third_party"), QStringLiteral(".cache")};
     return folders;
+}
+
+bool inSkippedFolder(const QStringList& segments) {
+    for (int i = 0; i + 1 < segments.size(); ++i)
+        if (skippedFolders().contains(segments.at(i)) ||
+            (segments.at(i).startsWith(QLatin1Char('.')) && segments.at(i).size() > 1))
+            return true;
+    return false;
 }
 
 QString templateFor(const QString& name) {
@@ -235,6 +245,12 @@ bool ProjectSpace::writeSummary(const QString& text) const {
     return writeWithBackup(QLatin1String(kSummary), (text.trimmed() + QLatin1Char('\n')).toUtf8());
 }
 
+bool ProjectSpace::hasWrittenSummary() const {
+    const auto summary = read(QLatin1String(kSummary));
+    return !summary.trimmed().isEmpty() && !summary.contains(QStringLiteral("(Henüz yazılmadı.)")) &&
+           !summary.contains(autoMarker);
+}
+
 bool ProjectSpace::addTodo(const QString& text) const {
     const auto item = text.simplified();
     if (item.isEmpty() || !ensure())
@@ -315,9 +331,7 @@ bool ProjectSpace::recordRun(const QString& goal, const QStringList& changedFile
     // Small models rarely write the summary. Until someone does, Sentinel keeps an automatic
     // one (marked as such) from the project facts and the latest run; a written summary is
     // never touched.
-    static const QString autoMarker = QStringLiteral("(Sentinel'in otomatik özeti");
-    const auto summary = read(QLatin1String(kSummary));
-    if (summary.contains(QStringLiteral("(Henüz yazılmadı.)")) || summary.contains(autoMarker)) {
+    if (!hasWrittenSummary()) {
         const auto project = detectProject(root_);
         const auto join = [](const QJsonArray& values) {
             QStringList list;
@@ -410,6 +424,24 @@ QJsonObject ProjectSpace::detectProject(const QString& root) {
             {"generated", QDateTime::currentDateTime().toString(Qt::ISODate)}};
 }
 
+QStringList ProjectSpace::smallFileList(const QString& root, int max) {
+    QStringList files;
+    if (root.isEmpty() || max <= 0)
+        return files;
+    const QDir base(root);
+    QDirIterator it(root, QDir::Files | QDir::NoSymLinks, QDirIterator::Subdirectories);
+    // Looking at a bounded number of entries keeps a huge folder cheap.
+    for (int seen = 0; it.hasNext(); ++seen) {
+        const auto relative = base.relativeFilePath(it.next());
+        if (seen > 5000 || files.size() > max)
+            return {};
+        if (!inSkippedFolder(relative.split(QLatin1Char('/'))))
+            files << relative;
+    }
+    files.sort();
+    return files.size() > max ? QStringList{} : files;
+}
+
 QString ProjectSpace::regenerateMap() const {
     if (root_.isEmpty() || !QFileInfo(root_).isDir() || !QDir().mkpath(folder()))
         return {};
@@ -425,11 +457,7 @@ QString ProjectSpace::regenerateMap() const {
         const auto path = it.next();
         const auto relative = base.relativeFilePath(path);
         const auto segments = relative.split(QLatin1Char('/'));
-        bool skip = false;
-        for (int i = 0; i + 1 < segments.size() && !skip; ++i)
-            skip = skippedFolders().contains(segments.at(i)) ||
-                   (segments.at(i).startsWith(QLatin1Char('.')) && segments.at(i).size() > 1);
-        if (skip)
+        if (inSkippedFolder(segments))
             continue;
         if (++files > kMaxMapFiles) {
             truncated = true;
@@ -472,6 +500,10 @@ QString ProjectSpace::regenerateMap() const {
         << QStringLiteral("- Derleme: %1").arg(join(project.value("build").toArray()))
         << QStringLiteral("- Test: %1").arg(join(project.value("test").toArray()))
         << QStringLiteral("- Giriş noktaları: %1").arg(join(project.value("entry_points").toArray()));
+    // Files without symbols (README.md, scripts) would otherwise look absent.
+    const auto names = smallFileList(root_, 300);
+    if (!names.isEmpty())
+        out << QString{} << QStringLiteral("## Dosyalar") << QStringLiteral("- ") + names.join(QStringLiteral("\n- "));
     out << QString{} << QStringLiteral("## Önemli semboller") << symbolLines;
     auto text = out.join(QLatin1Char('\n')) + QLatin1Char('\n');
     if (text.toUtf8().size() > kMaxFileBytes)

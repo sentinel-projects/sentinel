@@ -701,6 +701,8 @@ private slots:
         QVERIFY(space.read("Notlar.md").startsWith("# Notlar"));
         QVERIFY(space.read("Notlar.md").contains("Sentinel) pytest kullanma"));
         QVERIFY(record("sil", "x").status != ToolExecutionStatus::Succeeded);
+        QVERIFY(record("decision", "Gerekçesiz").status != ToolExecutionStatus::Succeeded);
+        QVERIFY(!space.read("kararlar.md").contains("Gerekçesiz"));
 #ifdef Q_OS_UNIX
         // A linked memory folder must not lead writes out of the project.
         QTemporaryDir outside;
@@ -709,6 +711,49 @@ private slots:
         QVERIFY(record("todo", "kaç").status != ToolExecutionStatus::Succeeded);
         QVERIFY(QDir(outside.path()).isEmpty());
 #endif
+    }
+
+    void editFileDoesNotRepeatTheLineAboveTheMatch_data() {
+        QTest::addColumn<QString>("before");
+        QTest::addColumn<QString>("oldText");
+        QTest::addColumn<QString>("newText");
+        QTest::addColumn<QString>("after");
+        QTest::newRow("repeated-def") << "def add(a, b):\n    return a - b\n\nx = 1\n" << "return a - b"
+                                      << "def add(a, b):\n    return a + b"
+                                      << "def add(a, b):\n    return a + b\n\nx = 1\n";
+        QTest::newRow("two-lines") << "a = 1\n# topla\ndef add(a, b):\n    return a - b\n" << "    return a - b"
+                                   << "# topla\ndef add(a, b):\n    return a + b"
+                                   << "a = 1\n# topla\ndef add(a, b):\n    return a + b\n";
+        QTest::newRow("ordinary") << "def add(a, b):\n    return a - b\n" << "a - b" << "a + b"
+                                  << "def add(a, b):\n    return a + b\n";
+        QTest::newRow("insertion-above") << "def add(a, b):\n    return a - b\n" << "    return a - b"
+                                         << "    a = int(a)\n    return a - b"
+                                         << "def add(a, b):\n    a = int(a)\n    return a - b\n";
+        // A closing brace above the match may be wanted again.
+        QTest::newRow("brace") << "if (a) {\n}\nend\n" << "end" << "}\nend" << "if (a) {\n}\n}\nend\n";
+    }
+    void editFileDoesNotRepeatTheLineAboveTheMatch() {
+        QFETCH(QString, before);
+        QFETCH(QString, oldText);
+        QFETCH(QString, newText);
+        QFETCH(QString, after);
+        QTemporaryDir dir;
+        QFile file(dir.filePath(QStringLiteral("a.py")));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(before.toUtf8());
+        file.close();
+        const auto oldCwd = QDir::currentPath();
+        QVERIFY(QDir::setCurrent(dir.path()));
+        RealToolExecutor executor;
+        const auto result = runTool(executor, QStringLiteral("edit-file"),
+                                    {ToolInvocationArgument{QStringLiteral("path"), QStringLiteral("a.py")},
+                                     ToolInvocationArgument{QStringLiteral("oldString"), oldText},
+                                     ToolInvocationArgument{QStringLiteral("newString"), newText}},
+                                    QStringList{});
+        QVERIFY(QDir::setCurrent(oldCwd));
+        QVERIFY2(result.status == ToolExecutionStatus::Succeeded, qPrintable(result.summary));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(QString::fromUtf8(file.readAll()), after);
     }
 
     void editFileRefusesAnEmptySearchTextOnAnExistingFile() {

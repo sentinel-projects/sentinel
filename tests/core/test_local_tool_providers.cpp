@@ -175,6 +175,13 @@ private slots:
             QVERIFY(!result.contains("tool_call_id"));
             QCOMPARE(sent.last().body.value("options").toObject().value("num_ctx").toInt(), 16384);
         } else {
+            QCOMPARE(sent.last().body.value("tool_choice").toString(), QStringLiteral("auto"));
+            ChatRequestOptions forced;
+            forced.nativeToolCalling = true;
+            forced.requireToolCall = true;
+            forced.tools = BuiltInToolProvider::descriptors();
+            provider->sendRequest(QStringLiteral("oluştur"), forced);
+            QCOMPARE(server.to(path).last().body.value("tool_choice").toString(), QStringLiteral("required"));
             QVERIFY(arguments.isString());
             QCOMPARE(result.value("tool_call_id").toString(), QStringLiteral("abc"));
             QVERIFY(!sent.last().body.contains("options"));

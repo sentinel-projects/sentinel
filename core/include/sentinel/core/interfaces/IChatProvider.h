@@ -198,6 +198,9 @@ struct ChatRequestOptions {
     // Budgeted production continuations preserve complete result units. Legacy/direct
     // callers retain the existing protocol preview limit unless they explicitly opt in.
     bool completeToolResults = false;
+    // The reply must be a tool call (OpenAI "tool_choice": "required"). For one request after
+    // a model described an action instead of taking it; a provider without it ignores it.
+    bool requireToolCall = false;
     // Explicit bounded-streaming requirement. A caller sets this when it needs the
     // provider to enforce a finite request deadline over the streaming transport.
     // A provider that cannot guarantee a finite deadline must reject instead of

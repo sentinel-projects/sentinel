@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added undo of the latest agent run's file changes ("geri al", `sentinel undo`, IPC
+  `agent.undo`); changes made by shell commands are not covered.
+- Ollama models with tool support now run the agent with native tool calls (`/api/chat`).
+- Agent runs check that the asked-for work was done before accepting an answer, continue
+  long tasks by summarizing old steps, and stop replies that repeat themselves.
 - Added autonomous multi-step agent execution: `AgentLoop` runs a ReAct-style
   plan-execute-observe cycle with LLM-driven step planning (`LlmAgentRuntime`),
   context handoff between steps, self-correction after tool failures, an

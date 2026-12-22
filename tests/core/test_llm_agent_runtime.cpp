@@ -1310,7 +1310,7 @@ private slots:
         notice.content = QStringLiteral("Sentinel Core online.");
         runtime.setModelLedContext({notice, earlier}, QStringLiteral("/w"), {});
 
-        const QString goal = QStringLiteral("Fix calc.py");
+        const QString goal = QStringLiteral("What is wrong in calc.py?");
         QCOMPARE(runtime.nextStep(goal, {}).kind, AgentStepDecision::Kind::ToolCall);
         auto first = sampleRecord();
         first.toolId = QStringLiteral("read-file");
@@ -1381,7 +1381,7 @@ private slots:
         binding.capabilities.contextWindow = 32768;
         binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
         runtime.bindModel(binding, provider);
-        const QString goal = QStringLiteral("Fix calc.py");
+        const QString goal = QStringLiteral("calc.py work");
 
         // A change without a plan is held once (nothing runs) and the plan comes first.
         const auto first = runtime.nextStep(goal, {});
@@ -1405,11 +1405,18 @@ private slots:
 
     // In a project folder (.sentinel/ present) the model sees the project's memory, is asked
     // once to update it after changing files, and Sentinel records the run itself.
+    void modelLedProjectRunUpdatesTheProjectMemory_data() {
+        QTest::addColumn<bool>("described");
+        QTest::newRow("nobody-wrote-a-summary") << false;
+        QTest::newRow("summary-already-written") << true;
+    }
     void modelLedProjectRunUpdatesTheProjectMemory() {
+        QFETCH(bool, described);
         QTemporaryDir root;
         ProjectSpace space(root.path());
         QVERIFY(space.ensure());
-        QVERIFY(space.writeSummary(QStringLiteral("Hesap makinesi projesi.")));
+        if (described)
+            QVERIFY(space.writeSummary(QStringLiteral("Hesap makinesi projesi.")));
         auto provider = std::make_shared<FakeChatProvider>();
         provider->structuredConversation = true;
         const auto todo = [](const QString& id, const QString& status) {
@@ -1424,10 +1431,15 @@ private slots:
         };
         ChatProviderReply edit;
         edit.success = true;
-        edit.toolCalls = {{QStringLiteral("call-e"), QStringLiteral("write-file"),
-                           QJsonObject{{QStringLiteral("path"), root.filePath(QStringLiteral("calc.py"))},
-                                       {QStringLiteral("content"), QStringLiteral("x")}},
-                           {}}};
+        // Real work: three changes. A single small change is not worth a summary round.
+        for (const auto* name : {"calc.py", "test_calc.py", "README.md"}) {
+            QFile file(root.filePath(QLatin1String(name)));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            edit.toolCalls.append({QStringLiteral("call-%1").arg(QLatin1String(name)), QStringLiteral("write-file"),
+                                   QJsonObject{{QStringLiteral("path"), file.fileName()},
+                                               {QStringLiteral("content"), QStringLiteral("x")}},
+                                   {}});
+        }
         ChatProviderReply early{true, QStringLiteral("Düzelttim."), {}};
         ChatProviderReply done{true, QStringLiteral("calc.py düzeltildi."), {}};
         provider->scriptedRequests = {todo("call-1", "in_progress"), edit, early,
@@ -1441,7 +1453,8 @@ private slots:
         const QString goal = QStringLiteral("calc.py'deki hatayı düzelt");
         QCOMPARE(runtime.nextStep(goal, {}).toolId, QStringLiteral("todo-write"));
         QVERIFY(provider->requestOptions.first().systemPrompt.contains(QStringLiteral("Mode: project")));
-        QVERIFY(provider->requestOptions.first().systemPrompt.contains(QStringLiteral("Hesap makinesi projesi.")));
+        QCOMPARE(provider->requestOptions.first().systemPrompt.contains(QStringLiteral("Hesap makinesi projesi.")),
+                 described);
         QVERIFY(space.read(QStringLiteral("harita.md")).startsWith(QStringLiteral("# Proje haritası")));
         auto plan = sampleRecord();
         plan.toolId = QStringLiteral("todo-write");
@@ -1450,24 +1463,30 @@ private slots:
         auto write = plan;
         write.index = 2;
         write.toolId = QStringLiteral("write-file");
+        auto write2 = write, write3 = write;
+        write2.index = 3;
+        write3.index = 4;
         // The early answer is held for the open checklist.
-        QCOMPARE(runtime.nextStep(goal, {plan, write}).toolId, QStringLiteral("todo-write"));
+        QCOMPARE(runtime.nextStep(goal, {plan, write, write2, write3}).toolId, QStringLiteral("todo-write"));
         auto close = plan;
-        close.index = 3;
-        // Files changed and .sentinel/ was not touched: asked once, then the answer is taken.
-        const auto answer = runtime.nextStep(goal, {plan, write, close});
+        close.index = 5;
+        // Files changed in a project nobody has described: asked once, then the answer is
+        // taken. With a summary there is no extra round.
+        const auto answer = runtime.nextStep(goal, {plan, write, write2, write3, close});
         QCOMPARE(answer.kind, AgentStepDecision::Kind::FinalAnswer);
-        QCOMPARE(provider->requestOptions.size(), 6);
-        QVERIFY(provider->requestOptions.at(5).continuationNote.contains(
-            QStringLiteral("update the project's memory")));
+        QCOMPARE(provider->requestOptions.size(), described ? 5 : 6);
+        if (!described)
+            QVERIFY(provider->requestOptions.at(5).continuationNote.contains(
+                QStringLiteral("update the project's memory")));
         QVERIFY(space.read(QStringLiteral("yapilacaklar.md")).contains(QStringLiteral("- [x] calc.py düzelt")));
         const auto log = space.read(QStringLiteral("gunluk.md"));
         QVERIFY(log.startsWith(QStringLiteral("# Oturum günlüğü")));
         QVERIFY(log.contains(QStringLiteral("İstek: calc.py'deki hatayı düzelt")));
-        QVERIFY(log.contains(QStringLiteral("Değişen: calc.py")));
+        QVERIFY(log.contains(QStringLiteral("Değişen: calc.py, test_calc.py, README.md")));
         QVERIFY(log.contains(QStringLiteral("calc.py düzeltildi.")));
         // A written summary is kept as it is (no automatic summary over it).
-        QCOMPARE(space.read(QStringLiteral("ozet.md")), QStringLiteral("Hesap makinesi projesi.\n"));
+        if (described)
+            QCOMPARE(space.read(QStringLiteral("ozet.md")), QStringLiteral("Hesap makinesi projesi.\n"));
     }
 
     // A project question answered with file names before any lookup is sent back once.
@@ -1522,7 +1541,7 @@ private slots:
         binding.capabilities.contextWindow = 32768;
         binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
         runtime.bindModel(binding, provider);
-        const auto answer = runtime.nextStep(QStringLiteral("hesap.py oluştur ve test et"), {});
+        const auto answer = runtime.nextStep(QStringLiteral("hesap.py hazır mı?"), {});
         QCOMPARE(answer.kind, AgentStepDecision::Kind::FinalAnswer);
         QCOMPARE(provider->requestOptions.size(), 2);
         QVERIFY(provider->requestOptions.at(1).continuationNote.contains(QStringLiteral("no tool in this run")));
@@ -1661,10 +1680,11 @@ private slots:
                            {}}};
         ChatProviderReply write;
         write.success = true;
-        write.toolCalls = {{QStringLiteral("call-w"), QStringLiteral("write-file"),
-                            QJsonObject{{QStringLiteral("path"), root.filePath(QStringLiteral("a.py"))},
-                                        {QStringLiteral("content"), QStringLiteral("x")}},
-                            {}}};
+        for (const auto* name : {"a.py", "b.py", "c.py"})
+            write.toolCalls.append({QStringLiteral("call-%1").arg(QLatin1String(name)), QStringLiteral("write-file"),
+                                    QJsonObject{{QStringLiteral("path"), root.filePath(QLatin1String(name))},
+                                                {QStringLiteral("content"), QStringLiteral("x")}},
+                                    {}});
         ChatProviderReply claim{true, QStringLiteral("a.py dosyasını yazdım ve test ettim."), {}};
         ChatProviderReply plain{true, QStringLiteral("a.py yazıldı; test çalıştırılmadı."), {}};
         provider->scriptedRequests = {plan, write, claim, plain, plain};
@@ -1685,7 +1705,10 @@ private slots:
         written.toolId = QStringLiteral("write-file");
         // claim ("tested" without a command) is held, then plain is held once for the project
         // memory, then plain is the answer.
-        const auto answer = runtime.nextStep(goal, {planned, written});
+        auto written2 = written, written3 = written;
+        written2.index = 3;
+        written3.index = 4;
+        const auto answer = runtime.nextStep(goal, {planned, written, written2, written3});
         QCOMPARE(answer.kind, AgentStepDecision::Kind::FinalAnswer);
         QCOMPARE(answer.answer, plain.message);
         QCOMPARE(provider->requestOptions.size(), 5);
@@ -1835,6 +1858,241 @@ private slots:
         QVERIFY(!offered(runtime));
         QVERIFY(ProjectSpace(root.path()).ensure());
         QVERIFY(offered(runtime));
+    }
+
+    // Seen with Qwen3-1.7B: "I will run test_calc.py" and nothing ran. An asked-for action
+    // that no tool took is sent back, and that request must be a tool call.
+    void modelLedDescribedActionIsSentBackAsAToolCall_data() {
+        QTest::addColumn<QString>("goal");
+        QTest::addColumn<bool>("sentBack");
+        QTest::newRow("run") << QStringLiteral("python3 test_calc.py komutunu çalıştır ve sonucu söyle.") << true;
+        QTest::newRow("create") << QStringLiteral("selam.md dosyası oluştur, içine 'Merhaba' yaz.") << true;
+        QTest::newRow("english") << QStringLiteral("Fix the bug in calc.py") << true;
+        QTest::newRow("question") << QStringLiteral("Bu betiği çalıştır mı demeliyim, düzelt mi?") << false;
+        QTest::newRow("how") << QStringLiteral("Testi nasıl çalıştırırım, anlat") << false;
+        QTest::newRow("past") << QStringLiteral("Dün oluşturduğun dosyayı anlat") << false;
+    }
+    void modelLedDescribedActionIsSentBackAsAToolCall() {
+        QFETCH(QString, goal);
+        QFETCH(bool, sentBack);
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->structuredConversation = true;
+        const ChatProviderReply talk{true, QStringLiteral("Bunun için önce dosyaya bakılır."), {}};
+        provider->scriptedRequests = {talk, talk, talk, talk, talk, talk, talk, talk};
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.capabilities.contextWindow = 32768;
+        binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+        runtime.bindModel(binding, provider);
+        const auto step = runtime.nextStep(goal, {});
+        // Bounded: a model that still only talks gets its answer through.
+        QCOMPARE(step.kind, AgentStepDecision::Kind::FinalAnswer);
+        QCOMPARE(provider->requestOptions.size(), sentBack ? 7 : 1);
+        QVERIFY(!provider->requestOptions.first().requireToolCall);
+        if (sentBack) {
+            QVERIFY(provider->requestOptions.at(1).requireToolCall);
+            // Only tools that do it: a checklist or a note would satisfy the call, not the user.
+            QStringList offered;
+            for (const auto& tool : provider->requestOptions.at(1).tools)
+                offered << tool.id;
+            QVERIFY(offered.contains(QTest::currentDataTag() == QByteArray("run") ? QStringLiteral("run-command")
+                                                                                 : QStringLiteral("write-file")));
+            QVERIFY(!offered.contains(QStringLiteral("todo-write")));
+            QVERIFY(!offered.contains(QStringLiteral("project-record")));
+            QVERIFY(provider->requestOptions.at(1).continuationNote.contains(QStringLiteral("no tool has done it")));
+        }
+    }
+
+    // The last command failed and the answer is silent about it: asked once, with the error.
+    void modelLedFailedCommandIsNotPassedOver_data() {
+        QTest::addColumn<QString>("answer");
+        QTest::addColumn<bool>("sentBack");
+        QTest::newRow("silent") << QStringLiteral("Her şey hazır.") << true;
+        QTest::newRow("admitted") << QStringLiteral("Test başarısız oldu: add hatali.") << false;
+    }
+    void modelLedFailedCommandIsNotPassedOver() {
+        QFETCH(QString, answer);
+        QFETCH(bool, sentBack);
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->structuredConversation = true;
+        const ChatProviderReply reply{true, answer, {}};
+        provider->scriptedRequests = {reply, reply};
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.capabilities.contextWindow = 32768;
+        binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+        runtime.bindModel(binding, provider);
+        auto failed = sampleRecord();
+        failed.succeeded = false;
+        failed.statusText = QStringLiteral("Failed");
+        failed.observation = QStringLiteral("AssertionError: add hatali");
+        const auto step = runtime.nextStep(QStringLiteral("testi çalıştır"), {failed});
+        QCOMPARE(step.kind, AgentStepDecision::Kind::FinalAnswer);
+        QCOMPARE(provider->requestOptions.size(), sentBack ? 2 : 1);
+        if (sentBack)
+            QVERIFY(provider->requestOptions.at(1).continuationNote.contains(QStringLiteral("add hatali")));
+        // The user asked to run it, not to repair what it found.
+        if (sentBack)
+            QVERIFY(provider->requestOptions.at(1).continuationNote.contains(QStringLiteral("Do not change any file")));
+    }
+
+    // Small models write "/w/ hesap.py"; the file must not get a name starting with a space.
+    void modelLedPathsLoseStraySpaces() {
+        QTemporaryDir root;
+        QFile odd(root.filePath(QStringLiteral(" kasten.txt")));
+        QVERIFY(odd.open(QIODevice::WriteOnly));
+        odd.close();
+        const auto pathFor = [&](const QString& path) {
+            auto provider = std::make_shared<FakeChatProvider>();
+            provider->structuredConversation = true;
+            ChatProviderReply read;
+            read.success = true;
+            read.toolCalls = {{QStringLiteral("c"), QStringLiteral("read-file"),
+                               QJsonObject{{QStringLiteral("path"), path}}, {}}};
+            provider->scriptedRequests = {read};
+            LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+            ModelBinding binding;
+            binding.capabilities.contextWindow = 32768;
+            binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+            runtime.bindModel(binding, provider);
+            runtime.setModelLedContext({}, root.path(), {});
+            return runtime.nextStep(QStringLiteral("oku"), {}).arguments.first().value;
+        };
+        QCOMPARE(pathFor(root.path() + QStringLiteral("/ hesap.py")), root.path() + QStringLiteral("/hesap.py"));
+        QCOMPARE(pathFor(QStringLiteral(" alt klasör/a.py ")), QStringLiteral("alt klasör/a.py"));
+        // A file that really has such a name stays reachable.
+        QCOMPARE(pathFor(root.path() + QStringLiteral("/ kasten.txt")), root.path() + QStringLiteral("/ kasten.txt"));
+    }
+
+    // A small folder is listed with the task, so "README.md" is read instead of looked up in
+    // the map (which made Qwen3-1.7B say the file does not exist).
+    void modelLedTaskListsASmallFolder() {
+        QTemporaryDir root;
+        for (const auto* name : {"README.md", "calc.py"}) {
+            QFile file(root.filePath(QLatin1String(name)));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+        }
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->structuredConversation = true;
+        provider->scriptedRequests = {ChatProviderReply{true, QStringLiteral("Tamam"), {}}};
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.capabilities.contextWindow = 32768;
+        binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+        runtime.bindModel(binding, provider);
+        runtime.setModelLedContext({}, root.path(), {});
+        runtime.nextStep(QStringLiteral("Selam"), {});
+        QVERIFY(provider->prompts.first().contains(QStringLiteral("Files in this folder: README.md, calc.py.")));
+        QVERIFY(!provider->prompts.first().contains(QStringLiteral("harita.md")));
+    }
+
+    // What is still missing decides the tools of the forced request: the second file that was
+    // asked for, a new run after a change, a repair while the check fails.
+    void modelLedUnfinishedWorkNamesTheNextStep_data() {
+        QTest::addColumn<QString>("goal");
+        QTest::addColumn<QStringList>("done"); // tool ids; "!" marks a failure
+        QTest::addColumn<QString>("asks");
+        QTest::addColumn<QString>("offers");
+        QTest::newRow("second-file") << "hesap.py oluştur, test_hesap.py dosyasına testini koy." << QStringList{"write-file"}
+                                     << "work on test_hesap.py" << "write-file";
+        QTest::newRow("run-after-change") << "calc.py içindeki hatayı düzelt ve doğrula" << QStringList{"run-command!", "edit-file"}
+                                          << "run it again" << "run-command";
+        QTest::newRow("repair") << "calc.py içindeki hatayı düzelt ve doğrula" << QStringList{"edit-file", "run-command!"}
+                                << "still fails" << "edit-file";
+        QTest::newRow("finished") << "calc.py içindeki hatayı düzelt ve doğrula" << QStringList{"edit-file", "run-command"}
+                                  << "" << "";
+        // Saving a note after the test is not a change that needs the test again.
+        QTest::newRow("noted-after-the-run") << "calc.py içindeki hatayı düzelt ve doğrula"
+                                             << QStringList{"edit-file", "run-command", "project-record"} << "" << "";
+        QTest::newRow("only-recorded") << "Bu kararı projeye ekle" << QStringList{"project-record"} << "" << "";
+        QTest::newRow("deleted-file-stays-away") << "eski.py dosyasını sil" << QStringList{"delete-file"} << "" << "";
+        // "Klasördeki dosyaları listeleyeceğim." and nothing more: promised, not done.
+        QTest::newRow("promise") << "Bu klasörde hangi dosyalar var?" << QStringList{} << "said you would" << "list-directory";
+        QTest::newRow("only-run-may-fail") << "test_calc.py komutunu çalıştır" << QStringList{"run-command!"} << "" << "";
+    }
+    void modelLedUnfinishedWorkNamesTheNextStep() {
+        QFETCH(QString, goal);
+        QFETCH(QStringList, done);
+        QFETCH(QString, asks);
+        QFETCH(QString, offers);
+        QTemporaryDir root;
+        for (const auto* name : {"calc.py", "test_calc.py", "hesap.py"}) {
+            QFile file(root.filePath(QLatin1String(name)));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+        }
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->structuredConversation = true;
+        const bool promise = asks == QLatin1String("said you would");
+        const ChatProviderReply talk{true, promise ? QStringLiteral("Dosyaları listeleyeceğim.")
+                                                   : QStringLiteral("Bir hata var."), {}};
+        for (int i = 0; i < 9; ++i)
+            provider->scriptedRequests.append(talk);
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.capabilities.contextWindow = 32768;
+        binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+        runtime.bindModel(binding, provider);
+        runtime.setModelLedContext({}, root.path(), {});
+        QList<AgentStepRecord> history;
+        for (auto id : done) {
+            auto record = sampleRecord();
+            record.index = int(history.size()) + 1;
+            record.succeeded = !id.endsWith(QLatin1Char('!'));
+            record.toolId = id.remove(QLatin1Char('!'));
+            history.append(record);
+        }
+        runtime.nextStep(goal, history);
+        if (asks.isEmpty()) {
+            QCOMPARE(provider->requestOptions.size(), 1);
+            return;
+        }
+        const auto& forced = provider->requestOptions.at(1);
+        QVERIFY(forced.requireToolCall);
+        QVERIFY2(forced.continuationNote.contains(asks), qPrintable(forced.continuationNote));
+        const auto tool = std::find_if(forced.tools.cbegin(), forced.tools.cend(),
+                                       [&](const auto& entry) { return entry.id == offers; });
+        QVERIFY(tool != forced.tools.cend());
+        if (promise) // a question never leads to a forced change
+            QVERIFY(std::none_of(forced.tools.cbegin(), forced.tools.cend(), [](const auto& entry) {
+                return entry.id == QLatin1String("write-file") || entry.id == QLatin1String("run-command");
+            }));
+        if (offers == QLatin1String("edit-file")) {
+            const auto paths = tool->inputSchema.value("properties").toObject().value("path").toObject().value("enum").toArray();
+            QVERIFY(paths.contains(root.filePath(QStringLiteral("calc.py"))));
+            QVERIFY(!paths.contains(root.filePath(QStringLiteral("calcul.py"))));
+        }
+    }
+
+    // Seen with Qwen3-1.7B: the work was done, then the same note was saved again and the
+    // run ended as "stuck". Now it is asked for its answer, with no tool left to repeat.
+    void modelLedRepeatedSuccessEndsInAnAnswer() {
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->structuredConversation = true;
+        ChatProviderReply read;
+        read.success = true;
+        read.toolCalls = {{QStringLiteral("a"), QStringLiteral("read-file"),
+                           QJsonObject{{QStringLiteral("path"), QStringLiteral("/w/a.py")}}, {}}};
+        auto again = read;
+        again.toolCalls.first().callId = QStringLiteral("b");
+        ChatProviderReply answer{true, QStringLiteral("a.py boş."), {}};
+        provider->scriptedRequests = {read, again};
+        provider->scriptedPlainResults = {answer}; // the request without tools
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.capabilities.contextWindow = 32768;
+        binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+        runtime.bindModel(binding, provider);
+        const auto goal = QStringLiteral("a.py'de ne var?");
+        QCOMPARE(runtime.nextStep(goal, {}).toolId, QStringLiteral("read-file"));
+        auto record = sampleRecord();
+        record.toolId = QStringLiteral("read-file");
+        record.succeeded = true;
+        const auto step = runtime.nextStep(goal, {record});
+        QCOMPARE(step.kind, AgentStepDecision::Kind::FinalAnswer);
+        QCOMPARE(step.answer, answer.message);
+        QVERIFY(provider->requestOptions.last().tools.isEmpty());
+        QVERIFY(!provider->requestOptions.last().nativeToolCalling);
+        QVERIFY(provider->requestOptions.last().continuationNote.contains(QStringLiteral("already done")));
     }
 
     void modelLedQuestionNeedsNoPlan() {

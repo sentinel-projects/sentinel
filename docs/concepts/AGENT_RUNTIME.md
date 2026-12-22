@@ -32,6 +32,27 @@ Tool output is truncated to a bounded preview (default 16 KiB / 120 lines). The 
 
 A repeated identical action is never executed again. Read-only repeats and already successful verification commands get one planning repair. A repeated mutation or other non-observation action also gets one bounded repair, but a final answer is not accepted while that repair is unresolved. A repeat of a call whose previous attempt executed and returned a definitive or transient result (NotFound or Timeout) also gets one bounded repair stating that result, so the planner can choose a different action or answer from existing evidence; invalid, unknown, denied or capability-unavailable repeats keep the immediate fail-closed stop. If the planner still cannot choose a different action, the run stops as stuck rather than reporting success.
 
+## Finishing what was asked (model-led runs)
+
+Small local models describe work instead of doing it, stop after the first of several files, or stay silent about a failed command. Before a model-led run accepts an answer, it compares the task with the tools that actually ran:
+
+- An asked-for change or command that no tool did, a named file that does not exist yet, a command not run again after the last change, and a "fix and verify" task whose last command still fails are each sent back. That one request must be a tool call (`tool_choice: required`) and offers only the tools that do the missing step; in a small folder, paths to read or edit are limited to existing files. At most six such requests are made per run.
+- A question is never pushed into changing or running anything; an answer that only promises to look is sent back once with read-only tools.
+- "I changed / ran / tested it" without a successful tool of that kind, and a test claim without a test result in a command's output, are sent back or marked as not verified.
+- A repeat of what the previous round already did asks for the answer, without tools.
+
+When a long run no longer fits the context window, outdated file contents go first, older output keeps its start and end, and the oldest steps become one line each. The task and the latest two rounds stay.
+
+These checks steer the model. They grant nothing: every call still passes validation, approval and the sandbox.
+
+## Undoing a run
+
+`FileChangeJournal` records each file before an agent run first changes it through `IFileSystemService` (write, edit, patch, move, delete). A run that stops early names the files it changed. "geri al" in the same conversation, IPC `agent.undo` or `sentinel undo <session>` puts them back without a model.
+
+- Only the latest run can be undone, and only until the daemon restarts: contents are kept in memory, up to 8 MiB per file and 64 MiB in total.
+- A file changed again after the run is reported and left alone.
+- Changes made by shell commands are not covered. `.sentinel/` is not rolled back.
+
 ## Final answers and verification recovery
 
 A verified final answer is published as the model's natural-language response. The evidence-derived projection is a fallback when the answer is empty and a mandatory representation only when the observation scope cannot support an absence conclusion (for example, a directory listing with hidden entries excluded or truncated). Claim, permission, approval, and sandbox checks remain authoritative.

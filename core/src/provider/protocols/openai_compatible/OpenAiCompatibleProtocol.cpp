@@ -185,7 +185,9 @@ buildOpenAiCompatibleNativeRequest(const QString& model, const QJsonValue& conte
                 tools.append(openAiCompatibleToolDefinition(tool));
         if (!tools.isEmpty()) {
             body.insert(QStringLiteral("tools"), tools);
-            body.insert(QStringLiteral("tool_choice"), QStringLiteral("auto"));
+            body.insert(QStringLiteral("tool_choice"), options.requireToolCall
+                                                           ? QStringLiteral("required")
+                                                           : QStringLiteral("auto"));
         }
     }
     if (options.structuredOutput) {

@@ -489,6 +489,7 @@ set_tests_properties(test_core_warden PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=of
 add_sentinel_core_test(test_resource_budget core/test_resource_budget.cpp)
 add_sentinel_core_test(test_sentinel_contract core/test_sentinel_contract.cpp)
 add_sentinel_core_test(test_project_space core/test_project_space.cpp)
+add_sentinel_core_test(test_streamed_chat_collector core/test_streamed_chat_collector.cpp)
 add_sentinel_core_test(test_repetition_detector core/test_repetition_detector.cpp)
 add_sentinel_core_test(test_local_tool_providers core/test_local_tool_providers.cpp)
 target_link_libraries(test_local_tool_providers PRIVATE Qt6::Network)

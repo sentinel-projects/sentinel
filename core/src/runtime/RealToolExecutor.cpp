@@ -1755,6 +1755,36 @@ ToolExecutionResult RealToolExecutor::executeWriteFile(const PlannedToolInvocati
             {},
             written.mutations};
 }
+namespace {
+// Seen with Qwen3-1.7B: oldString "return a - b", newString "def add(a, b):\n    return a + b".
+// The line above the match is written again and the file ends up with it twice. When
+// newString starts with exactly the lines that already stand above a unique match, those
+// lines are meant to be replaced too.
+QString withRepeatedContext(const QString& content, const QString& oldText, const QString& newText) {
+    const auto at = content.indexOf(oldText);
+    if (at < 0 || content.indexOf(oldText, at + 1) >= 0)
+        return oldText;
+    const auto lineStart = at == 0 ? 0 : content.lastIndexOf(QLatin1Char('\n'), at - 1) + 1;
+    // The match starts a line: only indentation stands before it.
+    if (!content.mid(lineStart, at - lineStart).trimmed().isEmpty() || lineStart == 0)
+        return oldText;
+    const auto above = content.left(lineStart - 1).split(QLatin1Char('\n'));
+    const auto fresh = newText.split(QLatin1Char('\n'));
+    static const QRegularExpression word(QStringLiteral("\\w{3,}"));
+    for (int lines = int(std::min<qsizetype>({above.size(), fresh.size() - 1, 8})); lines > 0; --lines) {
+        const auto context = above.mid(above.size() - lines);
+        // "}" or a blank line may well be wanted twice; a line with a word in it is not.
+        if (context != fresh.mid(0, lines) || !context.first().contains(word) ||
+            oldText.startsWith(context.first()))
+            continue;
+        return content.mid(lineStart - context.join(QLatin1Char('\n')).size() - 1,
+                           at + oldText.size() -
+                               (lineStart - context.join(QLatin1Char('\n')).size() - 1));
+    }
+    return oldText;
+}
+} // namespace
+
 ToolExecutionResult RealToolExecutor::executeEditFile(const PlannedToolInvocation& invocation,
                                                       QString& cwd) const {
     const auto path = authorizedFilePath(fileSystemService_, invocation, QStringLiteral("path"),
@@ -1810,7 +1840,7 @@ ToolExecutionResult RealToolExecutor::executeEditFile(const PlannedToolInvocatio
     }
     FuzzyEditRequest request;
     request.filePath = path.value->canonicalPath;
-    request.oldString = oldText;
+    request.oldString = withRepeatedContext(QString::fromUtf8(read.value->content), oldText, newText);
     request.newString = newText;
     request.replaceAll =
         getArgument(invocation, QStringLiteral("replaceAll")) == QLatin1String("true");
@@ -2055,7 +2085,14 @@ ToolExecutionResult RealToolExecutor::executeGrep(const PlannedToolInvocation& i
                   .arg(count)
                   .arg(output.join(QLatin1Char('\n')))
         : output.isEmpty() ? QStringLiteral("grep: No matches found for '%1' under '%2'.")
-                                 .arg(pattern, path.value->canonicalPath)
+                                     .arg(pattern, path.value->canonicalPath) +
+                                 // The map names classes and, in a small project, files. Models
+                                 // took a miss there for "the file does not exist".
+                                 (path.value->canonicalPath.endsWith(QLatin1String("/.sentinel/harita.md"))
+                                      ? QStringLiteral(" The map is not complete: this does not mean it is "
+                                                       "absent. Read the file directly or grep the project "
+                                                       "folder.")
+                                      : QString{})
                            : output.join(QLatin1Char('\n'));
     return {cancelled ? ToolExecutionStatus::Cancelled : ToolExecutionStatus::Succeeded, summary,
             std::make_shared<StructuredObservation>(
@@ -2610,6 +2647,12 @@ RealToolExecutor::executeProjectRecord(const PlannedToolInvocation& invocation, 
         return {ToolExecutionStatus::InvalidArguments,
                 QStringLiteral("project-record: kind must be decision, summary, note or todo, and "
                                "text must not be empty.")};
+    // A decision without its reason is a note at best; small models filed summaries as one.
+    if (kind == QLatin1String("decision") &&
+        getArgument(invocation, QStringLiteral("reason")).trimmed().isEmpty())
+        return {ToolExecutionStatus::InvalidArguments,
+                QStringLiteral("project-record: a decision needs its reason. Add reason, or use "
+                               "kind=note.")};
     if (!ProjectSpace::present(cwd))
         return {ToolExecutionStatus::Failed,
                 QStringLiteral("project-record: the open folder has no .sentinel project memory.")};

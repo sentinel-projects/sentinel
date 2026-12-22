@@ -153,6 +153,9 @@ private:
     mutable bool projectClosingAsked_ = false;
     mutable bool unlookedAnswerAsked_ = false;
     mutable bool unbackedClaimAsked_ = false;
+    mutable bool failedCommandAsked_ = false;
+    mutable int undoneTaskAsks_ = 0;
+    mutable bool repeatAnswered_ = false;
     void recordProjectRun(const QString& goal, const QString& answer) const;
     // The Sentinel contract for the JSON-plan path (providers without native tool calls).
     QString contractInstruction(const QString& goal) const;

@@ -4,6 +4,7 @@
 
 #include "sentinel/core/runtime/LocalInference.h"
 #include "sentinel/core/provider/protocols/ollama_chat/OllamaChatProtocol.h"
+#include "sentinel/core/provider/protocols/openai_compatible/StreamedChatCollector.h"
 #include "sentinel/core/chat/ChatImageContent.h"
 #include "sentinel/core/interfaces/IChatProvider.h"
 #include "sentinel/core/network/NetworkPolicyService.h"
@@ -77,7 +78,8 @@ JsonReply postJsonOnce(const QUrl& url, const QJsonObject& body, int timeoutMs,
                        const QMap<QByteArray, QByteArray>& headers = {},
                        const std::shared_ptr<std::atomic_bool>& cancellationToken = {},
                        const std::shared_ptr<ILocalInferenceNetworkFactory>& networkFactory = {},
-                       const std::shared_ptr<const OperationDeadline>& operation = {}) {
+                       const std::shared_ptr<const OperationDeadline>& operation = {},
+                       provider::StreamedChatCollector* stream = nullptr) {
     ProviderTransportTrace trace;
     auto result = [&]() -> JsonReply {
         const auto decision = NetworkPolicyService::instance().check(url);
@@ -112,8 +114,21 @@ JsonReply postJsonOnce(const QUrl& url, const QJsonObject& body, int timeoutMs,
             return stopped;
         }
         QNetworkReply* reply = manager->post(request, serializedRequest);
-        const auto transport = ProviderRequestRuntime::wait(reply, timeoutMs, cancellationToken, {},
-                                                            &trace, operation);
+        const auto consume = [&] {
+            if (!stream ||
+                reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 200)
+                return;
+            stream->feed(reply->readAll());
+            // Closing the connection also stops the local server's generation.
+            if (stream->looping() && reply->isRunning())
+                reply->abort();
+        };
+        const auto transport = ProviderRequestRuntime::wait(reply, timeoutMs, cancellationToken,
+                                                            consume, &trace, operation);
+        if (stream && stream->looping() && !transport.cancelled && !transport.timedOut) {
+            reply->deleteLater();
+            return JsonReply{true, false, QJsonDocument(stream->body()), {}, QNetworkReply::NoError, 200};
+        }
         if (transport.cancelled) {
             reply->deleteLater();
             JsonReply cancelled;
@@ -179,8 +194,15 @@ JsonReply postJsonOnce(const QUrl& url, const QJsonObject& body, int timeoutMs,
         }
 
         const int httpStatus = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        const auto payload = reply->readAll();
+        const auto rest = reply->readAll();
         reply->deleteLater();
+        if (stream)
+            stream->feed(rest);
+        const auto payload =
+            !stream ? rest
+            : stream->body().isEmpty()
+                ? QByteArray{}
+                : QJsonDocument(stream->body()).toJson(QJsonDocument::Compact);
 
         QJsonParseError parseError;
         const auto document = QJsonDocument::fromJson(payload, &parseError);
@@ -278,8 +300,11 @@ JsonReply postJson(const QUrl& url, const QJsonObject& body, int timeoutMs,
                 return expired;
             }
             const int remaining = lifetime->childTimeoutMs(timeoutMs);
+            // A streamed chat body is collected into the usual one; each attempt starts anew.
+            provider::StreamedChatCollector stream;
             return postJsonOnce(url, body, remaining, headers, cancellationToken, networkFactory,
-                                lifetime);
+                                lifetime,
+                                body.value(QStringLiteral("stream")).toBool() ? &stream : nullptr);
         },
         // A caller-chosen bound means "no retry". The default cloud safety bound
         // (retryWithinDeadline) keeps transient retries; each attempt only gets the time left.

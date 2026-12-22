@@ -498,6 +498,14 @@ public:
             options.reasoning, provider::requestProfile(binding_).endpoint);
         for (auto it = reasoningFields.begin(); it != reasoningFields.end(); ++it)
             body.insert(it.key(), it.value());
+        // llama.cpp streams tool calls too. Reading its reply as it comes lets a model that
+        // repeats itself be stopped at once; it used to hold the run for a minute or more.
+        if (options.nativeToolCalling &&
+            provider::requestProfile(binding_).endpoint == ProviderEndpoint::LlamaCpp) {
+            body.insert(QStringLiteral("stream"), true);
+            body.insert(QStringLiteral("stream_options"),
+                        QJsonObject{{QStringLiteral("include_usage"), true}});
+        }
         // Budget the actual serialized native request, including schemas and tool
         // results omitted by ContextEngine's prompt estimate. This is an estimate,
         // not a tokenizer measurement; the provider may still reject the request.
