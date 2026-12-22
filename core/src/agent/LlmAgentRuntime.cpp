@@ -1070,9 +1070,8 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
         });
         if (valid && planAvailable && roundsSinceChecklist_ < 0 && !planRequested_ &&
             worthAPlan(goal) &&
-            std::any_of(
-                decision.toolBatch.cbegin(), decision.toolBatch.cend(),
-                [&](const auto& call) { return changing.contains(call.toolId); })) {
+            std::any_of(decision.toolBatch.cbegin(), decision.toolBatch.cend(),
+                        [&](const auto& call) { return changing.contains(call.toolId); })) {
             planRequested_ = true;
             options.continuationNote = QStringLiteral(
                 "Before changing anything, call todo-write with your plan for this task: one "
