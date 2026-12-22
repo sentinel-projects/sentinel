@@ -516,11 +516,11 @@ fn list_commands_print_readable_text_not_the_whole_state() {
              "models":["Qwen3-4B.gguf"],"reason":""},
             {"provider_id":"ollama","health":"Degraded","catalog":"Unverified","models":[],"reason":""}
         ],
-        "workspace": {"id":"w1","name":"Project","root":"/home/me/project","access":"Active",
+        "workspace": {"id":"w1","name":"Project","root":"/srv/project","access":"Active",
                       "archived":false,"permission":""},
         "workspaces": [
             {"id":"personal","name":"Personal","root":"","access":"Active","archived":false,"permission":""},
-            {"id":"w1","name":"Project","root":"/home/me/project","access":"Active","archived":false,"permission":""},
+            {"id":"w1","name":"Project","root":"/srv/project","access":"Active","archived":false,"permission":""},
             {"id":"old","name":"Old","root":"","access":"Active","archived":true,"permission":""}
         ]
     });
@@ -538,7 +538,7 @@ fn list_commands_print_readable_text_not_the_whole_state() {
     let workspaces = acknowledgement(&["workspace", "list"], "terminal.state", state.clone());
     let text = String::from_utf8(workspaces.stdout).unwrap();
     assert!(text.contains("* Project"), "{text}");
-    assert!(text.contains("/home/me/project"), "{text}");
+    assert!(text.contains("/srv/project"), "{text}");
     assert!(text.contains("(no folder)"), "{text}");
     assert!(!text.contains("Old"), "{text}");
     assert!(!text.contains('{'), "{text}");
