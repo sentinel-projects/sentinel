@@ -441,7 +441,9 @@ private slots:
         QCOMPARE(intent.requestDiagnostics.size(), 1);
         const auto diagnostic = intent.requestDiagnostics.first().toObject();
         QCOMPARE(diagnostic.value("request_id").toString(), reply.requestId);
-        QCOMPARE(diagnostic.value("deadline_ms").toInt(), 60000);
+        // What is left of the 60 seconds; the time spent before the request is taken off.
+        const int left = diagnostic.value("deadline_ms").toInt();
+        QVERIFY2(left > 50000 && left <= 60000, qPrintable(QString::number(left)));
         QCOMPARE(diagnostic.value("category").toString(), QString("Timeout"));
         QCOMPARE(diagnostic.value("total_tokens").toInt(), 38);
         QVERIFY(diagnostic.value("timed_out").toBool());
