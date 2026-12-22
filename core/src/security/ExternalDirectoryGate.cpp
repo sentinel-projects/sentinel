@@ -62,7 +62,7 @@ bool ExternalDirectoryGate::isInsideWorkspace(const QString& path,
                                               const QString& workspaceRoot) const {
     const QString root = PathGuard::canonicalPath(workspaceRoot);
     const QString home = PathGuard::canonicalPath(QDir::homePath());
-    if (root.isEmpty() || root == home || root == QStringLiteral("/"))
+    if (root.isEmpty() || root == home || QDir(root).isRoot())
         return false;
     const QString canonical = resolvePath(path, root);
     return !canonical.isEmpty() && isWithinDirectory(canonical, root) && !isSensitive(canonical);

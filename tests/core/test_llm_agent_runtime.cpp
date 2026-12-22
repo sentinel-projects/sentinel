@@ -894,10 +894,12 @@ private slots:
             !gate.isInsideWorkspace(outside.filePath(QStringLiteral("x.txt")), workspace.path()));
         QVERIFY(!gate.isInsideWorkspace(workspace.filePath(QStringLiteral("../escape")),
                                         workspace.path()));
-        // A workspace bound to the home directory or "/" does not open everything.
+        // A workspace bound to the home directory or a root ("/", "C:/") does not open everything.
         QVERIFY(!gate.isInsideWorkspace(QDir::home().filePath(QStringLiteral("notes.txt")),
                                         QDir::homePath()));
         QVERIFY(!gate.isInsideWorkspace(QStringLiteral("/etc/hosts"), QStringLiteral("/")));
+        QVERIFY(!gate.isInsideWorkspace(QDir(QDir::rootPath()).filePath(QStringLiteral("x.txt")),
+                                        QDir::rootPath()));
         QVERIFY(!gate.isInsideWorkspace(workspace.filePath(QStringLiteral("a")), QString()));
     }
     void agentContextUsesOnlyItsOwnConversation() {
