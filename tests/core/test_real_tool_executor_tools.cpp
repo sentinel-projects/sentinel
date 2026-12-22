@@ -701,8 +701,10 @@ private slots:
         QVERIFY(space.read("Notlar.md").startsWith("# Notlar"));
         QVERIFY(space.read("Notlar.md").contains("Sentinel) pytest kullanma"));
         QVERIFY(record("sil", "x").status != ToolExecutionStatus::Succeeded);
-        QVERIFY(record("decision", "Gerekçesiz").status != ToolExecutionStatus::Succeeded);
-        QVERIFY(!space.read("kararlar.md").contains("Gerekçesiz"));
+        // Kept without a reason too, and the file says so: refusing it made Qwen3-1.7B send
+        // the same call again until the run stopped.
+        QCOMPARE(record("decision", "Gerekçesiz").status, ToolExecutionStatus::Succeeded);
+        QVERIFY(space.read("kararlar.md").contains("Gerekçesiz\n(gerekçe yazılmadı)"));
 #ifdef Q_OS_UNIX
         // A linked memory folder must not lead writes out of the project.
         QTemporaryDir outside;

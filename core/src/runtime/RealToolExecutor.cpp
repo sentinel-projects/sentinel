@@ -2647,12 +2647,6 @@ RealToolExecutor::executeProjectRecord(const PlannedToolInvocation& invocation, 
         return {ToolExecutionStatus::InvalidArguments,
                 QStringLiteral("project-record: kind must be decision, summary, note or todo, and "
                                "text must not be empty.")};
-    // A decision without its reason is a note at best; small models filed summaries as one.
-    if (kind == QLatin1String("decision") &&
-        getArgument(invocation, QStringLiteral("reason")).trimmed().isEmpty())
-        return {ToolExecutionStatus::InvalidArguments,
-                QStringLiteral("project-record: a decision needs its reason. Add reason, or use "
-                               "kind=note.")};
     if (!ProjectSpace::present(cwd))
         return {ToolExecutionStatus::Failed,
                 QStringLiteral("project-record: the open folder has no .sentinel project memory.")};
