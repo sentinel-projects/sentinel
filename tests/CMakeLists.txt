@@ -1,3 +1,11 @@
+# Fedora's build flags turn on link-time optimization. Linking the test programs that way took
+# more than half of the RPM build and ran into the CI time limit; only the shipped programs need
+# it. With -ffat-lto-objects the libraries hold ordinary code too, so a plain link works.
+if(CMAKE_CXX_FLAGS MATCHES "-ffat-lto-objects")
+    add_compile_options(-fno-lto)
+    add_link_options(-fno-lto)
+endif()
+
 if(TARGET sentinel_desktop_portal)
     qt_add_executable(test_portal_shortcuts desktop/test_portal_shortcuts.cpp)
     target_link_libraries(test_portal_shortcuts PRIVATE sentinel_desktop_portal Qt6::Test)
