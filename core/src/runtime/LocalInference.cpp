@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "sentinel/core/runtime/LocalInference.h"
+#include "sentinel/core/provider/protocols/ollama_chat/OllamaChatProtocol.h"
 #include "sentinel/core/chat/ChatImageContent.h"
 #include "sentinel/core/interfaces/IChatProvider.h"
 #include "sentinel/core/network/NetworkPolicyService.h"
@@ -949,6 +950,35 @@ LocalInferenceResponse OllamaLocalInferenceClient::infer(const LocalInferenceReq
     return response;
 }
 
+OllamaLocalInferenceClient::NativeResult OllamaLocalInferenceClient::postNative(
+    const QString& path, const QJsonObject& body,
+    const std::shared_ptr<std::atomic_bool>& cancellationToken,
+    const std::shared_ptr<const OperationDeadline>& operation) const {
+    NativeResult result;
+    if (!endpointAllowed()) {
+        result.error = QStringLiteral("Ollama endpoint must be local loopback HTTP.");
+        result.category = ChatProviderErrorCategory::RequestRejected;
+        return result;
+    }
+    const auto reply = postJson(endpointUrl(path), body, timeoutMs_, {}, cancellationToken,
+                                config_.networkFactory, operation);
+    result.ok = reply.ok;
+    result.body = reply.document.object();
+    result.httpStatus = reply.httpStatus;
+    result.attempts = reply.attempts;
+    result.retrySummary = reply.retrySummary;
+    result.requestId = reply.requestId;
+    if (!reply.ok) {
+        result.error = safeNetworkFailureSummary(
+            reply, QStringLiteral("Ollama request"), timeoutMs_);
+        result.category = reply.category != ChatProviderErrorCategory::None
+                              ? reply.category
+                              : ProviderRequestRuntime::classify(reply.httpStatus, reply.networkError,
+                                                                 reply.timedOut, reply.cancelled);
+    }
+    return result;
+}
+
 QString OllamaLocalInferenceClient::statusSummary() const {
     return endpointAllowed() ? QStringLiteral("Ollama local inference boundary is configured for "
                                               "loopback-only /api/generate.")
@@ -1055,26 +1085,43 @@ LocalInferenceStreamResult OllamaLocalInferenceStreamClient::startStream(
         return result;
     }
 
+    // A structured conversation (system message, earlier turns) goes to /api/chat; a bare
+    // prompt keeps /api/generate.
+    const bool chat = !request.systemPrompt.isEmpty() || !request.history.isEmpty();
     QJsonObject body;
-    body.insert(QStringLiteral("model"), result.model);
-    body.insert(QStringLiteral("prompt"), request.prompt.trimmed());
-    if (!request.images.isEmpty()) {
-        QJsonArray images;
-        for (const auto& image : request.images)
-            images.append(QString::fromLatin1(image.bytes.toBase64()));
-        body.insert(QStringLiteral("images"), images);
-    }
-    body.insert(QStringLiteral("stream"), true);
+    if (chat) {
+        ChatRequestOptions conversation;
+        conversation.systemPrompt = request.systemPrompt;
+        conversation.history = request.history;
+        conversation.images = request.images;
+        conversation.reasoning = request.options.reasoning;
+        conversation.maxOutputTokens = request.options.maxTokens;
+        conversation.temperature = request.options.temperature;
+        conversation.topP = request.options.topP;
+        body = provider::buildOllamaChatRequest(result.model, request.prompt.trimmed(), conversation,
+                                                request.options.loadedContextTokens, true)
+                   .body;
+    } else {
+        body.insert(QStringLiteral("model"), result.model);
+        body.insert(QStringLiteral("prompt"), request.prompt.trimmed());
+        if (!request.images.isEmpty()) {
+            QJsonArray images;
+            for (const auto& image : request.images)
+                images.append(QString::fromLatin1(image.bytes.toBase64()));
+            body.insert(QStringLiteral("images"), images);
+        }
+        body.insert(QStringLiteral("stream"), true);
 
-    auto options = provider::ollamaOptionFields(
-        request.options.reasoning, request.options.maxTokens, request.options.loadedContextTokens);
-    options.insert(QStringLiteral("temperature"), request.options.temperature);
-    options.insert(QStringLiteral("top_p"), request.options.topP);
-    body.insert(QStringLiteral("options"), options);
+        auto options = provider::ollamaOptionFields(
+            request.options.reasoning, request.options.maxTokens, request.options.loadedContextTokens);
+        options.insert(QStringLiteral("temperature"), request.options.temperature);
+        options.insert(QStringLiteral("top_p"), request.options.topP);
+        body.insert(QStringLiteral("options"), options);
+    }
 
     const auto manager = config_.networkFactory ? config_.networkFactory->createManager()
                                                 : std::make_unique<QNetworkAccessManager>();
-    QNetworkRequest networkRequest{endpointUrl(QStringLiteral("/api/generate"))};
+    QNetworkRequest networkRequest{endpointUrl(chat ? QStringLiteral("/api/chat") : QStringLiteral("/api/generate"))};
     networkRequest.setHeader(QNetworkRequest::ContentTypeHeader,
                              QStringLiteral("application/json"));
     networkRequest.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
@@ -1151,8 +1198,13 @@ LocalInferenceStreamResult OllamaLocalInferenceStreamClient::startStream(
             streamError = true;
             return;
         }
-        const auto text = object.value(QStringLiteral("response")).toString();
+        const auto delta = object.value(QStringLiteral("message")).toObject();
+        const auto text = chat ? delta.value(QStringLiteral("content")).toString()
+                               : object.value(QStringLiteral("response")).toString();
         const auto finalChunk = object.value(QStringLiteral("done")).toBool(false);
+        // Reasoning arrives in its own field before the answer; it is not part of it.
+        if (chat && text.isEmpty() && !finalChunk && object.contains(QStringLiteral("message")))
+            return;
         if (text.isEmpty() && !finalChunk) {
             ++sequence;
             ++result.malformedChunkCount;

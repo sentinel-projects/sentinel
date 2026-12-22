@@ -276,6 +276,7 @@ add_library(sentinel_core STATIC
     include/sentinel/core/provider/SelectedEndpointChatProvider.h
     include/sentinel/core/provider/ProviderErrorClassifier.h
     include/sentinel/core/provider/protocols/openai_compatible/OpenAiCompatibleProtocol.h
+    include/sentinel/core/provider/protocols/ollama_chat/OllamaChatProtocol.h
     include/sentinel/core/provider/protocols/anthropic_messages/AnthropicMessagesProtocol.h
     include/sentinel/core/provider/protocols/gemini_generate_content/GeminiGenerateContentProtocol.h
     include/sentinel/core/doomloop/DoomLoopDetector.h
@@ -515,6 +516,7 @@ add_library(sentinel_core STATIC
     src/provider/SelectedEndpointChatProvider.cpp
     src/provider/ProviderErrorClassifier.cpp
     src/provider/protocols/openai_compatible/OpenAiCompatibleProtocol.cpp
+    src/provider/protocols/ollama_chat/OllamaChatProtocol.cpp
     src/provider/protocols/anthropic_messages/AnthropicMessagesProtocol.cpp
     src/provider/protocols/gemini_generate_content/GeminiGenerateContentProtocol.cpp
     src/doomloop/DoomLoopDetector.cpp

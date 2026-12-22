@@ -3,6 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "sentinel/core/runtime/OllamaRuntime.h"
+#include "sentinel/core/provider/protocols/ollama_chat/OllamaChatProtocol.h"
+#include "sentinel/core/runtime/LocalInference.h"
+
+#include <QHash>
+#include <QMutex>
+#include "sentinel/core/runtime/OllamaRuntime.h"
 #include "sentinel/core/model/ModelCategory.h"
 #include "sentinel/core/network/NetworkPolicyService.h"
 #include "sentinel/core/provider/protocols/anthropic_messages/AnthropicMessagesProtocol.h"
@@ -459,6 +465,45 @@ QList<OllamaModelSummary> OllamaHttpRuntimeClient::installedModels(
     return discoverModels(cancellationToken).models;
 }
 
+namespace {
+// Tool, vision and context facts from /api/show. Discovery runs every few seconds, so each
+// installed revision is asked once. A server without the endpoint is not asked again in the
+// same pass: the models stay listed, with those facts unknown.
+void describeOllamaModels(const OllamaConfig& config, int timeoutMs,
+                          QList<OllamaModelSummary>& models,
+                          const std::shared_ptr<std::atomic_bool>& cancellationToken) {
+    static QMutex mutex;
+    static QHash<QString, ModelCapabilities> known;
+    const OllamaLocalInferenceClient client(config, timeoutMs);
+    bool answering = true;
+    for (auto& model : models) {
+        const auto key = QStringList{config.endpoint.toString(), model.name, model.modifiedAt,
+                                     QString::number(model.sizeBytes)}
+                             .join(QLatin1Char('\n'));
+        {
+            QMutexLocker lock(&mutex);
+            if (const auto it = known.constFind(key); it != known.cend()) {
+                model.capabilities = *it;
+                continue;
+            }
+        }
+        if (!answering || (cancellationToken && cancellationToken->load()))
+            continue;
+        const auto shown = client.postNative(QStringLiteral("/api/show"),
+                                             {{QStringLiteral("model"), model.name}},
+                                             cancellationToken);
+        answering = shown.ok;
+        if (!shown.ok)
+            continue;
+        model.capabilities = provider::ollamaModelCapabilities(shown.body);
+        QMutexLocker lock(&mutex);
+        if (known.size() > 512)
+            known.clear();
+        known.insert(key, model.capabilities);
+    }
+}
+} // namespace
+
 OllamaModelDiscoveryResult OllamaHttpRuntimeClient::discoverModels(
     const std::shared_ptr<std::atomic_bool>& cancellationToken) const {
     OllamaModelDiscoveryResult result;
@@ -513,6 +558,7 @@ OllamaModelDiscoveryResult OllamaHttpRuntimeClient::discoverModels(
         model.family = details.value(QStringLiteral("family")).toString();
         result.models.append(std::move(model));
     }
+    describeOllamaModels(config_, timeoutMs, result.models, cancellationToken);
     result.lifecycle = ChatRequestLifecycle::Completed;
     result.errorCategory = ChatProviderErrorCategory::None;
     result.safeDetail = result.models.isEmpty()

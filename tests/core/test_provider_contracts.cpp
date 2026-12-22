@@ -1009,8 +1009,14 @@ void ProviderContractsTest::ollamaDiscoveryContract() {
     QCOMPARE(result.models.size(), count);
     QCOMPARE(int(result.errorCategory), category);
     QCOMPARE(result.succeeded(), category == int(ChatProviderErrorCategory::None));
-    QCOMPARE(server.requests.size(), 1);
+    // The catalog, then one /api/show for what the listed model supports. This fixture has no
+    // such answer: the model stays listed with those facts unknown.
+    QCOMPARE(server.requests.size(), count > 0 ? 2 : 1);
     QCOMPARE(server.requests.first().target, QByteArray("/api/tags"));
+    if (count > 0) {
+        QCOMPARE(server.requests.last().target, QByteArray("/api/show"));
+        QCOMPARE(result.models.first().capabilities.nativeToolCalling, CapabilitySupport::Unknown);
+    }
 }
 void ProviderContractsTest::reportedCapabilitiesKeepUnknownDistinct() {
     ProviderHttpFixture server;
@@ -1078,10 +1084,12 @@ void ProviderContractsTest::ollamaRejectsNativeCapabilities() {
     settings.setNetworkMode("LocalOnly");
     ModelService service(&settings);
     auto provider = service.constructProvider({"ollama", "fixture"});
+    // Native tools go through /api/chat (test_local_tool_providers); structured output is
+    // still rejected, alone or together with tools.
     for (bool native : {true, false}) {
         ChatRequestOptions options;
         options.nativeToolCalling = native;
-        options.structuredOutput = !native;
+        options.structuredOutput = true;
         const auto reply = provider->sendRequest("unsupported", options);
         QVERIFY(!reply.success);
         QCOMPARE(reply.category, ChatProviderErrorCategory::CapabilityUnsupported);

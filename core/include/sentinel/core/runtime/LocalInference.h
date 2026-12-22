@@ -310,6 +310,21 @@ public:
     LocalInferenceResponse infer(const LocalInferenceRequest& request) override;
     QString statusSummary() const override;
 
+    // One JSON request to Ollama's native API ("/api/chat", "/api/show"), loopback only.
+    struct NativeResult {
+        bool ok = false;
+        QJsonObject body;
+        QString error;
+        int httpStatus = 0;
+        int attempts = 1;
+        QString retrySummary;
+        QString requestId;
+        ChatProviderErrorCategory category = ChatProviderErrorCategory::None;
+    };
+    NativeResult postNative(const QString& path, const QJsonObject& body,
+                            const std::shared_ptr<std::atomic_bool>& cancellationToken = {},
+                            const std::shared_ptr<const OperationDeadline>& operation = {}) const;
+
 private:
     QUrl endpointUrl(const QString& path) const;
     bool endpointAllowed() const;

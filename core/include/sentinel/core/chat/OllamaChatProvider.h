@@ -31,6 +31,12 @@ public:
     bool supportsBoundedStreaming() const override {
         return true;
     }
+    // Through /api/chat: a system message, earlier turns, tool calls and their results.
+    bool supportsStructuredConversation() const override {
+        return true;
+    }
+    // Context size to request (num_ctx); 0 keeps the server's own default.
+    void setContextTokens(int tokens) { contextTokens_ = tokens; }
     ChatProviderReply
     sendMessageStreaming(const QString& message, const std::function<void(const QString&)>& onDelta,
                          const std::shared_ptr<std::atomic_bool>& cancellationToken) override;
@@ -47,6 +53,7 @@ public:
     }
 
 private:
+    ChatProviderReply sendChat(const QString& message, const ChatRequestOptions& options);
     ChatProviderReply streamMessage(const QString& message,
                                     const std::function<void(const QString&)>& onDelta,
                                     const std::shared_ptr<std::atomic_bool>& cancellationToken,
@@ -55,7 +62,9 @@ private:
                                     ReasoningControl reasoning = ReasoningControl::Default,
                                     std::shared_ptr<const OperationDeadline> operation = {},
                                     std::optional<double> temperature = {},
-                                    std::optional<double> topP = {});
+                                    std::optional<double> topP = {},
+                                    const QString& systemPrompt = {},
+                                    const QList<ChatTurn>& history = {});
     ChatProviderReply sendMessageWithToken(
         const QString& message, const std::shared_ptr<std::atomic_bool>& cancellationToken,
         const QList<ChatImage>& images = {}, int deadlineMs = 0, int maxOutputTokens = 0,
@@ -65,6 +74,7 @@ private:
     OllamaConfig config_;
     int timeoutMs_ = 30000;
     QString selectedModel_;
+    int contextTokens_ = 0;
     std::optional<OllamaModelDiscoveryResult> discoverySnapshot_;
 };
 

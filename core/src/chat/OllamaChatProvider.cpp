@@ -4,6 +4,8 @@
 
 #include "sentinel/core/chat/OllamaChatProvider.h"
 
+#include "sentinel/core/provider/ProviderCapabilityNormalizer.h"
+#include "sentinel/core/provider/protocols/ollama_chat/OllamaChatProtocol.h"
 #include "sentinel/core/runtime/LocalInference.h"
 
 #include <QUuid>
@@ -99,14 +101,79 @@ ChatProviderReply OllamaChatProvider::sendRequest(const QString& message,
     if (auto stopped =
             stoppedProviderOperation(options.cancellationToken, options.operationDeadline))
         return *stopped;
-    if (options.inferenceTimeout.requested() || options.nativeToolCalling ||
-        options.structuredOutput)
+    if (options.inferenceTimeout.requested() || options.structuredOutput)
         return IChatProvider::sendRequest(message, options);
+    if (options.nativeToolCalling || !options.systemPrompt.isEmpty() || !options.history.isEmpty())
+        return enforceProviderOperationStop(sendChat(message, options), options.cancellationToken,
+                                            options.operationDeadline);
     return enforceProviderOperationStop(
         sendMessageWithToken(message, options.cancellationToken, options.images, options.deadlineMs,
                              options.maxOutputTokens, options.reasoning, options.operationDeadline,
                              options.temperature, options.topP),
         options.cancellationToken, options.operationDeadline);
+}
+
+ChatProviderReply OllamaChatProvider::sendChat(const QString& message,
+                                              const ChatRequestOptions& options) {
+    if (message.trimmed().isEmpty())
+        return failureReply(QStringLiteral("Prompt is blank."),
+                            ChatProviderErrorCategory::RequestRejected);
+    const auto model = selectedModel_.trimmed();
+    if (model.isEmpty())
+        return failureReply(QStringLiteral("An Ollama model must be selected explicitly."),
+                            ChatProviderErrorCategory::ModelNotFound);
+    const auto request = provider::buildOllamaChatRequest(
+        model, message, options,
+        contextTokens_ > 0 ? std::optional<int>(contextTokens_) : std::nullopt, false);
+    if (!request.error.isEmpty())
+        return failureReply(request.error, ChatProviderErrorCategory::MalformedResponse,
+                            ChatProviderReply::Error::InvalidResponse);
+    const OllamaLocalInferenceClient client(config_, options.deadlineMs > 0 ? options.deadlineMs
+                                                                            : timeoutMs_);
+    const auto result = client.postNative(QStringLiteral("/api/chat"), request.body,
+                                          options.cancellationToken, options.operationDeadline);
+    const auto withTransport = [&](ChatProviderReply reply) {
+        reply.httpStatus = result.httpStatus;
+        reply.attempts = result.attempts;
+        reply.retrySummary = result.retrySummary;
+        reply.requestId = result.requestId;
+        provider::applyOutcomeToDiagnostics(provider::normalizeOllamaOutcome(result.body),
+                                            reply.diagnostics);
+        return reply;
+    };
+    if (!result.ok) {
+        // Ollama answers 400 when the model's template takes no tools.
+        const bool toolsRejected = options.nativeToolCalling && result.httpStatus == 400;
+        return withTransport(failureReply(
+            toolsRejected ? QStringLiteral("Ollama rejected the tool request; model '%1' may not "
+                                           "support tools.").arg(model)
+                          : result.error,
+            toolsRejected ? ChatProviderErrorCategory::CapabilityUnsupported : result.category,
+            toolsRejected ? ChatProviderReply::Error::CapabilityRejected
+                          : ChatProviderReply::Error::ProviderFailure));
+    }
+    const auto parsed = provider::parseOllamaChatResponse(result.body, options.tools);
+    if (!parsed.valid || !parsed.error.isEmpty())
+        return withTransport(failureReply(
+            parsed.valid ? parsed.error : QStringLiteral("Ollama chat reply has no message."),
+            ChatProviderErrorCategory::MalformedResponse,
+            ChatProviderReply::Error::InvalidResponse));
+    if (parsed.outputLimit) {
+        auto reply = failureReply(
+            QStringLiteral("Provider output limit reached before a complete answer "
+                           "(done_reason=length); no success was accepted."),
+            ChatProviderErrorCategory::RequestRejected, ChatProviderReply::Error::InvalidResponse);
+        reply.completion = ResponseCompletion::Truncated;
+        return withTransport(reply);
+    }
+    if (parsed.text.trimmed().isEmpty() && parsed.toolCalls.isEmpty())
+        return withTransport(failureReply(QStringLiteral("Ollama returned no text or tool call."),
+                                          ChatProviderErrorCategory::MalformedResponse,
+                                          ChatProviderReply::Error::InvalidResponse));
+    ChatProviderReply reply{true, parsed.text, {}};
+    reply.lifecycle = ChatRequestLifecycle::Completed;
+    reply.toolCalls = parsed.toolCalls;
+    return withTransport(reply);
 }
 
 ChatProviderReply OllamaChatProvider::sendMessageWithToken(
@@ -229,7 +296,7 @@ ChatProviderReply OllamaChatProvider::sendMessageStreaming(
     return enforceProviderOperationStop(
         streamMessage(message, onDelta, token, options.images, deadlineMs, maxOutputTokens,
                       options.requireBoundedStreaming, options.reasoning, options.operationDeadline,
-                      options.temperature, options.topP),
+                      options.temperature, options.topP, options.systemPrompt, options.history),
         token, options.operationDeadline);
 }
 
@@ -238,7 +305,7 @@ ChatProviderReply OllamaChatProvider::streamMessage(
     const std::shared_ptr<std::atomic_bool>& cancellationToken, const QList<ChatImage>& images,
     int deadlineMs, int maxOutputTokens, bool requireBoundedStreaming, ReasoningControl reasoning,
     std::shared_ptr<const OperationDeadline> operation, std::optional<double> temperature,
-    std::optional<double> topP) {
+    std::optional<double> topP, const QString& systemPrompt, const QList<ChatTurn>& history) {
     const auto trimmed = message.trimmed();
     if (trimmed.isEmpty())
         return failureReply(QStringLiteral("Prompt is blank."),
@@ -297,6 +364,10 @@ ChatProviderReply OllamaChatProvider::streamMessage(
     request.options.temperature = temperature.value_or(0.7);
     request.options.topP = topP.value_or(0.9);
     request.options.maxTokens = maxOutputTokens;
+    request.systemPrompt = systemPrompt;
+    request.history = history;
+    if (contextTokens_ > 0 && (!systemPrompt.isEmpty() || !history.isEmpty()))
+        request.options.loadedContextTokens = contextTokens_;
     request.options.streamingRequested = true;
     request.options.cancellationToken = cancellationToken;
     request.options.operationDeadline = operation;
