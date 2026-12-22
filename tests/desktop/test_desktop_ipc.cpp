@@ -229,6 +229,8 @@ struct RuntimePeer : Peer {
     bool holdHistory = true;
     bool holdExtensions = false;
     bool holdProfileMutations = false;
+    bool failSecondProjectionPage = false;
+    int projectionReads = 0;
     QList<QJsonObject> profileMutations;
     QJsonObject extensionsRequest, extensionActionRequest;
     static QJsonValue emptyValue(const QString& type) {
@@ -296,7 +298,16 @@ struct RuntimePeer : Peer {
                     const auto type = field.value("type").toString();
                     properties[it.key()] = emptyValue(type);
                 }
-                payload = {{"page", 0}, {"pages", 1}, {"properties", properties}};
+                const int page = request.value("payload").toObject().value("page").toInt();
+                projectionReads += page == 0 ? 1 : 0;
+                if (page == 1) {
+                    failSecondProjectionPage = false;
+                    send(socket, frame("error", request.value("id").toString(), name,
+                                       {{"code", "request-limit"}}));
+                    continue;
+                }
+                const int pages = failSecondProjectionPage || page > 0 ? 3 : 1;
+                payload = {{"page", page}, {"pages", pages}, {"properties", properties}};
             } else if (name == "desktop.settings") {
                 payload = {{"values", QJsonObject{}}};
             } else if (name == "session.list") {
@@ -781,6 +792,25 @@ private slots:
         QCOMPARE(adapter.messages().size(), 2);
         transport.disconnectFromDaemon();
         QVERIFY(!adapter.historyLoaded());
+    }
+    // The pages after a failed one still arrive. They must not stop the next refresh.
+    void projectionIsReadAgainAfterOnePageFails() {
+        RuntimePeer peer;
+        peer.failSecondProjectionPage = true;
+        DaemonClient transport(peer.path, 3000, 1000);
+        sentinel::desktop::DesktopRuntimeClient adapter(transport);
+        QVERIFY(peer.connect(transport));
+        QTRY_VERIFY(([&] {
+            peer.pump();
+            return peer.projectionReads == 1 && !peer.failSecondProjectionPage;
+        })());
+        QVERIFY(!adapter.ready());
+        QTRY_VERIFY_WITH_TIMEOUT(([&] {
+                                     peer.pump();
+                                     return adapter.ready();
+                                 })(),
+                                 6000);
+        QVERIFY(peer.projectionReads >= 2);
     }
     // The greeting/welcome screen depends on conversationHistoryMessageCount
     // staying at zero while a session only holds the startup system notice.

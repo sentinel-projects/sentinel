@@ -830,6 +830,11 @@ void DesktopRuntimeClient::onResponse(const QString& id, const QString& name,
             emit operationFailed("malformed-projection");
             return;
         }
+        // An earlier page failed, which ended this read. Counting on would leave the counter
+        // below zero, and the refresh timer waits for zero.
+        if (page > 0 && m_projectionRemaining <= 0) {
+            return;
+        }
         if (page == 0) {
             m_projection.clear();
         }
