@@ -9553,6 +9553,10 @@ bool ApplicationController::startAgentLoopRun(const QString& goal, const QList<C
 
     activeAgentSessionId_ = agentRuntime_->createSession();
     activeAgentGoal_ = goal;
+    activeAgentRanCommands_ = false;
+    if (auto* executor = dynamic_cast<RealToolExecutor*>(toolExecutor_.get()))
+        executor->setChangeJournal(&agentChanges_);
+    agentChanges_.begin(activeConversationId_);
     AgentSessionOptions options;
     if (workspaceSettings_) options.responseProfileInstructions = workspaceSettings_->responseProfileInstructions();
     for (const auto& attachment : attachments)
@@ -9804,7 +9808,79 @@ QString ApplicationController::agentApprovalRequestText(const AgentLoopState& st
              targets.isEmpty() ? QString{} : QStringLiteral(" → ") + targets.join(QStringLiteral(", ")));
 }
 
+namespace {
+QString shortFileList(const QStringList& paths, const QString& root) {
+    QStringList names;
+    for (const auto& path : paths.mid(0, 8))
+        names << (!root.isEmpty() && path.startsWith(root + QLatin1Char('/'))
+                      ? QDir(root).relativeFilePath(path)
+                      : path);
+    if (paths.size() > 8)
+        names << QStringLiteral("+%1").arg(paths.size() - 8);
+    return names.join(QStringLiteral(", "));
+}
+} // namespace
+
+bool ApplicationController::isUndoRequest(const QString& text) {
+    const auto request = QLocale(QLocale::Turkish).toLower(text.trimmed());
+    return request == QStringLiteral("geri al") || request == QStringLiteral("gerial") ||
+           request == QStringLiteral("undo");
+}
+
+QStringList ApplicationController::undoableFiles(const QString& conversationId) const {
+    if (agentLoopActive() || conversationId.isEmpty() || agentChanges_.owner() != conversationId)
+        return {};
+    return agentChanges_.changedFiles();
+}
+
+ApplicationController::AgentUndoReport
+ApplicationController::undoLastAgentRun(const QString& request) {
+    AgentUndoReport report;
+    const auto* executor = dynamic_cast<const RealToolExecutor*>(toolExecutor_.get());
+    if (!executor || agentLoopActive() || undoableFiles(activeConversationId_).isEmpty()) {
+        report.summary = QStringLiteral("Geri alınacak bir dosya değişikliği yok.");
+    } else {
+        report.files = agentChanges_.undo(*executor->fileSystemService());
+        const auto root = selectedWorkspaceRoot();
+        const auto& files = report.files;
+        QStringList lines;
+        if (!files.restored.isEmpty())
+            lines << QStringLiteral("↩️ Eski hâline döndü: %1").arg(shortFileList(files.restored, root));
+        if (!files.removed.isEmpty())
+            lines << QStringLiteral("🗑️ Koşunun oluşturduğu dosya silindi: %1")
+                         .arg(shortFileList(files.removed, root));
+        if (!files.changedSince.isEmpty())
+            lines << QStringLiteral("⚠️ Koşudan sonra değişmiş, dokunulmadı: %1")
+                         .arg(shortFileList(files.changedSince, root));
+        if (!files.failed.isEmpty())
+            lines << QStringLiteral("⚠️ Geri alınamadı: %1").arg(shortFileList(files.failed, root));
+        if (activeAgentRanCommands_)
+            lines << QStringLiteral("Bu koşuda çalışan komutların yaptığı değişiklikler geri alınmaz.");
+        report.summary = lines.join(QStringLiteral("\n"));
+        if (files.any() && !root.isEmpty() && ProjectSpace::present(root))
+            ProjectSpace(root).recordRun(QStringLiteral("geri al: %1").arg(activeAgentGoal_),
+                                         files.restored + files.removed, {},
+                                         QStringLiteral("Koşunun dosya değişiklikleri geri alındı"),
+                                         true);
+    }
+    if (!request.isEmpty())
+        persistActiveConversationMessage(chatSession_->appendUserMessage(request));
+    appendAgentLoopChatMessage(report.summary, true);
+    return report;
+}
+
 void ApplicationController::onAgentLoopFinished(const AgentLoopState& state) {
+    const bool stopped = state.phase == AgentLoopPhase::Failed ||
+                         state.phase == AgentLoopPhase::Stuck ||
+                         state.phase == AgentLoopPhase::Cancelled;
+    if (stopped || state.phase == AgentLoopPhase::Completed) {
+        if (const auto* executor = dynamic_cast<const RealToolExecutor*>(toolExecutor_.get()))
+            agentChanges_.finish(*executor->fileSystemService());
+        activeAgentRanCommands_ =
+            std::any_of(state.steps.cbegin(), state.steps.cend(), [](const auto& step) {
+                return step.toolId == QLatin1String("run-command");
+            });
+    }
 
     QString finalText;
     switch (state.phase) {
@@ -9874,6 +9950,15 @@ void ApplicationController::onAgentLoopFinished(const AgentLoopState& state) {
             ProjectSpace(root).recordRun(state.goal.isEmpty() ? activeAgentGoal_ : state.goal,
                                          changed, {}, outcome, true);
         }
+    }
+
+    // A run that stopped halfway may leave files broken: say which, and how to take it back.
+    if (stopped) {
+        const auto changed = agentChanges_.changedFiles();
+        if (!changed.isEmpty())
+            finalText += QStringLiteral("\n\n↩️ Bu koşu şu dosyaları değiştirdi: %1. "
+                                        "Eski hâline döndürmek için **geri al** yaz.")
+                             .arg(shortFileList(changed, selectedWorkspaceRoot()));
     }
 
     if (!finalText.isEmpty()) {

@@ -1873,6 +1873,37 @@ void DaemonIpcServer::handleRequest(const QJsonObject& message, QLocalSocket* so
         error(socket, id, "invalid-state");
         return;
     }
+    if (name == "agent.undo") {
+        const auto report = m_controller->undoLastAgentRun();
+        reply({{"restored", QJsonArray::fromStringList(report.files.restored)},
+               {"removed", QJsonArray::fromStringList(report.files.removed)},
+               {"changed_since", QJsonArray::fromStringList(report.files.changedSince)},
+               {"failed", QJsonArray::fromStringList(report.files.failed)},
+               {"summary", report.summary}});
+        return;
+    }
+    // "geri al" as a message takes back the latest agent run of this conversation. It never
+    // reaches a model: no model is needed, and none may guess what to undo.
+    const auto typed = payload.value("text").toString();
+    if ((name == "agent.start" || (name == "chat.send" && !m_controller->undoableFiles(sid).isEmpty())) &&
+        core::ApplicationController::isUndoRequest(typed)) {
+        m_sessionId = sid;
+        m_runId = uuid();
+        m_kind = "agent";
+        m_agentTurnId.clear();
+        m_outputTruncated = false;
+        m_state = "running";
+        m_clients[socket].sessions.insert(sid);
+        reply({{"run_id", m_runId}, {"session_id", sid}});
+        publishEvent("run.started", session(sid));
+        const auto report = m_controller->undoLastAgentRun(typed.trimmed());
+        m_output = report.summary;
+        m_state = "completed";
+        publishEvent("run.completed", {{"text", report.summary},
+                                       {"terminal_reason", QString{}},
+                                       {"completion_status", "Completed"}});
+        return;
+    }
     const auto selection = m_controller->currentWorkspaceModelSelection();
     // #43: a llama.cpp listener answers with whatever model it has loaded, regardless of the
     // requested name. When the runtime reports a different loaded model, refuse the run.

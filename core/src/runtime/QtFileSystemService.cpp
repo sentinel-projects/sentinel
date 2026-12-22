@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "sentinel/core/runtime/IFileSystemService.h"
 #include "sentinel/core/runtime/SecureFileMutationBackend.h"
+#include "sentinel/core/runtime/FileChangeJournal.h"
 #include "sentinel/core/security/ExternalDirectoryGate.h"
 #include "sentinel/core/security/PathGuard.h"
 #include <QDir>
@@ -353,6 +354,8 @@ FileSystemResult<FileWrite> QtFileSystemService::writeFile(const AuthorizedPath&
                                   FileSystemFailure::PermissionDenied);
     if (const auto security = validateFinal(path, true); security != FileSystemFailure::None)
         return failure<FileWrite>(FileSystemOperation::WriteFile, path.canonicalPath, security);
+    if (journal_)
+        journal_->captureBefore(*this, path);
 #if defined(Q_OS_UNIX)
     return securefs::writeFile(path, bytes, makeParents);
 #elif defined(Q_OS_WIN)
@@ -403,6 +406,8 @@ FileSystemResult<bool> QtFileSystemService::deleteFile(const AuthorizedPath& pat
                              FileSystemFailure::PermissionDenied);
     if (const auto security = validateFinal(path); security != FileSystemFailure::None)
         return failure<bool>(FileSystemOperation::Delete, path.canonicalPath, security);
+    if (journal_)
+        journal_->captureBefore(*this, path);
 #if defined(Q_OS_UNIX)
     return securefs::deleteFile(path);
 #elif defined(Q_OS_WIN)
@@ -432,6 +437,10 @@ FileSystemResult<FileMove> QtFileSystemService::moveFile(const AuthorizedPath& s
                                  FileSystemFailure::PermissionDenied);
     if (const auto security = validateFinal(source); security != FileSystemFailure::None)
         return failure<FileMove>(FileSystemOperation::Move, source.canonicalPath, security);
+    if (journal_) {
+        journal_->captureBefore(*this, source);
+        journal_->captureBefore(*this, destination);
+    }
 #if defined(Q_OS_UNIX)
     if (const auto security = validateFinal(destination, true); security != FileSystemFailure::None)
         return failure<FileMove>(FileSystemOperation::Move, destination.canonicalPath, security);

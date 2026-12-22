@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
+
+#include "sentinel/core/runtime/FileChangeJournal.h"
 #include "sentinel/core/app/StorageAdmission.h"
 
 #include "sentinel/core/chat/ChatModeService.h"
@@ -1945,6 +1947,17 @@ public:
     static QString voiceConversationTitle();
     // Root folder of the selected workspace (the open project); empty when none.
     QString selectedWorkspaceRoot() const;
+    // Undo of the latest agent run's file changes ("geri al").
+    static bool isUndoRequest(const QString& text);
+    // Files that run left changed, when it belongs to `conversationId` and nothing is running.
+    QStringList undoableFiles(const QString& conversationId) const;
+    struct AgentUndoReport {
+        FileChangeJournal::UndoResult files;
+        QString summary; // one or more lines for the user
+    };
+    // Puts the files back and records the outcome in the active conversation. `request` is
+    // what the user typed; empty when the undo did not come from a message.
+    AgentUndoReport undoLastAgentRun(const QString& request = {});
     void enterVoiceConversation();
     void leaveVoiceConversation();
     Q_INVOKABLE bool regenerateChatResponse(int userMessageId);
@@ -2179,6 +2192,8 @@ private:
     std::unique_ptr<IAgentStepPlanner> agentStepPlanner_;
     std::unique_ptr<IApprovalPolicy> approvalPolicy_;
     std::unique_ptr<ISandboxPolicy> sandboxPolicy_;
+    // Outlives the executor, whose filesystem service records into it.
+    FileChangeJournal agentChanges_;
     std::unique_ptr<IToolExecutor> toolExecutor_;
     std::unique_ptr<IProviderCatalog> providerCatalog_;
     std::unique_ptr<IModelRouter> modelRouter_;
@@ -2357,6 +2372,8 @@ private:
     QString voiceReturnConversationId_;
     // The goal of the latest agent run, for the project run log.
     QString activeAgentGoal_;
+    // The latest run executed shell commands, whose effects an undo does not cover.
+    bool activeAgentRanCommands_ = false;
 };
 
 } // namespace sentinel::core

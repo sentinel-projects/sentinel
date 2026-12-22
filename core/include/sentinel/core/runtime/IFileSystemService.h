@@ -14,6 +14,7 @@
 namespace sentinel::core {
 
 class ExternalDirectoryGate;
+class FileChangeJournal;
 
 enum class FileSystemAccess { Read, Write };
 enum class FileMutationKind { Created, Modified, Deleted, MovedFrom, MovedTo };
@@ -133,6 +134,8 @@ public:
     void setExternalDirectoryGate(const ExternalDirectoryGate* gate) {
         gate_ = gate;
     }
+    // Records files before they change, so an agent run can be undone; null records nothing.
+    void setChangeJournal(FileChangeJournal* journal) { journal_ = journal; }
     FileSystemResult<AuthorizedPath> resolve(const QString& raw, const QString& cwd,
                                              FileSystemAccess access) const override;
     FileSystemResult<AuthorizedPath> revalidateAuthorized(const AuthorizedPath& path,
@@ -156,6 +159,7 @@ public:
 private:
     FileSystemFailure validateFinal(const AuthorizedPath& path, bool creating = false) const;
     const ExternalDirectoryGate* gate_ = nullptr;
+    FileChangeJournal* journal_ = nullptr;
 };
 
 } // namespace sentinel::core

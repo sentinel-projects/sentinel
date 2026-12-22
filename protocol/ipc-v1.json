@@ -126,7 +126,10 @@
       "value": "object"
     },
     "resources.sample": {},
-    "daemon.doctor": {}
+    "daemon.doctor": {},
+    "agent.undo": {
+      "session_id": "string"
+    }
   },
   "events": {
     "run.started": {
@@ -382,6 +385,13 @@
       "recent_errors": "array",
       "problems": "array",
       "healthy": "boolean"
+    },
+    "agent.undo": {
+      "restored": "array",
+      "removed": "array",
+      "changed_since": "array",
+      "failed": "array",
+      "summary": "string"
     }
   },
   "capabilities": [

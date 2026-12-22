@@ -44,6 +44,7 @@ pub const COMMANDS: &[(&str, &[(&str, &str)])] = &[
 ("backup.transfer", &[("action", "string"), ("value", "object")]),
 ("resources.sample", &[]),
 ("daemon.doctor", &[]),
+("agent.undo", &[("session_id", "string")]),
 ];
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "name", content = "payload")]
@@ -126,6 +127,8 @@ BackupTransfer {action: String, value: serde_json::Value},
 ResourcesSample {},
 #[serde(rename = "daemon.doctor")]
 DaemonDoctor {},
+#[serde(rename = "agent.undo")]
+AgentUndo {session_id: String},
 }
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "name", content = "payload")]
@@ -208,6 +211,8 @@ BackupTransfer {result: serde_json::Value},
 ResourcesSample {cpu: serde_json::Value, memory: serde_json::Value, power: serde_json::Value, disk: serde_json::Value, gpus: Vec<serde_json::Value>, compute_gpu: f64},
 #[serde(rename = "daemon.doctor")]
 DaemonDoctor {system: serde_json::Value, programs: Vec<serde_json::Value>, sandbox: serde_json::Value, provider: serde_json::Value, path: String, recent_errors: Vec<serde_json::Value>, problems: Vec<serde_json::Value>, healthy: bool},
+#[serde(rename = "agent.undo")]
+AgentUndo {restored: Vec<serde_json::Value>, removed: Vec<serde_json::Value>, changed_since: Vec<serde_json::Value>, failed: Vec<serde_json::Value>, summary: String},
 }
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "name", content = "payload")]

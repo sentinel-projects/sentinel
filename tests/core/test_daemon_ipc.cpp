@@ -91,6 +91,31 @@ public:
         return step;
     }
 };
+// Breaks a file with write-file, creates another, then gives up.
+class BreakingPlanner final : public core::IAgentStepPlanner {
+public:
+    explicit BreakingPlanner(QString root) : root_(std::move(root)) {}
+    core::AgentStepDecision nextStep(const QString&,
+                                     const QList<core::AgentStepRecord>& history) const override {
+        core::AgentStepDecision step;
+        if (history.size() < 2) {
+            step.kind = core::AgentStepDecision::Kind::ToolCall;
+            step.toolId = step.toolName = QStringLiteral("write-file");
+            step.riskLevel = core::ToolRiskLevel::Medium;
+            step.arguments = {{QStringLiteral("path"),
+                               root_ + (history.isEmpty() ? QStringLiteral("/selam.py")
+                                                          : QStringLiteral("/yeni.py"))},
+                              {QStringLiteral("content"), QStringLiteral("if ad == \":\n")}};
+        } else {
+            step.kind = core::AgentStepDecision::Kind::GiveUp;
+            step.reason = QStringLiteral("fixture gave up");
+        }
+        return step;
+    }
+
+private:
+    QString root_;
+};
 class FixtureExecutor final : public core::IToolExecutor {
 public:
     core::ToolExecutionResult execute(const core::ToolExecutionRequest&) const override {
@@ -1265,6 +1290,82 @@ private slots:
         // Leaving without entering changes nothing.
         h.controller->leaveVoiceConversation();
         QCOMPARE(h.controller->activeConversationId(), written);
+    }
+
+    // A failed run left a file broken (seen with Qwen3-4B). Its notice names the files, and
+    // "geri al" puts them back without asking a model.
+    void failedRunCanBeTakenBack_data() {
+        QTest::addColumn<bool>("typed");
+        QTest::newRow("message") << true;
+        QTest::newRow("agent.undo") << false;
+    }
+    void failedRunCanBeTakenBack() {
+#ifndef Q_OS_UNIX
+        QSKIP("Daemon IPC peer authentication requires SO_PEERCRED (Unix-only).");
+#endif
+        QFETCH(bool, typed);
+        QTemporaryDir project;
+        const auto root = QFileInfo(project.path()).canonicalFilePath();
+        QVERIFY(core::ProjectSpace(root).ensure());
+        QFile file(root + QStringLiteral("/selam.py"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("saglam\n");
+        file.close();
+        core::AppSettings settings(std::make_unique<core::InMemorySettingsStore>(),
+                                   core::inMemoryTestCredentialStore());
+        Harness h(test::DeterministicChatReply::Final, true, &settings, true,
+                  std::make_unique<BreakingPlanner>(root));
+        h.server->setSettings(&settings);
+        h.controller->attachControlledTaskSettings(settings);
+        QVERIFY(h.server->startServer(h.path));
+        QLocalSocket s;
+        hello(s, h.path);
+        const auto workspace = request(s, "workspace.create", {{"name", "Undo"}, {"template", "Coding"}})["payload"]
+                                   .toObject().value("workspace_id");
+        request(s, "workspace.root", {{"workspace_id", workspace}, {"path", root}});
+        request(s, "workspace.select", {{"workspace_id", workspace}});
+        const auto id = request(s, "session.create", {{"title", "undo"}})["payload"]
+                            .toObject()["session_id"].toString();
+        // Nothing to undo yet: said plainly, no run is started for it.
+        QVERIFY(request(s, "agent.undo", {{"session_id", id}})["payload"].toObject()["summary"]
+                    .toString().contains(QStringLiteral("yok")));
+        QCOMPARE(request(s, "agent.start", {{"session_id", id}, {"text", "perform action"}})["type"].toString(),
+                 QString("response"));
+        QElapsedTimer timer;
+        timer.start();
+        while (h.controller->agentLoopActive() && timer.elapsed() < 15000) {
+            if (h.controller->agentAwaitingApproval())
+                QVERIFY(h.controller->respondToAgentApproval(true));
+            QTest::qWait(10);
+        }
+        QVERIFY(!h.controller->agentLoopActive());
+        const auto read = [&] {
+            QFile current(root + QStringLiteral("/selam.py"));
+            return current.open(QIODevice::ReadOnly) ? current.readAll() : QByteArray();
+        };
+        QCOMPARE(read(), QByteArray("if ad == \":\n"));
+        QTRY_COMPARE(h.controller->undoableFiles(id).size(), 2);
+        QVERIFY(h.controller->undoableFiles(QStringLiteral("another-conversation")).isEmpty());
+        const auto notice = h.controller->chatHistory().last().content;
+        QVERIFY2(notice.contains(QStringLiteral("selam.py, yeni.py")), qPrintable(notice));
+        QVERIFY(notice.contains(QStringLiteral("geri al")));
+        QTest::qWait(50);
+
+        // Fresh connections: the first one has the run's events queued before any reply.
+        QLocalSocket undoSocket, afterSocket;
+        hello(undoSocket, h.path);
+        hello(afterSocket, h.path);
+        const auto reply = typed ? request(undoSocket, "agent.start", {{"session_id", id}, {"text", "Geri al"}})
+                                 : request(undoSocket, "agent.undo", {{"session_id", id}});
+        QVERIFY2(reply["type"].toString() == QString("response"), QJsonDocument(reply).toJson());
+        QCOMPARE(read(), QByteArray("saglam\n"));
+        QVERIFY(!QFile::exists(root + QStringLiteral("/yeni.py")));
+        QVERIFY(h.controller->chatHistory().last().content.contains(QStringLiteral("Eski hâline döndü: selam.py")));
+        QVERIFY(core::ProjectSpace(root).read(QStringLiteral("gunluk.md")).contains(QStringLiteral("geri alındı")));
+        // The daemon is free again and there is nothing left to undo.
+        const auto again = request(afterSocket, "agent.undo", {{"session_id", id}});
+        QCOMPARE(again["type"].toString(), QString("response"));
+        QCOMPARE(again["payload"].toObject()["restored"].toArray().size(), 0);
     }
 
     void cancelledProjectionCannotLeakIntoNewConversation() {

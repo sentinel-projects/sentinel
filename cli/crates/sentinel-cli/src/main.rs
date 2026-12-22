@@ -66,6 +66,8 @@ enum Commands {
     },
     /// Review observed workspace changes since an Agent run began
     Changes { session_id: String },
+    /// Take back the file changes of a session's latest Agent run
+    Undo { session_id: String },
     /// Provider readiness and discovery controls
     Provider {
         #[command(subcommand)]
@@ -416,6 +418,7 @@ fn emit(value: Value, output: Output, name: &str) {
                     }
                 }
             }
+            "agent.undo" => println!("{}", value["summary"].as_str().unwrap_or("")),
             "doctor" => {
                 let machine = &value["machine"];
                 for program in machine["programs"].as_array().into_iter().flatten() {
@@ -655,6 +658,7 @@ fn run(cli: Cli) -> Result<(), Error> {
         Commands::Changes { session_id } => {
             Some(("workspace.changes", json!({"session_id":session_id})))
         }
+        Commands::Undo { session_id } => Some(("agent.undo", json!({"session_id":session_id}))),
         Commands::Workspace {
             command: WorkspaceCommand::Create { name, template },
         } => Some(("workspace.create", json!({"name":name,"template":template}))),
@@ -730,7 +734,7 @@ fn run(cli: Cli) -> Result<(), Error> {
             })
         });
         emit(
-            json!({"schema_version":1,"connection":"connected","daemon":status,"machine":machine,"terminal":state,"installation":{"executable":executable,"executable_directory_on_path":on_path},"unsupported":["context compaction","safe revert"]}),
+            json!({"schema_version":1,"connection":"connected","daemon":status,"machine":machine,"terminal":state,"installation":{"executable":executable,"executable_directory_on_path":on_path},"unsupported":["context compaction"]}),
             output,
             "doctor",
         );
