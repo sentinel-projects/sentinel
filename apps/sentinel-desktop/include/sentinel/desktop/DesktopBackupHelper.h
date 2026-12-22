@@ -51,6 +51,7 @@ signals:
     void changed();
 private:
     void sendMemory(const QString&, QJsonObject = {});
+    void dispatchMemory(const QVariantMap&, int attempts);
     void receiveMemory(const QVariantMap&);
     void finishMemory(const QString&);
     void pollMemory();

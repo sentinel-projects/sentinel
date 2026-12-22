@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <utility>
 
 namespace sentinel::desktop {
 namespace {
@@ -183,7 +184,7 @@ DesktopRuntimeClient::DesktopRuntimeClient(DaemonClient& transport, QObject* par
             m_values.clear();
             m_messages.clear();
             m_historyLoaded = false;
-            m_requests.clear();
+            const auto unanswered = std::exchange(m_requests, {});
             m_extensionActionPending.clear();
             m_extensionActionState.clear();
             m_settingsStates.remove("extensionsHubState[]");
@@ -196,6 +197,13 @@ DesktopRuntimeClient::DesktopRuntimeClient(DaemonClient& transport, QObject* par
             m_activeAssistantId = 0;
             projectRun();
             emit changed();
+            // Whoever sent these still waits for an answer.
+            for (const auto& request : unanswered) {
+                if (request.target == "manageMemory") {
+                    emit memoryManagementCompleted(
+                        {{"status", "Unavailable"}, {"requestTag", request.memoryTag}});
+                }
+            }
             return;
         }
         m_startupProjectionTimer.start();

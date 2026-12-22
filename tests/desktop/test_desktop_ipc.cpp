@@ -490,6 +490,47 @@ private slots:
         QTRY_VERIFY(settings.localKnowledgeBaseEnabled());
         transport.disconnectFromDaemon();
     }
+    // A transfer step that the client cannot send or answer must not leave it waiting forever.
+    void memoryArchiveOutlivesSessionRefreshAndEndsWithTheDaemon() {
+        using namespace sentinel::core;
+        QTemporaryDir directory{shortSocketDirTemplate("mr")};
+        QVERIFY(directory.isValid());
+        sentinel::test::DeterministicModelServiceFixture fixture;
+        auto memory = std::make_unique<SQLiteMemoryStore>(directory.filePath("memory.db"));
+        auto* store = memory.get();
+        ApplicationControllerBuilder builder;
+        auto controller = builder.withModelService(fixture.takeModelService())
+                              .withOllamaRuntimeClient(std::make_unique<MetadataClient>())
+                              .withMemoryStore(std::move(memory))
+                              .build();
+        sentinel::daemon::DaemonIpcServer server(controller.get());
+        QVERIFY(server.startServer(directory.filePath("refresh.sock")));
+        DaemonClient transport(directory.filePath("refresh.sock"), 3000, 10);
+        sentinel::desktop::DesktopRuntimeClient adapter(transport);
+        QTRY_VERIFY(adapter.ready());
+        const auto listed = controller->manageMemory({{"operation", "list"}, {"scope", 1}});
+        const auto session = listed.value("session").toString(),
+                   workspace = listed.value("workspace").toString();
+        const auto written = store->writeScopedMemory({MemoryScope::Session, "key", "value"},
+                                                      {session, workspace, {workspace}, false});
+        QCOMPARE(written.status, ScopedMemoryStatus::Ready);
+        const QVariantMap context{{"scope", 1}, {"session", session}, {"workspace", workspace}};
+        const auto url = QUrl::fromLocalFile(directory.filePath("scope.smem"));
+        sentinel::desktop::DesktopBackupHelper helper(&adapter);
+        // Every step now meets a session refresh, during which the client takes no requests.
+        const auto refreshing = connect(&helper, &sentinel::desktop::DesktopBackupHelper::changed,
+                                        &adapter, [&] { adapter.refresh(); });
+        QVERIFY(helper.exportMemoryFile(url, context));
+        QVERIFY(!adapter.ready());
+        QTRY_VERIFY_WITH_TIMEOUT(!helper.busy(), 15000);
+        QVERIFY2(helper.status().contains("saved successfully"), qPrintable(helper.status()));
+        QVERIFY(disconnect(refreshing));
+        QTRY_VERIFY(adapter.ready());
+        QVERIFY(helper.inspectMemoryFile(url, context));
+        server.stopServer();
+        QTRY_VERIFY_WITH_TIMEOUT(!helper.memoryTransferActive(), 8000);
+        QVERIFY2(helper.status().contains("Unavailable"), qPrintable(helper.status()));
+    }
     void largeMemoryArchiveUsesNativeDesktopBoundary() {
         using namespace sentinel::core;
         QTemporaryDir directory{shortSocketDirTemplate("ma")};

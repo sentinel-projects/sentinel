@@ -23,7 +23,22 @@ void DesktopBackupHelper::sendMemory(const QString& operation, QJsonObject extra
     for (auto it = extra.begin(); it != extra.end(); ++it) {
         request[it.key()] = it.value();
     }
-    runtime_->dispatch("manageMemory", {request.toVariantMap()});
+    dispatchMemory(request.toVariantMap(), 50);
+}
+// The client refuses requests while it re-attaches to its session, which follows many actions
+// and lasts a moment. A refused request is never answered, so it waits instead of being lost.
+void DesktopBackupHelper::dispatchMemory(const QVariantMap& request, int attempts) {
+    if (runtime_->ready()) {
+        runtime_->dispatch("manageMemory", {request});
+    } else if (attempts > 0) {
+        QTimer::singleShot(100, this, [this, request, attempts] {
+            if (memoryActive_ && request.value("requestTag").toString() == memoryTag_) {
+                dispatchMemory(request, attempts - 1);
+            }
+        });
+    } else {
+        receiveMemory({{"status", "Unavailable"}});
+    }
 }
 void DesktopBackupHelper::pollMemory() {
     const auto job = memoryJob_;
