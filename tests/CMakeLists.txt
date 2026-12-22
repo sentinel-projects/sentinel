@@ -435,13 +435,16 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME test_verification_e2e_collector
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/verification/test_e2e.py)
     set_tests_properties(test_verification_e2e_collector PROPERTIES TIMEOUT 30)
-    add_test(NAME test_verification_inventory
-        COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/verification/validate.py --format json)
+    # These two read the commit and its tracked files; a source archive (RPM build) has neither.
+    if(EXISTS "${PROJECT_SOURCE_DIR}/.git")
+        add_test(NAME test_verification_inventory
+            COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/verification/validate.py --format json)
+        add_test(NAME test_branding_sources
+            COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/branding/check.py)
+    endif()
     add_test(NAME test_packaging_contract
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/packaging/test_packaging.py)
     set_tests_properties(test_packaging_contract PROPERTIES TIMEOUT 120)
-    add_test(NAME test_branding_sources
-        COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/branding/check.py)
     add_test(NAME test_desktop_generated_contract
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/ipc/generate_desktop.py --check)
     add_test(NAME test_ipc_generated_contract
