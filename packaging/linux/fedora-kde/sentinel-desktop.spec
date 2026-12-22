@@ -47,7 +47,8 @@ companionship while ensuring privacy and explicit user control.
 
 %build
 %cmake -G Ninja \
-    -DCMAKE_BUILD_TYPE=Release
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_SYSCONFDIR=%{_sysconfdir}
 %cmake_build
 
 %install

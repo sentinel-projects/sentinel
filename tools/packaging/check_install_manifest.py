@@ -10,6 +10,12 @@ from pathlib import Path, PurePosixPath
 
 from check_packaging_consistency import RPM_SPECS, SPEC_BINDIR_RE, read
 
+# rpmbuild adds files that no %files entry names and packages them itself: debug
+# symbols and sources are in the build root by the time %check runs, and links by
+# build ID are in the finished package.
+RPM_DEBUG_PATHS = ("/usr/lib/debug/", "/usr/src/debug/")
+RPM_BUILD_ID_PATH = "/usr/lib/.build-id/"
+
 
 def ownership(spec: str) -> list[tuple[str, bool]]:
     section = spec.split("\n%files\n", 1)[1].split("\n%changelog", 1)[0]
@@ -39,10 +45,14 @@ def check(root: Path, image: Path, manifest: Path | None = None) -> list[str]:
     owned = ownership(spec)
     errors = []
     actual = set()
+    # The install manifest is only given for a build root.
+    generated = RPM_DEBUG_PATHS if manifest is not None else RPM_BUILD_ID_PATH
     for file in image.rglob("*"):
         if not file.is_file() and not file.is_symlink():
             continue
         relative = "/" + file.relative_to(image).as_posix()
+        if relative.startswith(generated):
+            continue
         actual.add(relative)
         if not file.resolve().is_relative_to(image):
             errors.append(f"Escaping symlink: {relative}")
