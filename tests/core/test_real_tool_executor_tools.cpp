@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "sentinel/core/project/ProjectSpace.h"
 #include <QtTest>
 
 #include <QClipboard>
@@ -668,6 +669,46 @@ private slots:
         QVERIFY(file.summary.contains(QStringLiteral("VoiceSessionService")));
         QCOMPARE(folder.status, ToolExecutionStatus::Succeeded);
         QVERIFY(folder.summary.contains(QStringLiteral("VoiceSessionService")));
+    }
+
+    void projectRecordWritesEachKindIntoTheProjectMemory() {
+        QTemporaryDir dir;
+        const auto root = QFileInfo(dir.path()).canonicalFilePath();
+        const auto oldCwd = QDir::currentPath();
+        QVERIFY(QDir::setCurrent(root));
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(oldCwd); });
+        RealToolExecutor executor;
+        const auto record = [&](const QString& kind, const QString& text, const QString& reason = {}) {
+            QList<ToolInvocationArgument> arguments{{QStringLiteral("kind"), kind},
+                                                    {QStringLiteral("text"), text}};
+            if (!reason.isEmpty())
+                arguments.append({QStringLiteral("reason"), reason});
+            return runTool(executor, QStringLiteral("project-record"), arguments, QStringList{});
+        };
+        // Never starts a project memory by itself.
+        QCOMPARE(record("note", "x").status, ToolExecutionStatus::Failed);
+        QVERIFY(!QFileInfo::exists(root + "/.sentinel"));
+        const ProjectSpace space(root);
+        QVERIFY(space.ensure());
+        const auto decision = record("decision", "SQLite kullan", "Kurulum gerektirmez");
+        QVERIFY2(decision.status == ToolExecutionStatus::Succeeded, qPrintable(decision.summary));
+        QVERIFY(space.read("kararlar.md").contains(QStringLiteral("SQLite kullan\nKurulum gerektirmez")));
+        QCOMPARE(record("summary", "Selamlama betiği.").status, ToolExecutionStatus::Succeeded);
+        QCOMPARE(space.read("ozet.md"), QStringLiteral("Selamlama betiği.\n"));
+        QCOMPARE(record("todo", "Belge yaz").status, ToolExecutionStatus::Succeeded);
+        QCOMPARE(space.openTodos(), QStringList{"Belge yaz"});
+        QCOMPARE(record("note", "pytest kullanma").status, ToolExecutionStatus::Succeeded);
+        QVERIFY(space.read("Notlar.md").startsWith("# Notlar"));
+        QVERIFY(space.read("Notlar.md").contains("Sentinel) pytest kullanma"));
+        QVERIFY(record("sil", "x").status != ToolExecutionStatus::Succeeded);
+#ifdef Q_OS_UNIX
+        // A linked memory folder must not lead writes out of the project.
+        QTemporaryDir outside;
+        QVERIFY(QDir(root + "/.sentinel").removeRecursively());
+        QVERIFY(QFile::link(outside.path(), root + "/.sentinel"));
+        QVERIFY(record("todo", "kaç").status != ToolExecutionStatus::Succeeded);
+        QVERIFY(QDir(outside.path()).isEmpty());
+#endif
     }
 
     void editFileRefusesAnEmptySearchTextOnAnExistingFile() {

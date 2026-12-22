@@ -2597,6 +2597,46 @@ ToolExecutionResult RealToolExecutor::executeTodoWrite(const PlannedToolInvocati
     return executeTodoRead(invocation, unusedDirectory);
 }
 
+ToolExecutionResult
+RealToolExecutor::executeProjectRecord(const PlannedToolInvocation& invocation, QString& cwd) const {
+    const auto kind = getArgument(invocation, QStringLiteral("kind")).trimmed();
+    const auto text = getArgument(invocation, QStringLiteral("text")).trimmed();
+    const QHash<QString, QString> files{
+        {QStringLiteral("decision"), QLatin1String(ProjectSpace::kDecisions)},
+        {QStringLiteral("summary"), QLatin1String(ProjectSpace::kSummary)},
+        {QStringLiteral("note"), QLatin1String(ProjectSpace::kNotes)},
+        {QStringLiteral("todo"), QLatin1String(ProjectSpace::kTodo)}};
+    if (!files.contains(kind) || text.isEmpty())
+        return {ToolExecutionStatus::InvalidArguments,
+                QStringLiteral("project-record: kind must be decision, summary, note or todo, and "
+                               "text must not be empty.")};
+    if (!ProjectSpace::present(cwd))
+        return {ToolExecutionStatus::Failed,
+                QStringLiteral("project-record: the open folder has no .sentinel project memory.")};
+    const ProjectSpace space(cwd);
+    // The same path checks as every file write: a linked .sentinel cannot lead elsewhere.
+    const auto target = fileSystemService_.resolve(space.filePath(files.value(kind)), cwd,
+                                                   FileSystemAccess::Write);
+    if (!target.ok())
+        return fileToolFailure(QStringLiteral("project-record"), target);
+    if (target.value->canonicalPath !=
+        QDir(QFileInfo(cwd).canonicalFilePath())
+            .filePath(QLatin1String(ProjectSpace::kFolder) + QLatin1Char('/') + files.value(kind)))
+        return {ToolExecutionStatus::Blocked,
+                QStringLiteral("project-record: .sentinel must be a real folder of the project.")};
+    const bool written =
+        kind == QLatin1String("decision")
+            ? space.addDecision(text, getArgument(invocation, QStringLiteral("reason")))
+        : kind == QLatin1String("summary") ? space.writeSummary(text)
+        : kind == QLatin1String("note")    ? space.appendNote(text)
+                                           : space.addTodo(text);
+    if (!written)
+        return {ToolExecutionStatus::Failed,
+                QStringLiteral("project-record: the entry could not be written.")};
+    return {ToolExecutionStatus::Succeeded,
+            QStringLiteral("project-record: %1 saved in .sentinel/%2.").arg(kind, files.value(kind))};
+}
+
 ToolExecutionResult RealToolExecutor::executeTodoRead(const PlannedToolInvocation& invocation,
                                                       QString&) const {
     if (invocation.runtimeSessionId.isEmpty())

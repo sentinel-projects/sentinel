@@ -53,6 +53,15 @@ QJsonObject builtInSchema(const ToolDescriptor& tool) {
                 field.insert(QStringLiteral("default"), 10);
             } else
                 field.insert(QStringLiteral("default"), 2000);
+        } else if (tool.id == QLatin1String("project-record")) {
+            if (parameter.id == QLatin1String("kind")) {
+                field.insert(QStringLiteral("enum"),
+                             QJsonArray{QStringLiteral("decision"), QStringLiteral("summary"),
+                                        QStringLiteral("note"), QStringLiteral("todo")});
+                field.remove(QStringLiteral("minLength"));
+            } else {
+                field.insert(QStringLiteral("maxLength"), 4000);
+            }
         } else if (tool.id == QLatin1String("todo-write") &&
                    parameter.id == QLatin1String("todos")) {
             field = QJsonObject{
@@ -552,6 +561,24 @@ QList<ToolDescriptor> BuiltInToolProvider::descriptors() {
                        ToolExecutionMode::Local,
                        {}},
         ToolDescriptor{
+            QStringLiteral("project-record"),
+            QStringLiteral("Project Record"),
+            QStringLiteral("Writes one entry to the open project's memory (.sentinel/), which you "
+                           "see again in every later task. Use it for lasting facts only: "
+                           "decision = a choice that was made and why; summary = replaces the "
+                           "project summary; note = something the user asked to remember; todo = "
+                           "work left open."),
+            ToolRiskLevel::Low,
+            ToolExecutionMode::Local,
+            {
+                ToolParameterDescriptor{QStringLiteral("kind"),
+                                        QStringLiteral("decision, summary, note or todo"), true},
+                ToolParameterDescriptor{QStringLiteral("text"),
+                                        QStringLiteral("The entry, in the user's language."), true},
+                ToolParameterDescriptor{QStringLiteral("reason"),
+                                        QStringLiteral("For a decision: why it was made."), false},
+            }},
+        ToolDescriptor{
             QStringLiteral("memory-search"),
             QStringLiteral("Memory Search"),
             QStringLiteral("Searches Sentinel's long-term memory entries (keys and values) for "
@@ -691,6 +718,7 @@ QList<ToolDescriptor> BuiltInToolProvider::descriptors() {
                                    QStringLiteral("apply-patch"),
                                    QStringLiteral("grep"),
                                    QStringLiteral("glob"),
+                                   QStringLiteral("project-record"),
                                    QStringLiteral("list-code-definitions")};
     const QSet<QString> network{QStringLiteral("web-fetch"), QStringLiteral("web-search")};
     const QSet<QString> voice{QStringLiteral("voice-transcribe"), QStringLiteral("voice-speak")};
@@ -704,7 +732,7 @@ QList<ToolDescriptor> BuiltInToolProvider::descriptors() {
         QStringLiteral("move-file"),    QStringLiteral("grep"),
         QStringLiteral("glob"),         QStringLiteral("list-code-definitions"),
         QStringLiteral("current-time"), QStringLiteral("apply-patch"),
-        QStringLiteral("system-info")};
+        QStringLiteral("system-info"),  QStringLiteral("project-record")};
     const QHash<QString, QString> experimentalReasons{
         {QStringLiteral("git-status"),
          QStringLiteral("Requires Git and an enforceable process sandbox; output is bounded.")},
@@ -886,6 +914,8 @@ QList<ToolDescriptor> BuiltInToolProvider::descriptors() {
             add(D::FileSystem, A::Read, R::FileSystemPath, QStringLiteral("path"));
         } else if (tool.id == QLatin1String("write-file")) {
             add(D::FileSystem, A::Write, R::FileSystemPath, QStringLiteral("path"));
+        } else if (tool.id == QLatin1String("project-record")) {
+            add(D::FileSystem, A::Write, R::FileSystemPath, {}, QStringLiteral(".sentinel"));
         } else if (tool.id == QLatin1String("edit-file")) {
             add(D::FileSystem, A::Read, R::FileSystemPath, QStringLiteral("path"));
             add(D::FileSystem, A::Write, R::FileSystemPath, QStringLiteral("path"));
@@ -983,6 +1013,7 @@ const QHash<QString, BuiltInOperation> kMethods = {
     {QStringLiteral("cancel-alarm"), {&RealToolExecutor::executeCancelAlarm, false}},
     {QStringLiteral("todo-write"), {&RealToolExecutor::executeTodoWrite, false}},
     {QStringLiteral("todo-read"), {&RealToolExecutor::executeTodoRead, false}},
+    {QStringLiteral("project-record"), {&RealToolExecutor::executeProjectRecord, false}},
     {QStringLiteral("memory-search"), {&RealToolExecutor::executeMemorySearch, false}},
     {QStringLiteral("history-search"), {&RealToolExecutor::executeHistorySearch, false}},
     {QStringLiteral("spawn-agent"), {&RealToolExecutor::executeSpawnAgent, false}},

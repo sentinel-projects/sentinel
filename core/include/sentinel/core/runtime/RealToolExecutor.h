@@ -150,6 +150,8 @@ public:
                                            QString& currentWorkingDirectory) const;
     ToolExecutionResult executeTodoWrite(const PlannedToolInvocation& invocation,
                                          QString& currentWorkingDirectory) const;
+    ToolExecutionResult executeProjectRecord(const PlannedToolInvocation& invocation,
+                                             QString& currentWorkingDirectory) const;
     ToolExecutionResult executeTodoRead(const PlannedToolInvocation& invocation,
                                         QString& currentWorkingDirectory) const;
     ToolExecutionResult executeMemorySearch(const PlannedToolInvocation& invocation,

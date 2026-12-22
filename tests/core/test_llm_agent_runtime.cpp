@@ -1744,6 +1744,99 @@ private slots:
         }
     }
 
+    // A long run used to end with "no longer fits the model's context window": old output
+    // was cut, but the text of old write-file calls never was. The oldest steps now become
+    // one line each; the task and the latest steps stay whole.
+    void modelLedLongRunIsSummarizedInsteadOfFailing_data() {
+        QTest::addColumn<bool>("sameFile");
+        QTest::newRow("writes-other-files") << false;
+        QTest::newRow("writes-what-it-read") << true;
+    }
+    void modelLedLongRunIsSummarizedInsteadOfFailing() {
+        QFETCH(bool, sameFile);
+        auto provider = std::make_shared<FakeChatProvider>();
+        provider->structuredConversation = true;
+        const auto call = [sameFile](int i) {
+            ChatProviderReply reply;
+            reply.success = true;
+            const bool write = i % 2 == 1;
+            QJsonObject arguments{{QStringLiteral("path"),
+                                   (write && !sameFile ? QStringLiteral("/w/yeni%1.py")
+                                                       : QStringLiteral("/w/f%1.py")).arg(i / 2)}};
+            if (write)
+                arguments.insert(QStringLiteral("content"), QString(6000, QLatin1Char('k')));
+            reply.toolCalls = {{QStringLiteral("call-%1").arg(i),
+                                write ? QStringLiteral("write-file") : QStringLiteral("read-file"),
+                                arguments, {}}};
+            return reply;
+        };
+        ChatProviderReply plan;
+        plan.success = true;
+        plan.toolCalls = {{QStringLiteral("call-p"), QStringLiteral("todo-write"),
+                           QJsonObject{{QStringLiteral("todos"),
+                                        QJsonArray{QJsonObject{{QStringLiteral("content"), QStringLiteral("Yaz")},
+                                                               {QStringLiteral("status"), QStringLiteral("completed")}}}}},
+                           {}}};
+        provider->scriptedRequests = {plan};
+        for (int i = 0; i < 16; ++i)
+            provider->scriptedRequests.append(call(i));
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), provider.get());
+        ModelBinding binding;
+        binding.capabilities.contextWindow = 24576;
+        binding.capabilities.nativeToolCalling = CapabilitySupport::Supported;
+        runtime.bindModel(binding, provider);
+        const QString goal = QStringLiteral("Bütün dosyaları düzenle");
+        QList<AgentStepRecord> history;
+        for (int i = 0; i < 16; ++i) {
+            const auto step = runtime.nextStep(goal, history);
+            QVERIFY2(step.kind == AgentStepDecision::Kind::ToolCall, qPrintable(step.reason));
+            auto record = sampleRecord();
+            record.index = i + 1;
+            record.toolId = step.toolId;
+            record.succeeded = true;
+            record.observation = step.toolId == QLatin1String("read-file")
+                                     ? QStringLiteral("BAS") + QString(5000, QLatin1Char('o')) + QStringLiteral("SON")
+                                     : QStringLiteral("Wrote 6000 bytes.");
+            history.append(record);
+        }
+        const auto& last = provider->requestOptions.last();
+        const auto request = provider->prompts.last();
+        QVERIFY(request.startsWith(goal));
+        QVERIFY2(request.contains(QStringLiteral("write-file /w/%1.py: Succeeded, Wrote 6000 bytes.")
+                                      .arg(sameFile ? QStringLiteral("f0") : QStringLiteral("yeni0"))),
+                 qPrintable(request));
+        QVERIFY(last.toolRounds.size() >= 2 && last.toolRounds.size() < 15);
+        // The two latest rounds (a read, then a write) are there; the read keeps its end.
+        QCOMPARE(last.toolRounds.last().calls.first().toolId, QStringLiteral("write-file"));
+        const auto& read = last.toolRounds.at(last.toolRounds.size() - 2);
+        QCOMPARE(read.calls.first().toolId, QStringLiteral("read-file"));
+        const auto content = read.results.first().content;
+        if (sameFile) { // what it read was written over since: the old text only misleads
+            QVERIFY(content.contains(QStringLiteral("left out")));
+        } else { // shortened in the middle, start and end kept
+            QVERIFY(content.contains(QStringLiteral("BAS")));
+            QVERIFY(content.contains(QStringLiteral("SON")));
+            QVERIFY(content.size() < 5000);
+        }
+    }
+
+    // The project memory tool is offered only where there is a project memory.
+    void projectRecordIsOfferedOnlyInAProject() {
+        QTemporaryDir root;
+        const auto offered = [](const LlmAgentRuntime& runtime) {
+            const auto tools = runtime.availableTools();
+            return std::any_of(tools.cbegin(), tools.cend(), [](const auto& tool) {
+                return tool.id == QLatin1String("project-record");
+            });
+        };
+        LlmAgentRuntime runtime(BuiltInToolProvider::descriptors(), nullptr);
+        QVERIFY(!offered(runtime));
+        runtime.setModelLedContext({}, root.path(), {});
+        QVERIFY(!offered(runtime));
+        QVERIFY(ProjectSpace(root.path()).ensure());
+        QVERIFY(offered(runtime));
+    }
+
     void modelLedQuestionNeedsNoPlan() {
         auto provider = std::make_shared<FakeChatProvider>();
         provider->structuredConversation = true;

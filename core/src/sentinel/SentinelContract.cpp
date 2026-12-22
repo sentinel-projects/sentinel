@@ -34,9 +34,9 @@ QString modeLine(SentinelInteractionMode mode) {
             "Mode: project. You are working inside the user's project folder through tools. "
             "The project's memory is its .sentinel/ folder; its summary is below. Follow the "
             "user's notes (.sentinel/Notlar.md: you may only add to the end, never remove). "
-            "For a large codebase read .sentinel/harita.md before searching. When you changed "
-            "something, update .sentinel/ozet.md and .sentinel/yapilacaklar.md before "
-            "answering, and record important decisions in .sentinel/kararlar.md.");
+            "For a large codebase read .sentinel/harita.md before searching. Use project-record "
+            "to keep the memory: a decision with its reason, the summary after you changed "
+            "something, a note or todo the user asks you to keep.");
     case SentinelInteractionMode::TextChat:
         break;
     }

@@ -217,6 +217,48 @@ const char* const kModelLedSystemPrompt =
     "- When the task is done, stop calling tools and reply to the user in plain text, in the "
     "user's language: what you did, where, and the result. Keep it short.";
 
+// The start and the end of a long text; the middle is what a model misses least.
+QString shortened(const QString& text, int head, int tail) {
+    if (text.size() <= head + tail + 60)
+        return text;
+    return text.left(head) +
+           QStringLiteral("\n[... %1 characters left out ...]\n").arg(text.size() - head - tail) +
+           text.right(tail);
+}
+
+bool supersededRead(const QList<ChatRequestOptions::ToolRound>& rounds, int round, int call) {
+    const auto& read = rounds.at(round).calls.at(call);
+    const auto path = read.arguments.value(QStringLiteral("path")).toString();
+    if (read.toolId != QLatin1String("read-file") || path.isEmpty())
+        return false;
+    static const QStringList touching{QStringLiteral("read-file"), QStringLiteral("write-file"),
+                                      QStringLiteral("edit-file")};
+    for (int later = round + 1; later < rounds.size(); ++later)
+        for (const auto& other : rounds.at(later).calls)
+            if (touching.contains(other.toolId) &&
+                other.arguments.value(QStringLiteral("path")).toString() == path &&
+                // A read of another part of the file does not replace this one.
+                (other.toolId != QLatin1String("read-file") ||
+                 other.arguments.value(QStringLiteral("offset")) ==
+                     read.arguments.value(QStringLiteral("offset"))))
+                return true;
+    return false;
+}
+
+// "edit-file /w/a.py: Succeeded" for a step whose full text no longer fits.
+QString stepDigest(const ChatProviderReply::ToolCall& call, const QString& result) {
+    QString target;
+    for (const auto* key : {"path", "command", "pattern", "query", "url", "source"})
+        if (target.isEmpty())
+            target = call.arguments.value(QLatin1String(key)).toString().simplified().left(160);
+    // Results start with "tool=<id> status=<status>\n<observation>".
+    const auto status = result.section(QStringLiteral("status="), 1, 1).section(QLatin1Char('\n'), 0, 0);
+    const auto observation = result.section(QLatin1Char('\n'), 1).simplified();
+    return QStringLiteral("%1 %2: %3%4")
+        .arg(call.toolId, target, status.isEmpty() ? QStringLiteral("done") : status,
+             observation.isEmpty() ? QString{} : QStringLiteral(", ") + observation.left(140));
+}
+
 // Some local models (seen with Qwen2.5-Coder 7B under llama.cpp) write their tool call as
 // text, e.g. "```xml\n{{\"name\": \"read-file\", \"arguments\": {...}}}\n```", which the
 // server does not parse. A reply that is nothing but one such object naming an available tool
@@ -392,18 +434,38 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
     };
     if (window > 0) {
         const int limit = window - output - 256;
-        for (int i = 0; i + 1 < options.toolRounds.size() && requestTokens() > limit; ++i)
-            for (auto& result : options.toolRounds[i].results)
-                if (result.content.size() > 600)
-                    result.content =
-                        result.content.left(600) + QStringLiteral("\n[older output shortened]");
+        auto& rounds = options.toolRounds;
+        // 1. File contents that a later step read or changed again say nothing anymore.
+        for (int i = 0; i + 1 < rounds.size() && requestTokens() > limit; ++i)
+            for (int c = 0; c < rounds[i].results.size() && c < rounds[i].calls.size(); ++c)
+                if (rounds[i].results[c].content.size() > 200 && supersededRead(rounds, i, c))
+                    rounds[i].results[c].content =
+                        QStringLiteral("[left out: this file was read or changed again later]");
+        // 2. Older output keeps its start and its end, where commands print their errors.
+        for (int i = 0; i + 1 < rounds.size() && requestTokens() > limit; ++i)
+            for (auto& result : rounds[i].results)
+                result.content = shortened(result.content, 400, 300);
+        // 3. Earlier conversation goes before the run's own steps.
         while (!options.history.isEmpty() && requestTokens() > limit)
             options.history.removeFirst();
-        for (int i = 0; i < options.toolRounds.size() && requestTokens() > limit; ++i)
-            for (auto& result : options.toolRounds[i].results)
-                if (result.content.size() > 2000)
-                    result.content =
-                        result.content.left(2000) + QStringLiteral("\n[output shortened]");
+        // 4. The oldest steps become one line each, stated with the task. This also drops
+        //    the text of old write-file calls, which no shortening of results touches.
+        QStringList done;
+        const QString task = request;
+        while (rounds.size() > 2 && requestTokens() > limit) {
+            const auto round = rounds.takeFirst();
+            for (int c = 0; c < round.calls.size(); ++c)
+                done << stepDigest(round.calls.at(c), c < round.results.size()
+                                                          ? round.results.at(c).content
+                                                          : QString{});
+            request = task + QStringLiteral("\n\n(Steps of this task already done, oldest first; "
+                                            "do not repeat them:\n- %1)")
+                                 .arg(done.mid(std::max<qsizetype>(0, done.size() - 30))
+                                          .join(QStringLiteral("\n- ")));
+        }
+        for (int i = 0; i < rounds.size() && requestTokens() > limit; ++i)
+            for (auto& result : rounds[i].results)
+                result.content = shortened(result.content, 1300, 700);
         if (requestTokens() > limit) {
             AgentStepDecision failure;
             failure.kind = AgentStepDecision::Kind::GiveUp;
@@ -595,6 +657,7 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
                 bool updatedMemory = false;
                 for (const auto& round : toolRounds_)
                     for (const auto& call : round.calls) {
+                        updatedMemory |= call.toolId == QLatin1String("project-record");
                         if (!changingTools.contains(call.toolId))
                             continue;
                         const bool memory = QJsonDocument(call.arguments)
@@ -606,12 +669,10 @@ LlmAgentRuntime::nextModelLedStep(const QString& goal, const QList<AgentStepReco
                 if (changed && !updatedMemory) {
                     projectClosingAsked_ = true;
                     options.continuationNote = QStringLiteral(
-                        "Before you answer, update the project's memory: rewrite "
-                        ".sentinel/ozet.md (what the project is, how to build and test it, "
-                        "current state) with write-file, and in .sentinel/yapilacaklar.md mark "
-                        "finished items \"- [x]\" and add new open ones as \"- [ ]\". If you "
-                        "made an important decision, append it to .sentinel/kararlar.md as "
-                        "\"## <date> — <decision>\" with the reason. Then answer.");
+                        "Before you answer, update the project's memory with project-record: "
+                        "kind=summary with two to six sentences on what the project is, how to "
+                        "test it and its current state; and kind=decision with the reason if you "
+                        "chose one approach over another. Then answer.");
                     continue;
                 }
             }
@@ -834,6 +895,9 @@ QList<ToolDescriptor> LlmAgentRuntime::availableTools() const {
     for (const auto& tool : enabled) {
         if (!tool.enabled || !tool.exposedToModel || !toolSupportedOnCurrentPlatform(tool) ||
             (allowedToolFilterSet_ && !allowedToolIds_.contains(tool.id)))
+            continue;
+        // Only a project with a memory folder has something to record into.
+        if (tool.id == QLatin1String("project-record") && !ProjectSpace::present(workspaceRoot_))
             continue;
         // Discovery focus never expands workspace/profile permissions. External
         // providers keep their own contracts because their categories are arbitrary.
