@@ -21,8 +21,10 @@ class FormatRangeTest(unittest.TestCase):
         formatter = self.bin / "clang-format-diff.py"
         formatter.write_text(f"#!{sys.executable}\n" + '''import sys
 # Stand in only for clang-format: any newly added BAD_FORMAT line needs repair.
+# Like the real helper, exit 1 when there is something to repair.
 if any(line.startswith("+") and "BAD_FORMAT" in line for line in sys.stdin):
     print("fixture formatting violation")
+    sys.exit(1)
 ''')
         formatter.chmod(0o755)
         self.env = {**os.environ, "PATH": str(self.bin) + os.pathsep + os.environ["PATH"],
@@ -77,6 +79,10 @@ if any(line.startswith("+") and "BAD_FORMAT" in line for line in sys.stdin):
         (self.repo / "core/test.cpp").write_text("// BAD_FORMAT\nint main() { return 2; }\n")
         self.commit("replacement history")
         self.assert_format_failure(self.run_helper(before=self.tip))
+
+    def test_formatter_that_breaks_without_output_fails_closed(self):
+        (self.bin / "clang-format-diff.py").write_text(f"#!{sys.executable}\nraise SystemExit(3)\n")
+        self.assertEqual(self.run_helper(before=self.base).returncode, 3)
 
     def test_unavailable_or_invalid_base_fails_closed(self):
         self.assertNotEqual(self.run_helper(before="f" * 40).returncode, 0)

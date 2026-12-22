@@ -17,9 +17,13 @@ if [[ -n "$base_ref" ]]; then
 else
     base_ref=HEAD^
 fi
+# clang-format-diff.py exits 1 when it finds differences. Without the status kept
+# here, `set -e` would end the script before it says what to format.
+status=0
 format_diff=$(git diff -U0 "$base_ref" HEAD -- apps core integrations plugins tests |
-    clang-format-diff.py -p1)
+    clang-format-diff.py -p1) || status=$?
 if [[ -n "$format_diff" ]]; then
     printf '%s\n' "$format_diff"
     exit 1
 fi
+exit "$status"
