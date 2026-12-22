@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "sentinel/core/chat/ChatModeService.h"
+#include "sentinel/core/chat/RepetitionDetector.h"
 
 #include <QRegularExpression>
 #include <QDeadlineTimer>
@@ -453,7 +454,19 @@ bool ChatModeService::runTurn(const QString& conversationId, int userMessageId,
     const auto messageId = assistant.id;
     worker_ = QThread::create([this, lifetime, provider, prompt, requestOptions, cancellation,
                                conversationId, messageId]() {
-        auto delta = [this, conversationId, messageId](const QString& text) {
+        // An answer stuck repeating itself is stopped here, through the request's own
+        // cancellation, and kept as an answer with the repeated part once.
+        RepetitionDetector repetition;
+        bool stuck = false;
+        auto delta = [this, conversationId, messageId, cancellation, &repetition,
+                      &stuck](const QString& text) {
+            if (stuck)
+                return;
+            if (!cancellation->load() && repetition.append(text)) {
+                stuck = true;
+                cancellation->store(true);
+                return;
+            }
             QMetaObject::invokeMethod(
                 this,
                 [this, conversationId, messageId, text]() {
@@ -474,6 +487,15 @@ bool ChatModeService::runTurn(const QString& conversationId, int userMessageId,
         }
         reply = enforceProviderOperationStop(std::move(reply), cancellation,
                                              requestOptions.operationDeadline);
+        if (stuck) {
+            reply = ChatProviderReply{
+                true,
+                repetition.trimmed() +
+                    QStringLiteral("\n\n_(Cevap kendini tekrarlamaya başladığı için kesildi.)_"),
+                {}};
+            reply.lifecycle = ChatRequestLifecycle::Completed;
+            cancellation->store(false);
+        }
         QMetaObject::invokeMethod(
             this,
             [this, lifetime, conversationId, messageId, reply]() {

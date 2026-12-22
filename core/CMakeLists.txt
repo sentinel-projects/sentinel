@@ -344,6 +344,7 @@ add_library(sentinel_core STATIC
     include/sentinel/core/resource/ResourceBudget.h
     include/sentinel/core/sentinel/SentinelContract.h
     include/sentinel/core/project/ProjectSpace.h
+    include/sentinel/core/chat/RepetitionDetector.h
     include/sentinel/core/runtime/FileChangeJournal.h
     include/sentinel/core/integration/IntegrationApi.h
     include/sentinel/core/diagnostics/SystemDoctor.h
@@ -464,6 +465,7 @@ add_library(sentinel_core STATIC
     src/model/ModelFitAssessment.cpp
     src/model/LanguageModelPlanner.cpp
     src/chat/ChatModeService.cpp
+    src/chat/RepetitionDetector.cpp
     src/chat/ChatContentRepresentation.cpp
     src/model/ModelOperationService.cpp
     src/model/ModelRegistry.cpp

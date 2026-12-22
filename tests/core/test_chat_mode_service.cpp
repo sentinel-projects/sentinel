@@ -34,7 +34,7 @@ namespace {
 
 class FixtureProvider final : public IChatProvider {
 public:
-    enum class ReplyMode { FinalOnly, StreamWithEmptyFinal, Failure, EchoPrompt, IgnoresCancellation };
+    enum class ReplyMode { FinalOnly, StreamWithEmptyFinal, Failure, EchoPrompt, IgnoresCancellation, RepeatsItself };
 
     explicit FixtureProvider(ReplyMode mode, std::shared_ptr<std::atomic_int> finished = {})
         : mode_(mode), finished_(std::move(finished)) {}
@@ -49,7 +49,7 @@ public:
         return ChatProviderConcurrency::Supported;
     }
     bool supportsStreaming() const override {
-        return mode_ == ReplyMode::StreamWithEmptyFinal;
+        return mode_ == ReplyMode::StreamWithEmptyFinal || mode_ == ReplyMode::RepeatsItself;
     }
 
     bool supportsBoundedStreaming() const override {
@@ -62,12 +62,24 @@ public:
         Q_ASSERT(options.maxOutputTokens > 0 && options.deadlineMs > 0);
         if (beforeReply)
             beforeReply();
+        if (mode_ == ReplyMode::RepeatsItself) {
+            onDelta(QStringLiteral("Tabii. "));
+            for (int i = 0; i < 2000 && !cancellation->load(); ++i) {
+                onDelta(QStringLiteral("Bu dosya projenin ana dosyasıdır. "));
+                ++repeatsSent;
+            }
+            ChatProviderReply stopped;
+            stopped.category = ChatProviderErrorCategory::Cancelled;
+            stopped.lifecycle = ChatRequestLifecycle::Cancelled;
+            return stopped;
+        }
         return sendMessageStreaming(prompt, onDelta, cancellation);
     }
     ChatProviderReply sendMessage(const QString&) override {
         return {};
     }
     std::function<void()> beforeReply;
+    std::atomic_int repeatsSent = 0;
     ChatProviderReply sendRequest(const QString& prompt, const ChatRequestOptions&) override {
         if (beforeReply) {
             beforeReply();
@@ -168,6 +180,28 @@ class ChatModeServiceTest final : public QObject {
     Q_OBJECT
 
 private slots:
+
+    // An answer that loops is stopped early and kept, with the repeated sentence once; the
+    // chat is ready for the next message.
+    void loopingAnswerIsCutAndKept() {
+        ModelService models;
+        auto provider = std::make_shared<FixtureProvider>(FixtureProvider::ReplyMode::RepeatsItself);
+        models.registerProvider("ollama", [provider](const ModelBinding&) { return provider; });
+        InMemoryConversationStore store;
+        ChatSession session(std::make_unique<SystemClock>());
+        const auto conversation = store.createConversation("loop").id;
+        ChatModeService service(models, session, store);
+        QVERIFY(service.send(conversation, "Dosya ne yapıyor?", {}, {"ollama", "fixture"}));
+        QTRY_VERIFY(!service.busy());
+        const auto answer = session.messages().last();
+        QCOMPARE(answer.status, ChatMessageStatus::Completed);
+        QVERIFY(answer.content.startsWith(QStringLiteral("Tabii. Bu dosya")));
+        QCOMPARE(answer.content.count(QStringLiteral("ana dosyasıdır")), 1);
+        QVERIFY(answer.content.contains(QStringLiteral("kendini tekrarlamaya")));
+        QVERIFY2(provider->repeatsSent < 60, qPrintable(QString::number(provider->repeatsSent)));
+        QVERIFY(service.send(conversation, "Tekrar", {}, {"ollama", "fixture"}));
+        QTRY_VERIFY(!service.busy());
+    }
 
     void lateStreamingSuccessCannotCompletePastSavedTotal() {
         AppSettings settings(std::make_unique<InMemorySettingsStore>(),
