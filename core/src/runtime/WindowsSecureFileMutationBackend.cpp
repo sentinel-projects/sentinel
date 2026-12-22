@@ -6,6 +6,7 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#include <winternl.h>
 
 #include <QDir>
 #include <QFileInfo>
@@ -183,8 +184,22 @@ Target openTarget(const AuthorizedPath& path, bool required, DWORD access,
     return target;
 }
 
+// SetFileInformationByHandle cannot rename relative to a directory handle: it expands the name
+// to a full path, which the kernel refuses together with RootDirectory. The native call takes
+// the same structure as it is.
 bool renameHandle(HANDLE source, HANDLE destinationParent, const QString& leaf,
                   bool replace) {
+    using SetInformation = NTSTATUS(NTAPI*)(HANDLE, PIO_STATUS_BLOCK, PVOID, ULONG, ULONG);
+    using StatusToError = ULONG(NTAPI*)(NTSTATUS);
+    static const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+    static const auto setInformation =
+        reinterpret_cast<SetInformation>(GetProcAddress(ntdll, "NtSetInformationFile"));
+    static const auto statusToError =
+        reinterpret_cast<StatusToError>(GetProcAddress(ntdll, "RtlNtStatusToDosError"));
+    if (!setInformation || !statusToError) {
+        SetLastError(ERROR_PROC_NOT_FOUND);
+        return false;
+    }
     const std::wstring name = leaf.toStdWString();
     const DWORD bytes = static_cast<DWORD>(name.size() * sizeof(wchar_t));
     QByteArray storage(static_cast<qsizetype>(sizeof(FILE_RENAME_INFO) + bytes), 0);
@@ -193,8 +208,15 @@ bool renameHandle(HANDLE source, HANDLE destinationParent, const QString& leaf,
     info->RootDirectory = destinationParent;
     info->FileNameLength = bytes;
     std::memcpy(info->FileName, name.data(), bytes);
-    return SetFileInformationByHandle(source, FileRenameInfo, info,
-                                       static_cast<DWORD>(storage.size())) != 0;
+    constexpr ULONG fileRenameInformation = 10; // FILE_INFORMATION_CLASS, not in winternl.h.
+    IO_STATUS_BLOCK io{};
+    const NTSTATUS status = setInformation(source, &io, info, static_cast<ULONG>(storage.size()),
+                                           fileRenameInformation);
+    if (status < 0) {
+        SetLastError(statusToError(status));
+        return false;
+    }
+    return true;
 }
 
 void discard(HANDLE handle) {
