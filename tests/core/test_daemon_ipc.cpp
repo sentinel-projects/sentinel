@@ -1211,11 +1211,15 @@ private slots:
                             .toString();
         request(s, "agent.start", {{"session_id", id}, {"text", "perform action"}});
         QTRY_VERIFY_WITH_TIMEOUT(h.controller->agentAwaitingApproval(), 5000);
+        // The notice is written after the state changes.
         QString notice;
-        for (const auto& message : h.controller->chatHistory())
-            if (message.content.contains(QStringLiteral("Onay gerekiyor")))
-                notice = message.content;
-        QVERIFY2(!notice.isEmpty(), "no approval notice");
+        const auto noticeWritten = [&] {
+            for (const auto& message : h.controller->chatHistory())
+                if (message.content.contains(QStringLiteral("Onay gerekiyor")))
+                    notice = message.content;
+            return !notice.isEmpty();
+        };
+        QTRY_VERIFY2_WITH_TIMEOUT(noticeWritten(), "no approval notice", 5000);
         QVERIFY(notice.startsWith(QStringLiteral("⚠️ Onay gerekiyor (adım ")));
         QVERIFY(!notice.contains(QLatin1Char('\n')));
         QVERIFY(notice.contains(QStringLiteral("onayla · her zaman onayla · iptal")));

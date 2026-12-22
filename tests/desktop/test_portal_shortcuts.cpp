@@ -1,4 +1,5 @@
 #include "sentinel/desktop/PortalShortcutBackend.h"
+#include <QDBusError>
 #include <QDBusVariant>
 #include <QDBusVirtualObject>
 #include <QProcess>
@@ -122,8 +123,8 @@ private slots:
             QDBusConnection::connectToBus(address_, "portal-server"));
         client_ = std::make_unique<QDBusConnection>(
             QDBusConnection::connectToBus(address_, "portal-client"));
-        QVERIFY(server_->isConnected());
-        QVERIFY(client_->isConnected());
+        QVERIFY2(server_->isConnected(), qPrintable(server_->lastError().message()));
+        QVERIFY2(client_->isConnected(), qPrintable(client_->lastError().message()));
     }
     void init() {
         portal_ = std::make_unique<FakePortal>();

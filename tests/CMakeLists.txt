@@ -3,6 +3,11 @@ if(TARGET sentinel_desktop_portal)
     target_link_libraries(test_portal_shortcuts PRIVATE sentinel_desktop_portal Qt6::Test)
     add_test(NAME test_portal_shortcuts COMMAND $<TARGET_FILE:test_portal_shortcuts>)
     set_tests_properties(test_portal_shortcuts PROPERTIES TIMEOUT 60)
+    if(APPLE)
+        # Qt loads libdbus at run time; Homebrew on Apple silicon is not on the default path.
+        set_tests_properties(test_portal_shortcuts PROPERTIES ENVIRONMENT
+            "DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib:/usr/local/lib:/usr/lib")
+    endif()
 endif()
 
 function(add_sentinel_core_test target source)

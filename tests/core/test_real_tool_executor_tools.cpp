@@ -773,7 +773,7 @@ private slots:
         QTemporaryDir dir;
         const QString path = dir.filePath(QStringLiteral("test_calc.py"));
         QFile file(path);
-        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
+        QVERIFY(file.open(QIODevice::WriteOnly));
         file.write("from calc import add\nprint(\"OK\")\n");
         file.close();
         const auto oldCwd = QDir::currentPath();
@@ -1354,7 +1354,7 @@ private slots:
     void applyPatchReportsContextMismatch() {
         QTemporaryDir dir;
         QFile file(dir.filePath(QStringLiteral("app.txt")));
-        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
+        QVERIFY(file.open(QIODevice::WriteOnly));
         file.write("one\ntwo\nthree\n");
         file.close();
 

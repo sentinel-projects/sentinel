@@ -240,7 +240,8 @@ public:
         return decision;
     }
     static QString artifactPath(const QString& observation) {
-        static const QRegularExpression pattern(QStringLiteral("saved read-only at (\\S+);"));
+        // The path may hold spaces, as in ~/Library/Application Support.
+        static const QRegularExpression pattern(QStringLiteral("saved read-only at (.+?);"));
         return pattern.match(observation).captured(1);
     }
     AgentStepDecision nextStep(const QString& goal,
