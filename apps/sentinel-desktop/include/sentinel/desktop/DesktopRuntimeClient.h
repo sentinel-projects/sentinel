@@ -97,6 +97,7 @@ private:
     void onEvent(const QString& name, const QJsonObject& payload);
     void attach(const QString& id);
     void clearSession();
+    void removeSessionValues();
     void applySnapshot(const QJsonObject& snapshot);
     void requestMessages();
     void projectRun();

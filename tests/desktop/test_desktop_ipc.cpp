@@ -144,6 +144,26 @@ public:
         return step;
     }
 };
+// Writes a checklist, then answers.
+class ChecklistPlanner final : public sentinel::core::IAgentStepPlanner {
+public:
+    sentinel::core::AgentStepDecision
+    nextStep(const QString&, const QList<sentinel::core::AgentStepRecord>& history) const override {
+        sentinel::core::AgentStepDecision step;
+        if (history.isEmpty()) {
+            step.kind = sentinel::core::AgentStepDecision::Kind::ToolCall;
+            step.toolId = "todo-write";
+            step.toolName = "todo-write";
+            step.arguments.append(
+                {QStringLiteral("todos"),
+                 QStringLiteral(R"([{"content":"First step","status":"in_progress"}])")});
+        } else {
+            step.kind = sentinel::core::AgentStepDecision::Kind::FinalAnswer;
+            step.answer = "Fixture finished";
+        }
+        return step;
+    }
+};
 class FixtureExecutor final : public sentinel::core::IToolExecutor {
 public:
     sentinel::core::ToolExecutionResult
@@ -1762,6 +1782,74 @@ private slots:
         QVERIFY(bridge.sendMessage(QStringLiteral("Read-only recovery fixture")));
         QTRY_COMPARE(bridge.chatSendLifecycleState(), QString("completed"));
         QTRY_COMPARE(adapter.messages().last().status, sentinel::core::ChatMessageStatus::Completed);
+    }
+    // The UI reads these on every change. A reader missing from the contract would report a
+    // failed request on each read: a notification that is also written to the settings file.
+    void everyDesktopReaderIsServed() {
+        QTemporaryDir directory{shortSocketDirTemplate("rd")};
+        sentinel::test::DeterministicModelServiceFixture models;
+        sentinel::core::ApplicationControllerBuilder builder;
+        const auto controller =
+            builder.withModelService(models.takeModelService())
+                .withOllamaRuntimeClient(std::make_unique<MetadataClient>())
+                .withMemoryStore(std::make_unique<sentinel::core::InMemoryStore>())
+                .build();
+        sentinel::daemon::DaemonIpcServer server(controller.get());
+        QVERIFY(server.startServer(directory.filePath("rd.sock")));
+        DaemonClient transport(directory.filePath("rd.sock"), 3000, 10);
+        sentinel::desktop::DesktopRuntimeClient adapter(transport);
+        sentinel::desktop::DesktopControllerBridge bridge({nullptr, &adapter});
+        QTRY_VERIFY(adapter.ready());
+        QSignalSpy failures(&adapter, &sentinel::desktop::DesktopRuntimeClient::operationFailed);
+        QStringList refused;
+        int readers = 0;
+        // Only const members without arguments are readers; the others are actions.
+#define SENTINEL_DESKTOP_FORWARD(name)                                                             \
+    [&](const auto& source, const auto& desktop) {                                                 \
+        if constexpr (requires { source.name(); }) {                                               \
+            ++readers;                                                                             \
+            failures.clear();                                                                      \
+            (void)desktop.name();                                                                  \
+            if (!failures.isEmpty())                                                               \
+                refused.append(QStringLiteral(#name));                                             \
+        }                                                                                          \
+    }(*controller, bridge);
+#include "sentinel/desktop/DesktopBridge.generated.inc"
+#undef SENTINEL_DESKTOP_FORWARD
+        QVERIFY(readers > 400);
+        QVERIFY2(refused.isEmpty(), qPrintable(refused.join(QStringLiteral(", "))));
+    }
+    void agentChecklistStaysWithItsConversation() {
+        QTemporaryDir directory{shortSocketDirTemplate("cl")};
+        sentinel::test::DeterministicModelServiceFixture models;
+        sentinel::core::ApplicationControllerBuilder builder;
+        const auto controller =
+            builder.withModelService(models.takeModelService())
+                .withOllamaRuntimeClient(std::make_unique<MetadataClient>())
+                .withMemoryStore(std::make_unique<sentinel::core::InMemoryStore>())
+                .withAgentRuntime(std::make_unique<sentinel::core::NullAgentRuntime>(
+                    sentinel::core::NullAgentRuntime::standardTools()))
+                .withAgentStepPlanner(std::make_unique<ChecklistPlanner>())
+                .withToolExecutor(std::make_unique<FixtureExecutor>())
+                .withSandboxPolicy(std::make_unique<sentinel::core::StaticSandboxPolicy>())
+                .build();
+        sentinel::daemon::DaemonIpcServer server(controller.get());
+        QVERIFY(server.startServer(directory.filePath("cl.sock")));
+        DaemonClient transport(directory.filePath("cl.sock"), 3000, 10);
+        sentinel::desktop::DesktopRuntimeClient adapter(transport);
+        sentinel::desktop::DesktopControllerBridge bridge({nullptr, &adapter});
+        QTRY_VERIFY(adapter.ready());
+        QTRY_VERIFY(!bridge.activeConversationId().isEmpty());
+        const auto first = bridge.activeConversationId();
+        QVERIFY(bridge.runAgentRequest(QStringLiteral("Prepare the release")));
+        QTRY_COMPARE(bridge.agentChecklist().size(), 1);
+        QCOMPARE(bridge.agentChecklist().first().toMap().value("content").toString(),
+                 QString("First step"));
+        QTRY_VERIFY(!bridge.agentLoopActive());
+        QCOMPARE(bridge.agentChecklist().size(), 1); // The finished plan stays readable.
+        bridge.createConversation(QStringLiteral("Another subject"));
+        QTRY_VERIFY(bridge.activeConversationId() != first);
+        QCOMPARE(bridge.agentChecklist(), QVariantList{});
     }
     void unrelatedFailureDoesNotTouchPendingChatSubmission() {
         // #74: a failed unrelated request must not clear the Chat submission guard or overwrite

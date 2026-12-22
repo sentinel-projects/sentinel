@@ -590,6 +590,10 @@ QVariant DesktopRuntimeClient::dispatch(const QString& name, const QVariantList&
     if (args.isEmpty() && projectionFields().contains(name)) {
         return value(name);
     }
+    // The daemon sends the checklist with tool events only; before the first there is none.
+    if (name == "agentChecklist") {
+        return value(name);
+    }
     if (name == "attachControlledTaskSettings") {
         return {};
     }
@@ -705,11 +709,16 @@ void DesktopRuntimeClient::clearSession() {
     m_output.clear();
     m_approval = {};
     m_activeAssistantId = 0;
+    removeSessionValues();
+}
+void DesktopRuntimeClient::removeSessionValues() {
     const auto& fields = projectionFields();
     for (auto it = fields.begin(); it != fields.end(); ++it) {
         if (it.value().toObject().value("scope") == "session")
             m_values.remove(it.key());
     }
+    // Collected from tool events, so the projection does not list it.
+    m_values.remove("agentChecklist");
 }
 void DesktopRuntimeClient::attach(const QString& id) {
     if (id.isEmpty() || m_attaching) {
@@ -928,12 +937,7 @@ void DesktopRuntimeClient::onResponse(const QString& id, const QString& name,
             return;
         }
         if (m_sessionId != request.target) {
-            const auto& fields = projectionFields();
-            for (auto it = fields.begin(); it != fields.end(); ++it) {
-                if (it.value().toObject().value("scope") == "session") {
-                    m_values.remove(it.key());
-                }
-            }
+            removeSessionValues();
             m_messages.clear();
             m_historyLoaded = false;
         }
